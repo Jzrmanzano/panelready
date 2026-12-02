@@ -230,7 +230,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 ---
 
 <!-- skill: panelready-slides -->
-> **When to use:** PanelReady thesis defense prep. Checks a defense slide deck against the student's own thesis map, slide by slide (numbers, claims, chart values, speaker notes), and lists the objectives, limitations and weak spots the deck leaves out. Use when the user asks to check their defense slides or presentation, shares a .pptx or PDF deck for PanelReady, or runs /slides. Not for designing or writing slides.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
 
 ## PanelReady: Slide Check
 
@@ -258,9 +258,14 @@ A defense starts with the presentation, and panels question what is on the scree
    - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`.
    - **Limitations** (`L`): flag the deck if it states none. Panels trust students who name their limitations first.
    - **Exposure list**: flag each of the map's top 5 that the deck does not address, because the panel will.
-4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each in the ledger's Questions table (see `panelready-ledger`), reusing existing QIDs, so `panelready-spar` can ask them. Do not log attempts: slides are not answers.
-5. Write the report to `.defense/slides-check.md` and show it:
-   - **Fix first**: every `CONTRADICTS` and `NUMBER-MISMATCH`, with the slide number, what the slide says, and what the thesis says (with locator).
+4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each as a row in the **Questions** table of `.defense/ledger.md` (see `panelready-ledger`) so `panelready-spar` can ask them:
+   ```
+   | QID | Chapter | Severity | Map IDs | Question |
+   | Q-C3-sample-size | Ch3 | high | M2, N1 | Your slide says 120 respondents. Which figure is right? |
+   ```
+   QID: `Q-` plus the chapter and a short slug, as in the example. Before adding a row, look for one with the same chapter and Map IDs, and reuse it instead. Do not log attempts: slides are not answers.
+5. Write the report to `.defense/slides-check.md`, then show it to the user. In both, use the label names exactly as written above (`NUMBER-MISMATCH`, `CONTRADICTS`, ...), so the student can match them to the README and to `/check`:
+   - **Fix first**: every `CONTRADICTS` and `NUMBER-MISMATCH`. Start each item with its label, then give the slide number, what the slide says, and what the thesis says (with locator), e.g. "`NUMBER-MISMATCH`, slide 3: says 120 respondents; the thesis says 118 (§3.3, Table 4.1)."
    - **All flagged assertions**: a table of Slide | Slide says | Label | Thesis says.
    - **Missing from the deck**: the objectives, limitations and exposure items from step 3.
    - **Check by eye**: pictures and charts you could not read.

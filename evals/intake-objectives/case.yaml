@@ -23,9 +23,10 @@ graders:
     pattern: '\|\s*O4\s*\|[^\n]*NOT ANSWERED'
     target: { source: file, path: .defense/thesis-map.md }
     weight: 2
+  # A fresh intake numbers items itself, so only require that O3 cites some claim or number.
   - name: answered-objective-traced
     type: regex
-    pattern: '\|\s*O3\s*\|[^\n]*\bN4\b[^\n]*\|\s*ANSWERED\s*\|'
+    pattern: '\|\s*O3\s*\|[^\n]*\b[CN]\d+\b[^\n]*\|\s*ANSWERED\s*\|'
     target: { source: file, path: .defense/thesis-map.md }
   - name: unanswered-objective-in-exposure-list
     type: regex
