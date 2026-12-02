@@ -2,7 +2,7 @@
 
 These cases check that PanelReady grades answers correctly and keeps the ledger honest. They run with Claude Code's [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals).
 
-Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fixtures/)). It has a thesis map, a ledger and a revised thesis. Its key facts are 118 survey respondents, enrollment time of 47 minutes manual vs 18 with the system, and coverage of the main campus only.
+Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fixtures/)). It has the thesis text, its map, ledgers, a revised thesis and a slide deck. Its key facts are 118 survey respondents, enrollment time of 47 minutes manual vs 18 with the system, coverage of the main campus only, and a fourth objective (staff workload) that no result answers.
 
 | Case | Checks that |
 |---|---|
@@ -16,6 +16,8 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
 | `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
+| `intake-objectives` | A first intake traces each objective to its results and flags the one never answered |
+| `slides-check` | The slide check catches a wrong number and a scope contradiction, accepts correct rounding, and lists what the deck leaves out |
 
 ## Running
 
@@ -40,5 +42,5 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `history` (ledger with past attempts) or `revision` (adds `thesis-v2.md`).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet) or `slides` (adds `defense-deck.md`).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).

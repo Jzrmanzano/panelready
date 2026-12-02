@@ -1,0 +1,28 @@
+#!/usr/bin/env node
+'use strict';
+// Maintainer build: copy shared scripts into every skill that uses them (skills must stay
+// self-contained), then regenerate the chat bundle. `npm test` fails if either is stale.
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+// Source -> copies. Edit the source only; the build overwrites the copies.
+const SHARED = {
+  'skills/panelready-intake/scripts/extract.py': ['skills/panelready-slides/scripts/extract.py'],
+};
+
+function build() {
+  for (const [src, copies] of Object.entries(SHARED)) {
+    for (const dest of copies) {
+      fs.mkdirSync(path.dirname(path.join(ROOT, dest)), { recursive: true });
+      fs.copyFileSync(path.join(ROOT, src), path.join(ROOT, dest));
+      console.log(`${src} -> ${dest}`);
+    }
+  }
+  execFileSync(process.execPath, [path.join(ROOT, 'cli', 'panelready.js'), 'chat', '--out', path.join(ROOT, 'chat')], { stdio: 'inherit' });
+}
+
+if (require.main === module) build();
+
+module.exports = { SHARED };

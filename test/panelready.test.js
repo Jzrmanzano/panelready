@@ -6,11 +6,13 @@ const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
 const { buildChatBundle, skillNames } = require('../cli/panelready.js');
+const { SHARED } = require('../tools/build.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const SCRIPT = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'readiness.py');
-const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-spar', 'panelready-team'];
+const EXTRACT = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'extract.py');
+const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-slides', 'panelready-spar', 'panelready-team'];
 const OLD_NAMES = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
@@ -53,9 +55,16 @@ test('plugin, marketplace and npm versions agree', () => {
   assert.strictEqual(market.plugins[0].version, plugin.version);
 });
 
+test('shared scripts are copied into every skill that uses them (run: npm run build)', () => {
+  for (const [src, copies] of Object.entries(SHARED)) {
+    for (const dest of copies) assert.strictEqual(read(dest), read(src), `${dest} differs from ${src}`);
+  }
+});
+
 test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'panelready.md'), buildChatBundle());
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
+  assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -119,7 +128,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'panelready.md', 'readiness.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py']);
 });
 
 // ---- readiness.py ----
@@ -182,4 +191,58 @@ test('readiness.py still reads an old one-table ledger', { skip: noPython }, () 
 test('readiness.py uses the bank severity over the attempt rows', { skip: noPython }, () => {
   const out = readiness(BANK + '| Q-x | Ch2 | low | N1 | q |\n\n' + LOG + '| Q-x | Ch2 | high | t | s1 | FAILED |\n');
   assert.match(out, /Q-x \[failed, low\]/);
+});
+
+// ---- extract.py ----
+
+function office() {
+  const dir = tmp();
+  const [cmd, args] = PY;
+  const r = spawnSync(cmd, [...args, path.join(__dirname, 'make_office.py'), dir], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return dir;
+}
+
+function extract(file) {
+  const [cmd, args] = PY;
+  const r = spawnSync(cmd, [...args, EXTRACT, file], { encoding: 'utf8' });
+  return { ...r, stdout: (r.stdout || '').replace(/\r\n/g, '\n') };
+}
+
+test('extract.py keeps docx heading numbers, captions, tables, lists and footnotes', { skip: noPython }, () => {
+  const r = extract(path.join(office(), 'thesis.docx'));
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  for (const line of ['# 1 Introduction', '## 1.1 Background', '## 1.2 Scope and Delimitations', '# 2 Methodology',
+    '## 2.1 Survey sample', '*Table 4.1: Respondents*', '| Section | Count |', String.raw`| IT-2A \| IT-2B | 118 |`,
+    '| Total 118 |  |', '- First bullet', '# Appendix A. Survey Instrument', '[^1]: Registrar office records, 2025.']) {
+    assert.ok(out.split('\n').includes(line), `missing line: ${line}\n---\n${out}`);
+  }
+  assert.match(out, /The sample was 118 respondents\./, 'tracked insertion kept, deletion dropped');
+  assert.doesNotMatch(out, /120/);
+  assert.strictEqual(out.match(/Boxed note/g).length, 1, 'AlternateContent fallback not duplicated');
+  assert.match(out, /- Second bullet\n\nBoxed note/, 'paragraph after a list starts a new block');
+});
+
+test('extract.py walks pptx slides in presentation order with tables, charts, pictures and notes', { skip: noPython }, () => {
+  const r = extract(path.join(office(), 'deck.pptx'));
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.ok(out.indexOf('## Slide 1: EnrollEase Results') < out.indexOf('## Slide 2: Limitations'), out);
+  for (const line of ['- Enrollment time: 47 to 18 minutes', '  - 62% faster', '| SUS | 84.1 |', 'Chart: Enrollment time',
+    '- Minutes: Manual = 47, EnrollEase = 18', '- Satisfied: Manual = 41%, EnrollEase = 92%',
+    '[Picture: Bar chart of SUS scores]', '[Picture without alt text: check it by eye]',
+    'Notes: Mention the 118 respondents.', '- Sandbox payments only']) {
+    assert.ok(out.split('\n').includes(line), `missing line: ${line}\n---\n${out}`);
+  }
+  assert.doesNotMatch(out, /^- 7$/m, 'slide number placeholder skipped');
+  assert.doesNotMatch(out, /slide image/, 'notes slide image placeholder skipped');
+});
+
+test('extract.py explains what to do with old .doc files', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'old.doc');
+  fs.writeFileSync(file, 'not a zip');
+  const r = extract(file);
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /save as \.docx/);
 });

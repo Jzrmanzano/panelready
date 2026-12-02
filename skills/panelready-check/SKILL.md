@@ -13,7 +13,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 - `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
 
 ## Procedure
-1. Restate the question in one line and list the map items it touches (e.g. `C3, N2, M1`).
+1. Restate the question in one line and list the map items it touches (e.g. `O2, C3, N2`).
 2. Split the answer into separate assertions (one fact or claim each).
 3. Check each assertion against the map and label it:
 

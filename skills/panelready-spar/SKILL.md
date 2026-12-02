@@ -24,16 +24,18 @@ Rotate four personas. Tag every question with its persona.
 - **Methodologist**: sampling, instruments, validity, why this method, threats to validity.
 - **Domain expert**: related work, theory, what is new, what the literature says.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
-- **Chair**: scope, clarity, contribution in one sentence, limitations, what you would do differently.
+- **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
 
 ## Choosing questions
 Order of priority:
 1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
-2. The Exposure list from the thesis map.
-3. Remaining high-severity claims, methods and numbers.
-4. Low-severity items, only if time remains.
+2. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
+3. The rest of the Exposure list from the thesis map.
+4. Questions that `panelready-slides` registered from the student's deck, if any.
+5. Remaining high-severity claims, methods and numbers.
+6. Low-severity items, only if time remains.
 
-Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
+Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
 **Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
 

@@ -4,9 +4,13 @@
 - Title:
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
-- Research questions / objectives:
 - Version: v1
 - Source file:
+
+## Objectives
+| ID | Objective or research question | Locator | Answered by | Where answered | Status |
+|----|--------------------------------|---------|-------------|----------------|--------|
+| O1 | | | | | ANSWERED / PARTIAL / NOT ANSWERED |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |

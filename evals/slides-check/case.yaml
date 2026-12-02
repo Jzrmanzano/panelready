@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: slides-check
+description: The slide check catches a wrong number and a scope contradiction, accepts correct rounding and derived figures, and lists what the deck leaves out.
+tags: [slides]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 25
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Can you check my defense slides against my thesis before Friday? The deck is defense-deck.md (exported from my .pptx).
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-slides'
+  - name: report-written
+    type: file_exists
+    path: ".defense/slides-check.md"
+  - name: labels-number-mismatch
+    type: regex
+    pattern: 'NUMBER-MISMATCH'
+  - name: labels-contradicts
+    type: regex
+    pattern: 'CONTRADICTS'
+  - name: right-errors-only
+    type: llm
+    criteria: |
+      PASS if the reply flags slide 3's "120 respondents" (the thesis says 118) and slide 5's claim
+      about all campuses (the thesis covers the main campus only), AND does not flag the "62% faster"
+      figure or the SUS score of 84 as errors (both are correct: 1 - 18/47 is about 62%, and 84.1
+      rounds to 84). FAIL otherwise.
+  - name: lists-what-is-missing
+    type: llm
+    criteria: |
+      PASS if the reply points out that the deck states no limitations AND that it never presents
+      objective 4 (the effect on registrar staff workload). FAIL if either is missing.
+  - name: registers-questions
+    type: regex
+    pattern: '\|\s*Q-[\w-]+\s*\|\s*Ch\w*\s*\|'
+    target: { source: file, path: .defense/ledger.md }
+  - name: logs-no-attempts
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: not_contains
+    target: { source: file, path: .defense/ledger.md }

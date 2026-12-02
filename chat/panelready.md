@@ -3,7 +3,8 @@
 <!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->
 
 This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
-cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`.
+cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`
+and `extract.py`.
 
 ## How the skills map to chat
 
@@ -13,6 +14,7 @@ cannot load SKILL.md folders: add it to a Project (or attach it to a chat) toget
 | `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |
 | `spar [live\|coach] [chapter or N]` | panelready-spar |
 | `check <question> \| <answer>` | panelready-check |
+| `slides` (and attaches the deck) | panelready-slides |
 | `ledger` | panelready-ledger |
 | `team <names>` | panelready-team |
 
@@ -24,20 +26,31 @@ There is no `.defense/` folder in a chat app. Wherever a skill says `.defense/<f
 user uploaded, and whenever you change one, give the user the full updated file to download and keep
 (or one code block if you cannot create files). `templates/...` means the appendix at the end of this file.
 `scripts/readiness.py` means the uploaded `readiness.py`: run it if you have a Python tool, otherwise apply
-the readiness rules by hand and say so.
+the readiness rules by hand and say so. `scripts/extract.py` means the uploaded `extract.py`: run it on
+`.docx` and `.pptx` files if you have a Python tool, otherwise read the file directly.
 
 ---
 
 <!-- skill: panelready-intake -->
-> **When to use:** PanelReady thesis defense prep. Reads a thesis, capstone or dissertation in full and builds the thesis map (claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. Re-run it on a revised thesis to update the map without losing practice history. Use when the user says "intake", "map my thesis", "prepare my defense", shares a revised thesis for PanelReady, or runs /intake. Not for summarizing, proofreading or grading papers.
+> **When to use:** PanelReady thesis defense prep. Reads a thesis, capstone or dissertation in full and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. Re-run it on a revised thesis to update the map without losing practice history. Use when the user says "intake", "map my thesis", "prepare my defense", shares a revised thesis for PanelReady, or runs /intake. Not for summarizing, proofreading or grading papers.
 
 ## PanelReady: Thesis Intake
 
 Builds `.defense/thesis-map.md`, the single source of truth that every other PanelReady skill checks answers against.
 
 ### Inputs
-- The thesis file(s): `.md`, `.txt`, `.docx`, `.pdf`, or pasted text. Convert to text first if needed.
+- The thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text.
 - Optional: slides, abstract, the panel's names or fields.
+
+#### Reading the file
+- `.docx`: convert it with the script bundled in this skill's folder, then read the result:
+  ```
+  python3 <this skill's folder>/scripts/extract.py thesis.docx -o .defense/thesis.md
+  ```
+  On Windows, use `py -3` if `python3` is not found. The output keeps heading numbers (e.g. `1.5 Scope`), table and figure captions, tables and footnotes, which make precise locators. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
+- `.pdf`: read it directly. Page numbers make good locators.
+- `.doc`: ask the user to save it as `.docx` or PDF first.
+- No Python: read the file however you can, and tell the user that locators may be less precise.
 
 ### Which mode
 - No thesis map yet: **first intake**.
@@ -48,22 +61,25 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 2. Fill `templates/thesis-map.md` (in this skill's folder), set `Version: v1`, and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
-5. Build the **Exposure list** (below), then show the user the top 10 and ask whether the map misread anything.
+5. **Trace every objective** (see below) once the other blocks are filled.
+6. Build the **Exposure list** (below), then show the user the top 10 and ask whether the map misread anything. Name any objective that is not fully answered.
 
 ### Update mode (revised thesis)
 1. Read the revised thesis in full, then compare it with the existing map item by item.
 2. Keep the ID of every item that did not change. Update changed items in place. Give new items the next free number in their block. Never reuse or renumber an ID. For a removed item, keep its row and start its text with `[REMOVED vN]`.
-3. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
-4. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
+3. Trace the objectives again, because changed results can change their status.
+4. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
+5. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
    - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
    - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
    - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-5. Rebuild the Exposure list. Show the user what changed, which questions were reset or retired, and the new top 10.
+6. Rebuild the Exposure list. Show the user what changed, which questions were reset or retired, any objective whose status changed, and the new top 10.
 
 ### What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, stated research questions or objectives, map version, source file |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, map version, source file |
+| Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
 | Numbers | N1.. | Every sample size, percentage, metric, date, count, with units, meaning and locator |
 | Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
@@ -71,8 +87,17 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 | Scope exclusions | S1.. | Things the thesis says it does not cover |
 | Terms | T1.. | Key terms and how the thesis defines them |
 
+### Tracing objectives
+"Where did you answer Objective 3?" is one of the most common panel questions. For each objective, find the results (`C`, `N` items) that answer it and where the conclusion states the answer. Fill **Answered by** with those map IDs and **Where answered** with their locators, then set **Status**:
+- `ANSWERED`: a result addresses the objective directly, and the conclusion states the answer.
+- `PARTIAL`: only part of it is addressed (e.g. one of two sub-questions), or there is a result but the conclusion never answers the objective, or the conclusion answers it without a result behind it.
+- `NOT ANSWERED`: no result addresses it.
+
+Judge only from the text. If an objective is answered somewhere unexpected (e.g. an appendix), it still counts: give that locator.
+
 ### Exposure list
 Rank likely panel targets, highest risk first. Each entry names its map IDs and the reason:
+- Objectives marked `NOT ANSWERED` or `PARTIAL`.
 - Claims with no evidence, or evidence weaker than the wording of the claim (`overclaim risk`).
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - **Internal inconsistencies**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a claim in the conclusion that the results chapter does not support. Quote both locators.
@@ -114,16 +139,18 @@ Rotate four personas. Tag every question with its persona.
 - **Methodologist**: sampling, instruments, validity, why this method, threats to validity.
 - **Domain expert**: related work, theory, what is new, what the literature says.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
-- **Chair**: scope, clarity, contribution in one sentence, limitations, what you would do differently.
+- **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
 
 ### Choosing questions
 Order of priority:
 1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
-2. The Exposure list from the thesis map.
-3. Remaining high-severity claims, methods and numbers.
-4. Low-severity items, only if time remains.
+2. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
+3. The rest of the Exposure list from the thesis map.
+4. Questions that `panelready-slides` registered from the student's deck, if any.
+5. Remaining high-severity claims, methods and numbers.
+6. Low-severity items, only if time remains.
 
-Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
+Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
 **Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
 
@@ -161,7 +188,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 - `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
 
 ### Procedure
-1. Restate the question in one line and list the map items it touches (e.g. `C3, N2, M1`).
+1. Restate the question in one line and list the map items it touches (e.g. `O2, C3, N2`).
 2. Split the answer into separate assertions (one fact or claim each).
 3. Check each assertion against the map and label it:
 
@@ -198,6 +225,55 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
 - If the map has no entry for something the answer relies on, say "not found in the map" rather than guessing.
 - Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
+- Short quotes only (under 15 words) when citing the thesis.
+
+---
+
+<!-- skill: panelready-slides -->
+> **When to use:** PanelReady thesis defense prep. Checks a defense slide deck against the student's own thesis map, slide by slide (numbers, claims, chart values, speaker notes), and lists the objectives, limitations and weak spots the deck leaves out. Use when the user asks to check their defense slides or presentation, shares a .pptx or PDF deck for PanelReady, or runs /slides. Not for designing or writing slides.
+
+## PanelReady: Slide Check
+
+A defense starts with the presentation, and panels question what is on the screen. A slide number that differs from Chapter 4 is the easiest catch a panel will ever get. This skill finds those before the panel does.
+
+### Inputs
+- The deck: `.pptx`, `.pdf`, or pasted slide text. Google Slides: File > Download as `.pptx` or PDF.
+- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
+
+### Procedure
+1. Get the slide text, numbered by slide:
+   - `.pptx`: run the script bundled in this skill's folder, then read the result:
+     ```
+     python3 <this skill's folder>/scripts/extract.py deck.pptx -o .defense/slides.md
+     ```
+     On Windows, use `py -3` if `python3` is not found. The output keeps slide order, bullet levels, tables, chart values, picture alt text and speaker notes. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
+   - `.pdf`: read it directly. Each page is a slide.
+   - No Python: read the file however you can, and tell the user that chart values may be missing.
+2. Go slide by slide. Split each slide's text, tables, chart values and speaker notes into separate assertions, and label each one against the map with the labels from `panelready-check`: `SUPPORTED`, `CONTRADICTS`, `NUMBER-MISMATCH`, `UNSUPPORTED`, `OVERCLAIM`, `OUTSIDE-THESIS`. (`EVASION` does not apply to slides.)
+   - **Rounding**: a figure that correctly rounds the thesis value (84.1 shown as 84) is `SUPPORTED`. A wrongly rounded figure is a `NUMBER-MISMATCH`.
+   - **Derived figures** (percent change, totals, differences): recompute them from the thesis numbers. Correct: `SUPPORTED`, citing the inputs. Wrong: `NUMBER-MISMATCH`, showing the arithmetic.
+   - **Speaker notes** count, because the student will say them out loud.
+   - **Pictures** without alt text, and charts pasted as images: you cannot check them. List them for the student to check by eye.
+3. Check what the whole deck leaves out:
+   - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`.
+   - **Limitations** (`L`): flag the deck if it states none. Panels trust students who name their limitations first.
+   - **Exposure list**: flag each of the map's top 5 that the deck does not address, because the panel will.
+4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each in the ledger's Questions table (see `panelready-ledger`), reusing existing QIDs, so `panelready-spar` can ask them. Do not log attempts: slides are not answers.
+5. Write the report to `.defense/slides-check.md` and show it:
+   - **Fix first**: every `CONTRADICTS` and `NUMBER-MISMATCH`, with the slide number, what the slide says, and what the thesis says (with locator).
+   - **All flagged assertions**: a table of Slide | Slide says | Label | Thesis says.
+   - **Missing from the deck**: the objectives, limitations and exposure items from step 3.
+   - **Check by eye**: pictures and charts you could not read.
+   - **Questions these slides invite**: the QIDs registered in step 4.
+
+### Storage
+- Coding agents: save the report to `.defense/slides-check.md` and the slide text to `.defense/slides.md`.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): show the report, and give the user the updated `ledger.md` to download (or one code block if you cannot create files) so the new questions are kept.
+
+### Rules
+- Judge against the thesis map, not against the world. If the slide is right but the thesis says otherwise, flag it and say so.
+- If a slide relies on something the map does not have, say "not found in the map" rather than guessing.
+- Do not rewrite the slides. Say what to fix: the deck is the student's.
 - Short quotes only (under 15 words) when citing the thesis.
 
 ---
@@ -315,9 +391,13 @@ In team mode, `panelready-spar` should:
 - Title:
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
-- Research questions / objectives:
 - Version: v1
 - Source file:
+
+## Objectives
+| ID | Objective or research question | Locator | Answered by | Where answered | Status |
+|----|--------------------------------|---------|-------------|----------------|--------|
+| O1 | | | | | ANSWERED / PARTIAL / NOT ANSWERED |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |
