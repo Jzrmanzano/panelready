@@ -1,115 +1,301 @@
+<div align="center">
+
 # PanelReady
 
-Practice your thesis or capstone defense against a panel that **checks your answers against your own thesis**, and track whether you are actually getting ready.
+### Rehearse your thesis defense against a panel that has actually read your thesis.
 
-Most defense-prep tools generate likely questions. PanelReady does that too, but it adds two things:
+PanelReady questions you like a real defense panel, then checks every answer against **your own thesis**:<br/>
+the numbers in your results, the claims in your conclusion, the limitations you admitted.<br/>
+It tells you which chapters are ready and what to drill next.
 
-1. **Answer checking.** Panels often catch a student contradicting their own thesis, quoting a number that differs from Chapter 4, or claiming more than the evidence shows. PanelReady builds a map of your thesis (claims, numbers, method decisions, limitations, each with a locator) and checks every answer against it.
-2. **Readiness tracking.** Every graded answer goes into an append-only ledger. A script, not an opinion, tells you which chapters are ready and what to drill next.
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
+[![Agent skills](https://img.shields.io/badge/Codex_%C2%B7_Cursor_%C2%B7_Gemini_CLI_%C2%B7_Copilot-skills-4B5563)](#codex-cursor-gemini-cli-copilot-and-more)
+[![Chat apps](https://img.shields.io/badge/ChatGPT_%C2%B7_Gemini_%C2%B7_Claude.ai-projects-10A37F)](#chatgpt-gemini-or-claudeai)
 
-It also has a **team mode** for group capstones: it finds the parts only one member can explain.
+**[Quick start](#quick-start)** · **[See it in action](#see-it-in-action)** · **[How it works](#how-it-works)** · **[Commands](#commands)** · **[FAQ](#faq)**
 
-Works with **Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Kiro** and any other agent that reads `SKILL.md` skills, and with **ChatGPT, Gemini and Claude.ai** through a chat bundle.
+</div>
 
-## Install
+---
 
-### Claude Code (plugin)
+## Why PanelReady
+
+Most defense-prep tools hand you a list of likely questions. Real panels do something harder: they **catch you contradicting yourself**.
+
+> *"You just said 120 respondents. Your Table 4.1 says 118. Which is it?"*
+
+PanelReady is built for that moment.
+
+| | |
+|---|---|
+| 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
+| 🎯 **Finds weak spots first** | Before you practice, it ranks what a panel is likely to attack, including places where your thesis contradicts itself. |
+| 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
+| 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
+
+## See it in action
+
+*An example from a sample capstone.*
+
+> **Methodologist** · `M2` `N4` · high severity
+>
+> How many respondents did you have, and how did you arrive at that number?
+
+**Student:** "We had 120 respondents based on Slovin's formula, and our results prove the system speeds up enrollment for all state universities."
+
+**PanelReady:** 🔴 **FAILED**. The sample size you quoted is not the one in your results chapter.
+
+| What you said | Verdict | What your thesis says |
+|---|---|---|
+| "120 respondents" | `NUMBER-MISMATCH` | 120 in §3.3, but n = 118 in Table 4.1 |
+| "based on Slovin's formula" | `SUPPORTED` | §3.3 |
+| "prove the system speeds up enrollment" | `OVERCLAIM` | Chapter 5 says the results *suggest* |
+| "for all state universities" | `CONTRADICTS` | `S1`: one campus only (§1.5) |
+
+**Fix:** Use the Table 4.1 figure and explain the gap with §3.3 before the panel asks. Say "suggests", and state your one-campus scope yourself. Naming a limitation first is a strong move.
+
+After each session, `/ledger` shows where you stand. This is real output for [`examples/ledger.sample.md`](examples/ledger.sample.md):
+
+```
+Chapter    Questions  Solid  Shaky Failed  Readiness
+Ch3                2      1      1      0  READY
+Ch4                2      1      0      1  NOT READY
+Ch5                1      0      1      0  NO HIGH-SEVERITY QUESTIONS YET
+
+Drill next:
+  Q-C4-baseline [failed, high] choice of baseline
+  Q-C3-instrument [shaky, med] survey instrument validity
+  Q-C5-scope [shaky, low] scope exclusions
+```
+
+Chapter 3 is READY because the sample-size question, FAILED at first, was then answered SOLID in two later sessions. Chapter 4 is not, because one high-severity question still fails.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["📄 Your thesis"] -->|intake| B["🗺️ Thesis map"]
+    B --> C["🎤 Mock panel"]
+    C --> D["🔍 Answer check"]
+    D --> E["📒 Ledger"]
+    E --> F{"Chapters ready?"}
+    F -->|"not yet: drill weak spots"| C
+    F -->|yes| G["🎓 Defense day"]
+```
+
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It also ranks the likely panel targets and asks you to confirm the map.
+2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
+3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
+4. **Ledger.** Every grade is appended to your ledger. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
+
+### Meet the panel
+
+| Panelist | Presses you on |
+|---|---|
+| 🧪 **Methodologist** | Sampling, instruments, validity, why this method and not another |
+| 📚 **Domain expert** | Related work, theory, what is actually new |
+| 🏭 **Practitioner** | Real-world use, cost, who benefits, "so what?" |
+| 🪑 **Chair** | Scope, your contribution in one sentence, limitations, what you would do differently |
+
+Choose **live** mode for a realistic run (no feedback until the debrief) or **coach** mode to get feedback after every answer.
+
+## Quick start
+
+Pick the tool you already use:
+
+| You use | Install | |
+|---|---|---|
+| **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
+| **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
+| **ChatGPT, Gemini, Claude.ai** | Add two files to a Project | [Details](#chatgpt-gemini-or-claudeai) |
+
+Then run your first session:
+
+1. `/intake thesis.docx` and check that the map read your thesis correctly.
+2. `/spar` for a full mock defense (live mode, 12 questions).
+3. Read the debrief, then re-drill weak answers with `/spar coach` or `/check`.
+4. `/ledger` after every session.
+
+### Claude Code
 
 ```
 /plugin install panelready --marketplace Jzrmanzano/panelready
 ```
 
-On Claude Code older than 2.1.275, use two steps:
+<details>
+<summary>Using Claude Code older than 2.1.275?</summary>
 
 ```
 /plugin marketplace add Jzrmanzano/panelready
 /plugin install panelready@panelready
 ```
 
-### Any coding agent (npx)
+</details>
 
-Run this inside your thesis project:
+### Codex, Cursor, Gemini CLI, Copilot and more
+
+Run this in your thesis folder:
 
 ```
 npx panelready install
 ```
 
-It finds the agents on your computer and copies the skills to the folder each one reads. Useful options:
-
-| Command | What it does |
-|---|---|
-| `npx panelready install -a codex,cursor` | Pick agents (`npx panelready agents` lists them and their folders) |
-| `npx panelready install --global` | Install for all your projects instead of this one |
-| `npx panelready doctor` | Check Python and where PanelReady is installed |
-
-You can also use the open skills installer, which knows 40+ agents:
+It finds the AI agents on your computer and puts the skills where each one looks. You can also use the open skills installer, which supports 40+ agents:
 
 ```
 npx skills add Jzrmanzano/panelready
 ```
 
-### ChatGPT, Gemini, Claude.ai (chat apps)
+<details>
+<summary>Installer options</summary>
 
-Chat apps cannot read a skills folder on your computer, so PanelReady ships a chat bundle in [`chat/`](chat/) (or run `npx panelready chat` to get a copy).
+| Command | What it does |
+|---|---|
+| `npx panelready install -a codex,cursor` | Install for specific agents only |
+| `npx panelready install --global` | Install for all your projects, not just this one |
+| `npx panelready agents` | List supported agents and the folders they read |
+| `npx panelready doctor` | Check Python and where PanelReady is installed |
 
-1. Create a **Project** in ChatGPT or Claude.ai, or a **Gem** in Gemini.
-2. Paste the contents of [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
+</details>
+
+### ChatGPT, Gemini or Claude.ai
+
+No install needed. Everything is in the [`chat/`](chat/) folder.
+
+1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
+2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Upload [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) as project files.
 4. Upload your thesis and type `intake`.
 
-If your plan lets you upload skills directly (ChatGPT and Claude.ai both support `SKILL.md` skills on some plans), zip each folder in [`skills/`](skills/) and upload the zips instead.
+> [!TIP]
+> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` as downloads. Keep them, and upload the latest copies when you start a new session.
 
-**Your files in a chat app:** there is no `.defense/` folder, so PanelReady gives you `thesis-map.md` and `ledger.md` as downloads. Keep them, and upload the latest copies at the start of each session (or replace the old ones in the project files).
+<details>
+<summary>Your plan supports uploading skills directly?</summary>
 
-### Manual
+Some ChatGPT and Claude.ai plans accept `SKILL.md` skills. Zip each folder in [`skills/`](skills/) and upload the zips instead of using a Project.
 
-Copy the folders in `skills/` into your agent's skills folder (`npx panelready agents` shows where each agent looks). For Claude Code, also copy `commands/` into `.claude/commands/`. Each skill folder is self-contained, so copy whole folders.
+</details>
 
-Python 3 is needed only for exact `/ledger` readiness. Without it, the AI applies the same rules by hand and tells you so.
+<details>
+<summary>Manual install for any agent</summary>
+
+Copy each folder in [`skills/`](skills/) into your agent's skills folder (`npx panelready agents` shows where). For Claude Code, also copy [`commands/`](commands/) into `.claude/commands/`. Copy whole folders, because each skill carries its own templates and scripts.
+
+</details>
 
 ## Commands
 
-| Claude Code | Chat apps | Other agents | What it does |
+| Claude Code | Chat apps | Other agents (ask in plain words) | What it does |
 |---|---|---|---|
-| `/intake <thesis file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Reads the whole thesis, builds the thesis map and a ranked list of likely weak spots, including contradictions inside the thesis itself |
-| `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Mock panel (Methodologist, Domain expert, Practitioner, Chair). One grounded question at a time, adaptive follow-ups |
-| `/check <question> \| <answer>` | `check ... \| ...` | "PanelReady check my answer" | Checks one answer against the thesis map and grades it SOLID / SHAKY / FAILED |
-| `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and the next three questions to drill |
-| `/team <names>` | `team <names>` | "PanelReady team mode" | Ownership matrix and single points of failure for group defenses |
+| `/intake <file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Builds the thesis map and ranks likely weak spots |
+| `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Runs a mock defense, one question at a time |
+| `/check <q> \| <answer>` | `check <q> \| <answer>` | "PanelReady check my answer" | Grades one answer against your thesis |
+| `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
+| `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 
-With the Claude Code plugin, commands may also appear as `/panelready:intake` and so on if another plugin uses the same name. In other agents, the skills load on their own when your request matches. You can also call them by name (`thesis-intake`, `mock-panel`, `answer-check`, `defense-ledger`, `team-defense`).
+With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name.
 
-## Typical flow
+## How answers are graded
 
-1. `/intake thesis.docx` and confirm the map is right.
-2. `/spar` for a full session in `live` mode (no feedback until the end, like the real thing).
-3. Read the debrief. Re-drill weak answers with `/spar coach` or `/check`.
-4. `/ledger` after each session. A chapter is `READY` only when every high-severity question is graded SOLID in two different sessions and nothing is FAILED.
+Each claim in your answer gets one verdict:
 
-## Verdicts
+| Verdict | Meaning |
+|---|---|
+| ✅ `SUPPORTED` | Matches your thesis, with the locator |
+| ⚔️ `CONTRADICTS` | Conflicts with something your thesis says |
+| 🔢 `NUMBER-MISMATCH` | A figure differs from the one in your thesis |
+| ❓ `UNSUPPORTED` | Your thesis offers no evidence for it |
+| 📈 `OVERCLAIM` | Stronger than your evidence or wording allows |
+| 🧭 `OUTSIDE-THESIS` | Not in your thesis. Not wrong, but expect "where is that from?" |
+| 🙈 `EVASION` | Does not answer what was asked |
 
-`SUPPORTED`, `CONTRADICTS`, `NUMBER-MISMATCH`, `UNSUPPORTED`, `OVERCLAIM`, `OUTSIDE-THESIS`, `EVASION`. See `skills/answer-check/SKILL.md`.
+Then the whole answer gets a grade:
 
-## Privacy
+- 🟢 **SOLID**: everything central is supported, and the question is actually answered.
+- 🟡 **SHAKY**: something central is unsupported, overclaimed or outside the thesis, or the answer hedges heavily.
+- 🔴 **FAILED**: a contradiction, a wrong number, or an evasion on a central point.
 
-In coding agents, your thesis and answers stay in the `.defense/` folder in your project. Add `.defense/` to `.gitignore` if the repo is public. In chat apps, your thesis goes to that app's provider under your account's settings.
+## Team mode
 
-## Limits
+Group defenses often fail on one question: the panel asks a member about a part they did not build. `/team` asks each member to rate how well they can defend each section (2 = alone, 1 = partly, 0 = could not), then flags the gaps:
 
-- It is practice, not a prediction. Your advisor's guidance comes first.
-- Checks are only as good as the thesis map. Review the map after `/intake`.
-- It judges against your thesis text, not against the world.
-- The AI can misjudge an answer. Dispute a grade by re-running the check, and the ledger keeps both rows.
+| Section | Ana | Ben | Carla | |
+|---|:-:|:-:|:-:|---|
+| Ch3 sampling (`M1`) | **2** | 0 | 1 | ⚠️ Single point of failure |
+| Ch4 accuracy (`N3`) | **2** | **2** | 1 | ✅ Covered |
+| Ch4 baseline (`M4`) | 1 | 1 | 0 | 🚨 Blind spot |
 
-## Development
+You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part.
+
+## FAQ
+
+<details>
+<summary><b>Will it write my answers for me?</b></summary>
+
+No. It tells you what to fix, not what to say, because the answer has to be yours on defense day. If you ask for a model answer, it builds one only from your thesis and cites where each part comes from.
+
+</details>
+
+<details>
+<summary><b>What file types can I use?</b></summary>
+
+`.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Slides and your abstract help but are optional.
+
+</details>
+
+<details>
+<summary><b>Undergraduate, master's or PhD?</b></summary>
+
+All three. The panel adjusts its level, which it reads from your thesis or you set when you start.
+
+</details>
+
+<details>
+<summary><b>Do I need Python?</b></summary>
+
+Only for exact `/ledger` numbers. Without Python, the AI applies the same rules by hand and tells you it did. ChatGPT can run the script with its built-in Python tool.
+
+</details>
+
+<details>
+<summary><b>Where is my thesis stored?</b></summary>
+
+In coding agents, your thesis map and ledger are saved in a `.defense/` folder in your project. Add `.defense/` to `.gitignore` if the repo is public. In chat apps, you keep the files yourself. Either way, your AI tool's provider processes the text as in any chat, so check its data settings.
+
+</details>
+
+<details>
+<summary><b>The AI graded me wrong. What now?</b></summary>
+
+Run `/check` again. The ledger is append-only and keeps both attempts. Graders can misjudge, and a check is only as good as the thesis map, so review the map after `/intake`.
+
+</details>
+
+<details>
+<summary><b>Can it predict my real defense questions?</b></summary>
+
+No. It is practice, not a prediction. It judges against your thesis text, not against the world, and your adviser's guidance always comes first.
+
+</details>
+
+## Contributing
+
+`skills/` is the single source for every platform. After editing a `SKILL.md` or template:
 
 ```
-npm test         # skill structure, manifests, installer, readiness script
-npm run build    # regenerate chat/ after editing any SKILL.md or template
+npm run build    # regenerate the chat/ bundle
+npm test         # skills, manifests, installer and readiness script
 ```
 
-`skills/` is the single source. `chat/panelready.md` and `chat/readiness.py` are generated from it, and `npm test` fails if they are stale. Keep the version in `package.json` and `.claude-plugin/*.json` the same.
+`npm test` fails if `chat/` is out of date. Keep the version the same in `package.json` and `.claude-plugin/*.json`.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT. See [`LICENSE`](LICENSE).
+
+<div align="center">
+<br/>
+<b>Good luck on your defense. 🎓</b>
+</div>
