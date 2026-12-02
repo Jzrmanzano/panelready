@@ -1,6 +1,6 @@
 ---
 name: panelready-team
-description: PanelReady thesis defense prep for group capstones. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member. Use for a group or team capstone defense, or /team.
+description: PanelReady thesis defense prep for group capstones. Use this whenever a team or group is preparing a capstone or thesis defense together, or the user runs /team. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member.
 ---
 
 # PanelReady: Team Defense

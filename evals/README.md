@@ -24,17 +24,19 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 From the repository root:
 
 ```
-claude plugin eval . --scaffold --allow-tools Write Edit
+claude plugin eval . --scaffold --allow-tools Write Edit --judge-model sonnet
 ```
 
 - `--scaffold` is required, because each case copies the fixtures into its workspace with `fixture.sh`.
 - `--allow-tools Write Edit` lets PanelReady write the thesis map and ledger.
+- `--judge-model sonnet` is recommended. The default judge model has failed correct replies on these cases, for example a reply that clearly said "Grade: FAILED".
 - By default each case runs 3 times, plus a comparison run without the plugin.
+- Run the cases on a capable model. Small models such as Haiku often skip loading the skill and answer on their own.
 
 A quick, cheap pass while editing a skill:
 
 ```
-claude plugin eval . --scaffold --allow-tools Write Edit --runs 1 --ablation none --case "check-*"
+claude plugin eval . --scaffold --allow-tools Write Edit --judge-model sonnet --runs 1 --ablation none --case "check-*"
 ```
 
 Results go to `evals/results/`, which git ignores.

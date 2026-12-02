@@ -1,6 +1,6 @@
 ---
 name: panelready-check
-description: PanelReady thesis defense prep. Checks a student's answer to a thesis or capstone defense question against their own thesis map, labels each claim (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, and grades it SOLID, SHAKY or FAILED. Use when the student answers a PanelReady panel question, asks to check a thesis defense answer, or runs /check. Not for homework, exam answers or code.
+description: PanelReady thesis defense prep. Use this whenever the user wants an answer to a thesis or capstone defense question checked, graded or reviewed against their thesis, including answers given during a PanelReady mock panel, especially when a .defense/ folder exists, or runs /check. Labels each claim in the answer (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, grades it SOLID, SHAKY or FAILED, and logs it. Not for homework, exam answers or code.
 ---
 
 # PanelReady: Answer Check
@@ -31,14 +31,20 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
    - `FAILED`: any `CONTRADICTS`, `NUMBER-MISMATCH`, or `EVASION` on a point central to the question.
    - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question, or heavy hedging.
    - `SOLID`: everything central is `SUPPORTED`, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
-5. Write feedback in this order:
+5. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`) before you write the feedback:
+   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first, in this format:
+     ```
+     | QID | Chapter | Severity | Map IDs | Question |
+     | Q-C3-sample-size | Ch3 | high | M2, N1 | How many respondents did you have, and how did you get that number? |
+     ```
+     QID: `Q-` plus the chapter and a short slug, as in the example.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+6. End your reply with the feedback, so it is the last thing the student reads, in this order:
    - Grade and the one-line reason.
-   - A table of flagged assertions with labels and locators (short quotes only).
+   - A table of flagged assertions with labels and locators (short quotes only). Use the label names exactly as written above.
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
    - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
-6. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`):
-   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first.
-   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+   - One line saying which QID the attempt was logged under.
 
 ## Limitations and scope
 "We did not study that, and Section 1.5 says so" is a good defense answer, not a dodge. When the student defers to a limitation or scope exclusion:
