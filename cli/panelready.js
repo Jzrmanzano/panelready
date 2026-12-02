@@ -14,8 +14,10 @@ const ROOT = path.resolve(__dirname, '..');
 const SKILLS_DIR = path.join(ROOT, 'skills');
 const COMMANDS_DIR = path.join(ROOT, 'commands');
 const CHAT_DIR = path.join(ROOT, 'chat');
-const READINESS = path.join(SKILLS_DIR, 'defense-ledger', 'scripts', 'readiness.py');
-const SKILL_ORDER = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
+const READINESS = path.join(SKILLS_DIR, 'panelready-ledger', 'scripts', 'readiness.py');
+const SKILL_ORDER = ['panelready-intake', 'panelready-spar', 'panelready-check', 'panelready-ledger', 'panelready-team'];
+// Skill names before 0.2.0. Installs remove these folders when they are PanelReady's, so agents don't load both copies.
+const LEGACY_SKILLS = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const SKIP = new Set(['__pycache__', '.DS_Store']);
 
 // Paths follow the vercel-labs/skills agent table. For any agent not listed: npx skills add Jzrmanzano/panelready
@@ -73,7 +75,22 @@ function copyDir(src, dest) {
 // A command file is ours if it points at one of our skills; never overwrite someone else's /check or /team.
 function isOurCommand(file) {
   const text = fs.readFileSync(file, 'utf8');
-  return skillNames().some((s) => text.includes('`' + s + '`'));
+  return skillNames().concat(LEGACY_SKILLS).some((s) => text.includes('`' + s + '`'));
+}
+
+// An old skill folder is ours only if its SKILL.md has PanelReady's name and works with .defense/.
+function removeLegacySkills(skillsTarget) {
+  const removed = [];
+  for (const name of LEGACY_SKILLS) {
+    const file = path.join(skillsTarget, name, 'SKILL.md');
+    if (!fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, 'utf8');
+    if (new RegExp(`^name: ${name}$`, 'm').test(text) && text.includes('.defense/')) {
+      fs.rmSync(path.join(skillsTarget, name), { recursive: true, force: true });
+      removed.push(name);
+    }
+  }
+  return removed;
 }
 
 function install(opts) {
@@ -109,6 +126,8 @@ function install(opts) {
       done.add(skillsTarget);
       for (const s of skills) copyDir(path.join(SKILLS_DIR, s), path.join(skillsTarget, s));
       console.log(`  ${agent.name}: ${skills.length} skills -> ${skillsTarget}`);
+      const removed = removeLegacySkills(skillsTarget);
+      if (removed.length) console.log(`  Removed old PanelReady skill names: ${removed.join(', ')}`);
     } else {
       console.log(`  ${agent.name}: shares ${skillsTarget}`);
     }
@@ -176,11 +195,12 @@ function buildChatBundle() {
   out.push('');
   out.push('| The user types | Follow skill |');
   out.push('|---|---|');
-  out.push('| `intake` (and attaches the thesis) | thesis-intake |');
-  out.push('| `spar [live\\|coach] [chapter or N]` | mock-panel |');
-  out.push('| `check <question> \\| <answer>` | answer-check |');
-  out.push('| `ledger` | defense-ledger |');
-  out.push('| `team <names>` | team-defense |');
+  out.push('| `intake` (and attaches the thesis) | panelready-intake |');
+  out.push('| `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |');
+  out.push('| `spar [live\\|coach] [chapter or N]` | panelready-spar |');
+  out.push('| `check <question> \\| <answer>` | panelready-check |');
+  out.push('| `ledger` | panelready-ledger |');
+  out.push('| `team <names>` | panelready-team |');
   out.push('');
   out.push('A leading slash is optional. Plain requests like "practice my defense" map to the same skills.');
   out.push('');
@@ -252,7 +272,7 @@ function doctor() {
   console.log('Agents detected: ' + (detected.length ? detected.map((id) => AGENTS[id].name).join(', ') : 'none'));
   const places = new Set();
   for (const a of Object.values(AGENTS)) { places.add(path.resolve(a.project)); places.add(home(a.global)); }
-  const installed = [...places].filter((p) => fs.existsSync(path.join(p, 'thesis-intake', 'SKILL.md')));
+  const installed = [...places].filter((p) => fs.existsSync(path.join(p, 'panelready-intake', 'SKILL.md')));
   console.log('PanelReady installed at: ' + (installed.length ? '\n  ' + installed.join('\n  ') : 'nowhere yet (run: npx panelready install)'));
 }
 

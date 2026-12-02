@@ -3,6 +3,6 @@ description: Read the thesis and build the thesis map and exposure list
 argument-hint: <path to thesis file>
 ---
 
-Use the `thesis-intake` skill on this thesis: $ARGUMENTS
+Use the `panelready-intake` skill on this thesis: $ARGUMENTS
 
-If no path is given, ask for the thesis file or pasted text. Save the result to `.defense/thesis-map.md`.
+If no path is given, ask for the thesis file or pasted text. Save the result to `.defense/thesis-map.md`. If a thesis map already exists, this is a revised thesis: update the map and ledger instead of starting over.

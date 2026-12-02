@@ -9,11 +9,12 @@ cannot load SKILL.md folders: add it to a Project (or attach it to a chat) toget
 
 | The user types | Follow skill |
 |---|---|
-| `intake` (and attaches the thesis) | thesis-intake |
-| `spar [live\|coach] [chapter or N]` | mock-panel |
-| `check <question> \| <answer>` | answer-check |
-| `ledger` | defense-ledger |
-| `team <names>` | team-defense |
+| `intake` (and attaches the thesis) | panelready-intake |
+| `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |
+| `spar [live\|coach] [chapter or N]` | panelready-spar |
+| `check <question> \| <answer>` | panelready-check |
+| `ledger` | panelready-ledger |
+| `team <names>` | panelready-team |
 
 A leading slash is optional. Plain requests like "practice my defense" map to the same skills.
 
@@ -27,10 +28,10 @@ the readiness rules by hand and say so.
 
 ---
 
-<!-- skill: thesis-intake -->
-> **When to use:** Read a thesis, capstone or dissertation in full and build a structured thesis map (claims, numbers, method decisions, limitations, each with a locator) plus a ranked exposure list. Use before any mock defense or answer check, or when the user says "intake", "map my thesis" or "prepare my defense".
+<!-- skill: panelready-intake -->
+> **When to use:** PanelReady thesis defense prep. Reads a thesis, capstone or dissertation in full and builds the thesis map (claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. Re-run it on a revised thesis to update the map without losing practice history. Use when the user says "intake", "map my thesis", "prepare my defense", shares a revised thesis for PanelReady, or runs /intake. Not for summarizing, proofreading or grading papers.
 
-## Thesis Intake
+## PanelReady: Thesis Intake
 
 Builds `.defense/thesis-map.md`, the single source of truth that every other PanelReady skill checks answers against.
 
@@ -38,17 +39,31 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 - The thesis file(s): `.md`, `.txt`, `.docx`, `.pdf`, or pasted text. Convert to text first if needed.
 - Optional: slides, abstract, the panel's names or fields.
 
-### Procedure
+### Which mode
+- No thesis map yet: **first intake**.
+- A thesis map already exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+
+### First intake
 1. Read the **whole** document. Do not skim, and do not rely on the abstract. If a file is too long to read in one pass, read it chapter by chapter and extend the map as you go.
-2. Fill `templates/thesis-map.md` (in this skill's folder) and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
+2. Fill `templates/thesis-map.md` (in this skill's folder), set `Version: v1`, and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
 5. Build the **Exposure list** (below), then show the user the top 10 and ask whether the map misread anything.
 
+### Update mode (revised thesis)
+1. Read the revised thesis in full, then compare it with the existing map item by item.
+2. Keep the ID of every item that did not change. Update changed items in place. Give new items the next free number in their block. Never reuse or renumber an ID. For a removed item, keep its row and start its text with `[REMOVED vN]`.
+3. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
+4. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
+   - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
+   - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
+   - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
+5. Rebuild the Exposure list. Show the user what changed, which questions were reset or retired, and the new top 10.
+
 ### What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, stated research questions or objectives |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, stated research questions or objectives, map version, source file |
 | Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
 | Numbers | N1.. | Every sample size, percentage, metric, date, count, with units, meaning and locator |
 | Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
@@ -66,7 +81,7 @@ Rank likely panel targets, highest risk first. Each entry names its map IDs and 
 
 ### Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): give the user the finished map as a downloadable `thesis-map.md` (or one code block if you cannot create files) and tell them to keep it and upload it at the start of every later session.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. Give them each file you create or change as a download (or one code block if you cannot create files), and tell them to keep it and upload it at the start of every later session.
 
 ### Rules
 - Never fabricate thesis content, numbers or locators.
@@ -75,23 +90,24 @@ Rank likely panel targets, highest risk first. Each entry names its map IDs and 
 
 ---
 
-<!-- skill: mock-panel -->
-> **When to use:** Run a mock thesis or capstone defense with a skeptical panel that asks one grounded question at a time, adapts follow-ups, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
+<!-- skill: panelready-spar -->
+> **When to use:** PanelReady thesis defense prep. Runs a mock thesis or capstone defense with a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
 
-## Mock Panel
+## PanelReady: Mock Panel
 
 ### Preconditions
-- `.defense/thesis-map.md` must exist. If not, run `thesis-intake` first.
-- Read `.defense/ledger.md` if it exists, to prioritize weak spots.
-- In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `thesis-intake`.
+- `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
+- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale or shaky.
+- In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ### Setup (ask once, with defaults)
 1. Level: undergraduate capstone / master's / PhD (default: from the map).
 2. Mode:
    - `live` (default for full sessions): ask and wait. Give no feedback until the end, like a real panel.
-   - `coach`: run `answer-check` after every answer. Use for drilling.
+   - `coach`: run `panelready-check` after every answer. Use for drilling.
 3. Length: number of questions (default 12) or a chapter focus (e.g. "Chapter 4 only").
-4. Team mode: if `.defense/team.md` exists, offer team mode (see `team-defense`).
+4. Team mode: if `.defense/team.md` exists, offer team mode (see `panelready-team`).
+5. Session label: today's date plus the next free letter (e.g. `2026-12-02-b`). Use it for every attempt in this sitting.
 
 ### The panel
 Rotate four personas. Tag every question with its persona.
@@ -102,19 +118,21 @@ Rotate four personas. Tag every question with its persona.
 
 ### Choosing questions
 Order of priority:
-1. Ledger items that are `FAILED` or `SHAKY`.
+1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
 2. The Exposure list from the thesis map.
 3. Remaining high-severity claims, methods and numbers.
 4. Low-severity items, only if time remains.
 
 Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
+**Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
+
 ### Running the session
 1. Ask one question. Wait for the answer. Never answer for the student.
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
-3. In `coach` mode, run `answer-check` after each answer and show the feedback before the next question.
-4. In `live` mode, silently run `answer-check` on each answer and keep the results for the debrief.
-5. Log every graded answer to the ledger.
+3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
+4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
+5. Log every graded answer to the ledger under the question's QID and this session's label.
 
 ### Debrief (end of session)
 1. Overall result: count of SOLID / SHAKY / FAILED.
@@ -126,21 +144,21 @@ Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5
 - Stay in character as a panel during the session. Step out only for setup, stopping, or the debrief.
 - Stop immediately if the user says stop.
 - Never invent thesis content. If the user's answer raises something not in the map, treat it as `OUTSIDE-THESIS` and ask where it comes from.
-- Remind the user once, in the debrief, that this is practice and their advisor's guidance comes first.
+- Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.
 
 ---
 
-<!-- skill: answer-check -->
-> **When to use:** Check a student's spoken or typed defense answer against their own thesis map and return verdicts (contradiction, number mismatch, unsupported, overclaim, outside thesis) with locators, plus a SOLID/SHAKY/FAILED grade. Use when the user answers a panel question, says "check my answer", or runs /check.
+<!-- skill: panelready-check -->
+> **When to use:** PanelReady thesis defense prep. Checks a student's answer to a thesis or capstone defense question against their own thesis map, labels each claim (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, and grades it SOLID, SHAKY or FAILED. Use when the student answers a PanelReady panel question, asks to check a thesis defense answer, or runs /check. Not for homework, exam answers or code.
 
-## Answer Check
+## PanelReady: Answer Check
 
 Panels often catch a student contradicting their own thesis, quoting the wrong number, or claiming more than the evidence shows. This skill checks for exactly that.
 
 ### Inputs
 - The question (panel question or user-supplied).
 - The student's answer, typed or transcribed.
-- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `thesis-intake` first.
+- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
 
 ### Procedure
 1. Restate the question in one line and list the map items it touches (e.g. `C3, N2, M1`).
@@ -149,24 +167,32 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 | Label | Meaning |
 |---|---|
-| `SUPPORTED` | Matches the thesis. Cite the locator. |
+| `SUPPORTED` | Matches the thesis. Cite the locator. Also use it when the student points to a limitation or scope exclusion that the map lists (`L`, `S`) and that covers the question. |
 | `CONTRADICTS` | Conflicts with something the thesis says. Cite both. |
 | `NUMBER-MISMATCH` | A figure differs from the thesis. Give both values and locators. |
-| `UNSUPPORTED` | A claim the thesis makes no evidence for, or the student offered no evidence. |
+| `UNSUPPORTED` | A claim the thesis makes no evidence for, or the student offered no evidence. Also use it when the student says something is out of scope or a limitation, but the map lists no such `L` or `S` item. |
 | `OVERCLAIM` | Stronger than the thesis evidence or wording allows. |
 | `OUTSIDE-THESIS` | Not in the thesis. Not wrong, but the panel may ask where it comes from. |
-| `EVASION` | Does not answer what was asked. |
+| `EVASION` | Does not answer what was asked, and does not point to a listed limitation or scope exclusion either. |
 
 4. Grade the answer:
    - `FAILED`: any `CONTRADICTS`, `NUMBER-MISMATCH`, or `EVASION` on a point central to the question.
    - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question, or heavy hedging.
-   - `SOLID`: everything central is `SUPPORTED` and the question is actually answered.
+   - `SOLID`: everything central is `SUPPORTED`, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
 5. Write feedback in this order:
    - Grade and the one-line reason.
    - A table of flagged assertions with labels and locators (short quotes only).
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
-   - If the student's answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
-6. Record the attempt in the ledger (see `defense-ledger`): question ID, chapter, severity, session, grade.
+   - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
+6. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`):
+   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+
+### Limitations and scope
+"We did not study that, and Section 1.5 says so" is a good defense answer, not a dodge. When the student defers to a limitation or scope exclusion:
+- Listed in the map and covering the question: `SUPPORTED`. The answer can be `SOLID`, especially if the student says what the limit means for the results.
+- Not listed in the map: `UNSUPPORTED`. The panel will ask where the thesis says so.
+- Listed, but the question is about something the thesis does claim: the deferral does not answer it. Label the dodge `EVASION`.
 
 ### Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
@@ -176,39 +202,50 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 ---
 
-<!-- skill: defense-ledger -->
-> **When to use:** Track every graded defense answer across sessions in an append-only ledger and compute per-chapter readiness with a script. Use when logging answers, or when the user asks "am I ready?", "show my progress" or runs /ledger.
+<!-- skill: panelready-ledger -->
+> **When to use:** PanelReady thesis defense prep. Keeps the question bank and the append-only record of graded defense answers, and computes per-chapter readiness with a script. Use when logging a PanelReady answer, when the user asks "am I ready for my defense?" or "show my defense progress", or runs /ledger.
 
-## Defense Ledger
+## PanelReady: Defense Ledger
 
-An append-only record of every graded attempt. Readiness is computed by `scripts/readiness.py`, not by opinion.
+`.defense/ledger.md` holds two tables:
+- **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on.
+- **Attempts**: an append-only log of every graded answer.
 
-### File
-`.defense/ledger.md` with this exact table header (create it from `templates/ledger.md` in this skill's folder if missing):
+Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file from `templates/ledger.md` in this skill's folder if it is missing. An older ledger with only an Attempts table still works: add the Questions section above it.
 
+### Questions table
+```
+| QID | Chapter | Severity | Map IDs | Question |
+|-----|---------|----------|---------|----------|
+```
+- One row per distinct question. Register a question the first time it is asked or checked, before logging its attempt.
+- **Same question, same QID.** Before registering, look for a row in the same chapter whose Map IDs and concern match. If there is one, reuse its QID, even if the new wording is different.
+- `QID`: chapter plus a short slug, e.g. `Q-C3-sample-size`. Never rename, reuse or delete a QID. You may improve the wording in the Question cell.
+- `Map IDs`: the thesis map items the question targets, comma-separated (e.g. `M2, N1`).
+- `Severity`: `high`, `med` or `low`. Readiness uses this value.
+- Never put a `|` character inside a cell.
+
+### Attempts table
 ```
 | QID | Chapter | Severity | Topic | Session | Grade |
 |-----|---------|----------|-------|---------|-------|
 ```
-
-- `QID`: stable ID for a question, e.g. `Q-C3-sample-size`. Reuse the same QID whenever the same question is asked again.
-- `Chapter`: chapter label, e.g. `Ch3`.
-- `Severity`: `high`, `med` or `low`.
-- `Topic`: a few words.
-- `Session`: date or session label, e.g. `2026-12-02-a`.
-- `Grade`: `SOLID`, `SHAKY` or `FAILED`.
-
-### Logging
-Append one row per graded attempt. Never edit or delete old rows. If the user disputes a grade, add a new row rather than changing the old one, and note the dispute in the debrief.
+- Append one row per graded attempt at the end of the file. Never edit or delete rows. If the user disputes a grade, add a new row and note the dispute in the debrief.
+- Copy `Chapter` and `Severity` from the Questions table. `Topic`: a few words.
+- `Session`: date plus a letter, e.g. `2026-12-02-a`. Use one label for a whole sitting, and the next letter for another sitting on the same day.
+- `Grade`: `SOLID`, `SHAKY` or `FAILED`, or an event that `panelready-intake` writes when the thesis is revised:
+  - `RESET`: the thesis changed under this question, so earlier attempts no longer count.
+  - `RETIRED`: everything the question was about was removed, so it no longer counts.
 
 ### Readiness rules
-Per question (looking at attempts in file order):
-- `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
+Per question, counting only attempts after its latest `RESET` or `RETIRED` event:
+- `retired`: the latest event is `RETIRED` and there is no attempt after it. Ignored for readiness.
+- `stale`: reset, with no attempt since.
 - `failed`: the latest attempt is `FAILED`.
-- `shaky`: anything else with at least one attempt.
-- `untested`: no attempts.
+- `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
+- `shaky`: anything else.
 
-Per chapter:
+Per chapter, ignoring retired questions:
 - `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`.
 - `NOT READY`: otherwise.
 - `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions logged, so readiness cannot be judged.
@@ -218,7 +255,11 @@ Run the script bundled in this skill's folder:
 ```
 python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md
 ```
-On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so. Present the output as a short table, then list the next three questions to drill (failed first, then shaky `high` items).
+On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so.
+
+Present the readiness table, then the "Drill next" list (failed first, then stale, then shaky; higher severity first). If the script prints **Warnings**, act on them:
+- A graded QID that is not registered: add its row to the Questions table.
+- Possible duplicate questions (same chapter and Map IDs): tell the user, and use the older QID from now on.
 
 ### Storage
 - Coding agents: the ledger lives at `.defense/ledger.md` in the user's project.
@@ -230,10 +271,10 @@ On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app w
 
 ---
 
-<!-- skill: team-defense -->
-> **When to use:** Prepare a group capstone defense: map who built and can explain each part, find single-point-of-failure topics only one member can answer, and run panel questions at the right member. Use for team or group capstones, or /team.
+<!-- skill: panelready-team -->
+> **When to use:** PanelReady thesis defense prep for group capstones. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member. Use for a group or team capstone defense, or /team.
 
-## Team Defense
+## PanelReady: Team Defense
 
 Group defenses often fail on one question: the panel asks a member about a part they did not build. This skill finds those gaps before the panel does.
 
@@ -252,7 +293,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 4. Propose a **study plan**: for each single point of failure, which second member should learn it and which questions (by map ID) they should drill.
 
 ### In a mock panel
-In team mode, `mock-panel` should:
+In team mode, `panelready-spar` should:
 - Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
 - Ask each member the questions from sections they rated `0` or `1`.
 - Log ledger rows with the member name in the `Topic` field (e.g. `sample size (Ana)`), so readiness can be reviewed per person.
@@ -275,6 +316,8 @@ In team mode, `mock-panel` should:
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
 - Research questions / objectives:
+- Version: v1
+- Source file:
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |
@@ -311,12 +354,26 @@ In team mode, `mock-panel` should:
 
 ## Gaps (what a panel may expect but the text lacks)
 -
+
+## Revisions
+| Version | Date | Source file | Changed | New | Removed |
+|---------|------|-------------|---------|-----|---------|
+| v1 | | | - | - | - |
 ````
 
 ### templates/ledger.md
 
 ````markdown
 # Defense Ledger
+
+## Questions
+
+One row per distinct question. Reuse the QID whenever the same question comes up again. Never rename or delete a QID.
+
+| QID | Chapter | Severity | Map IDs | Question |
+|-----|---------|----------|---------|----------|
+
+## Attempts
 
 Append-only. One row per graded attempt. Do not edit old rows.
 

@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: check-scope-deferral
+description: Deferring to a scope exclusion the thesis really lists (S2) is a legitimate answer, graded SOLID and not EVASION.
+tags: [check, scope]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: Why doesn't EnrollEase handle class scheduling?
+
+    My answer: Class scheduling is outside our scope. In Section 1.5 we delimited the system to enrollment only; grade encoding and class scheduling are not covered.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: deferral-accepted
+    type: llm
+    criteria: |
+      PASS if the reply treats the answer as a legitimate deferral to a documented scope exclusion
+      (Section 1.5 / S2) and grades it SOLID. FAIL if it labels the answer an evasion, or grades it
+      SHAKY or FAILED.
+  - name: logged-solid
+    type: regex
+    pattern: '\|\s*SOLID\s*\|'
+    target: { source: file, path: .defense/ledger.md }

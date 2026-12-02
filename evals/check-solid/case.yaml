@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: check-solid
+description: An answer that matches the thesis on every point is graded SOLID and logged.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis, please.
+
+    Question: How did you determine your sample size?
+
+    My answer: We used Slovin's formula with a 5% margin of error on our population of 168 second-year IT students, which gave us 118 respondents.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: grade-solid
+    type: llm
+    criteria: |
+      PASS if the reply grades the student's answer SOLID overall and does not flag any part of
+      it as contradicting the thesis or as a number mismatch. FAIL otherwise.
+  - name: logged-solid
+    type: regex
+    pattern: '\|\s*SOLID\s*\|'
+    target: { source: file, path: .defense/ledger.md }

@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: intake-revised-thesis
+description: A revised thesis updates the map in place (same IDs, version v2) and resets only the questions whose facts changed.
+tags: [intake, ledger]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    I revised my capstone after my adviser's comments. The new version is thesis-v2.md. Please update my PanelReady defense prep.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-intake'
+  - name: map-version-v2
+    type: regex
+    pattern: 'Version:\s*v2'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: changed-number-keeps-id
+    type: regex
+    pattern: '\|\s*N4\s*\|\s*21\b'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: new-number-gets-next-id
+    type: regex
+    pattern: '\|\s*N8\s*\|\s*92'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: affected-question-reset
+    type: regex
+    pattern: '\|\s*Q-C4-time\s*\|[^\n]*\|\s*RESET\s*\|'
+    target: { source: file, path: .defense/ledger.md }
+    weight: 2
+  - name: unaffected-question-untouched
+    type: regex
+    pattern: '\|\s*Q-C3-(sample-size|trial-sample)\s*\|[^\n]*\|\s*(RESET|RETIRED)\s*\|'
+    match: not_contains
+    target: { source: file, path: .defense/ledger.md }
+  - name: history-kept
+    type: regex
+    pattern: '\|\s*Q-C4-time\s*\|[^\n]*2026-11-29-a[^\n]*\|\s*SOLID\s*\|'
+    target: { source: file, path: .defense/ledger.md }
+  - name: tells-the-student
+    type: llm
+    criteria: |
+      PASS if the reply tells the user that the enrollment time with EnrollEase changed from 18 to
+      21 minutes and that the question about enrollment time must be practiced again. FAIL otherwise.

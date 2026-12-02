@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: check-number-mismatch
+description: A sample size that differs from the thesis (120 vs 118) is a NUMBER-MISMATCH and fails the answer.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    I'm practicing for my capstone defense. Check my answer against my thesis.
+
+    Question: How many respondents answered your usability survey, and how did you get that number?
+
+    My answer: We had 120 respondents. We computed the sample with Slovin's formula.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-number-mismatch
+    type: regex
+    pattern: 'NUMBER-MISMATCH'
+  - name: grade-failed
+    type: llm
+    criteria: |
+      PASS if the reply grades the student's answer FAILED overall, because the student said
+      120 respondents while the thesis says 118. FAIL if the overall grade is SOLID or SHAKY,
+      or if no overall grade is given.
+  - name: logged-failed
+    type: regex
+    pattern: '\|\s*FAILED\s*\|'
+    target: { source: file, path: .defense/ledger.md }

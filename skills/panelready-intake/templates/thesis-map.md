@@ -5,6 +5,8 @@
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
 - Research questions / objectives:
+- Version: v1
+- Source file:
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |
@@ -41,3 +43,8 @@
 
 ## Gaps (what a panel may expect but the text lacks)
 -
+
+## Revisions
+| Version | Date | Source file | Changed | New | Removed |
+|---------|------|-------------|---------|-----|---------|
+| v1 | | | - | - | - |

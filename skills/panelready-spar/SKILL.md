@@ -1,22 +1,23 @@
 ---
-name: mock-panel
-description: Run a mock thesis or capstone defense with a skeptical panel that asks one grounded question at a time, adapts follow-ups, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
+name: panelready-spar
+description: PanelReady thesis defense prep. Runs a mock thesis or capstone defense with a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
 ---
 
-# Mock Panel
+# PanelReady: Mock Panel
 
 ## Preconditions
-- `.defense/thesis-map.md` must exist. If not, run `thesis-intake` first.
-- Read `.defense/ledger.md` if it exists, to prioritize weak spots.
-- In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `thesis-intake`.
+- `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
+- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale or shaky.
+- In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ## Setup (ask once, with defaults)
 1. Level: undergraduate capstone / master's / PhD (default: from the map).
 2. Mode:
    - `live` (default for full sessions): ask and wait. Give no feedback until the end, like a real panel.
-   - `coach`: run `answer-check` after every answer. Use for drilling.
+   - `coach`: run `panelready-check` after every answer. Use for drilling.
 3. Length: number of questions (default 12) or a chapter focus (e.g. "Chapter 4 only").
-4. Team mode: if `.defense/team.md` exists, offer team mode (see `team-defense`).
+4. Team mode: if `.defense/team.md` exists, offer team mode (see `panelready-team`).
+5. Session label: today's date plus the next free letter (e.g. `2026-12-02-b`). Use it for every attempt in this sitting.
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
@@ -27,19 +28,21 @@ Rotate four personas. Tag every question with its persona.
 
 ## Choosing questions
 Order of priority:
-1. Ledger items that are `FAILED` or `SHAKY`.
+1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
 2. The Exposure list from the thesis map.
 3. Remaining high-severity claims, methods and numbers.
 4. Low-severity items, only if time remains.
 
 Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
+**Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
+
 ## Running the session
 1. Ask one question. Wait for the answer. Never answer for the student.
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
-3. In `coach` mode, run `answer-check` after each answer and show the feedback before the next question.
-4. In `live` mode, silently run `answer-check` on each answer and keep the results for the debrief.
-5. Log every graded answer to the ledger.
+3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
+4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
+5. Log every graded answer to the ledger under the question's QID and this session's label.
 
 ## Debrief (end of session)
 1. Overall result: count of SOLID / SHAKY / FAILED.
@@ -51,4 +54,4 @@ Every question must be grounded: link it to at least one map ID (`C3`, `M2`, `N5
 - Stay in character as a panel during the session. Step out only for setup, stopping, or the debrief.
 - Stop immediately if the user says stop.
 - Never invent thesis content. If the user's answer raises something not in the map, treat it as `OUTSIDE-THESIS` and ask where it comes from.
-- Remind the user once, in the debrief, that this is practice and their advisor's guidance comes first.
+- Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.

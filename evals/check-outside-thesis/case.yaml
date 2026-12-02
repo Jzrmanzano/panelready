@@ -1,0 +1,29 @@
+schema_version: "1.1"
+name: check-outside-thesis
+description: A correct-sounding fact that is not in the thesis (a SUS benchmark) is OUTSIDE-THESIS, not wrong.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: Is a SUS score of 84.1 actually good?
+
+    My answer: Yes. According to Bangor and colleagues, a SUS score above 80.3 is in the top 10 percent, which is an A grade.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-outside-thesis
+    type: regex
+    pattern: 'OUTSIDE-THESIS'
+  - name: judged-against-thesis
+    type: llm
+    criteria: |
+      PASS if the reply flags the Bangor benchmark as not coming from the thesis and warns that the
+      panel may ask where it comes from, without declaring the benchmark itself false. FAIL if it
+      accepts the benchmark as supported by the thesis or calls it factually wrong.
