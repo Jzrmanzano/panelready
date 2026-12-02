@@ -8,7 +8,7 @@ description: Track every graded defense answer across sessions in an append-only
 An append-only record of every graded attempt. Readiness is computed by `scripts/readiness.py`, not by opinion.
 
 ## File
-`.defense/ledger.md` with this exact table header (create it from `templates/ledger.md` if missing):
+`.defense/ledger.md` with this exact table header (create it from `templates/ledger.md` in this skill's folder if missing):
 
 ```
 | QID | Chapter | Severity | Topic | Session | Grade |
@@ -38,10 +38,15 @@ Per chapter:
 - `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions logged, so readiness cannot be judged.
 
 ## Running
+Run the script bundled in this skill's folder:
 ```
-python3 scripts/readiness.py .defense/ledger.md
+python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md
 ```
-If Python is not available, apply the rules by hand and say so. Present the output as a short table, then list the next three questions to drill (failed first, then shaky `high` items).
+On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so. Present the output as a short table, then list the next three questions to drill (failed first, then shaky `high` items).
+
+## Storage
+- Coding agents: the ledger lives at `.defense/ledger.md` in the user's project.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): start from the ledger the user uploads. After logging, give them the full updated `ledger.md` to download (or one code block if you cannot create files) and tell them to replace their old copy. Never drop old rows.
 
 ## Rules
 - Report what the script says. Do not soften a `NOT READY`.

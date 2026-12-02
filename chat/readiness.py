@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compute per-question status and per-chapter readiness from a PanelReady ledger.
 
-Usage: python3 readiness.py .defense/ledger.md
+Usage: python3 readiness.py .defense/ledger.md   (Windows: py -3 readiness.py ...)
 """
 import sys
 from collections import OrderedDict

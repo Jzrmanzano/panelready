@@ -15,7 +15,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 1. Ask for the members and their parts. Map each chapter, claim (`C`), method decision (`M`) and number (`N`) to an **owner**.
 2. For each member and each section, ask for a self-rating of how well they can explain it:
    `2` = could defend it alone, `1` = partly, `0` = could not.
-3. Write `.defense/team.md`:
+3. Write `.defense/team.md` (in a chat app with no project folder, give it to the user as a downloadable `team.md` to keep):
    - **Ownership matrix**: section x member, with owner and ratings.
    - **Single points of failure**: sections where only one member rates `2`. If that member is absent or blanks, nobody can cover.
    - **Blind spots**: sections where nobody rates `2`.

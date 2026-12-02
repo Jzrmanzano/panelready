@@ -1,0 +1,283 @@
+#!/usr/bin/env node
+'use strict';
+// PanelReady installer. Zero dependencies, Node 18+.
+//   npx panelready install [--agent <id,...>] [--global] [--dir <path>] [--force]
+//   npx panelready chat [--out <dir>]
+//   npx panelready agents | doctor | help
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.resolve(__dirname, '..');
+const SKILLS_DIR = path.join(ROOT, 'skills');
+const COMMANDS_DIR = path.join(ROOT, 'commands');
+const CHAT_DIR = path.join(ROOT, 'chat');
+const READINESS = path.join(SKILLS_DIR, 'defense-ledger', 'scripts', 'readiness.py');
+const SKILL_ORDER = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
+const SKIP = new Set(['__pycache__', '.DS_Store']);
+
+// Paths follow the vercel-labs/skills agent table. For any agent not listed: npx skills add Jzrmanzano/panelready
+const AGENTS = {
+  'claude-code': { name: 'Claude Code', project: '.claude/skills', global: '~/.claude/skills', detect: '~/.claude',
+    commands: { project: '.claude/commands', global: '~/.claude/commands' } },
+  codex: { name: 'Codex', project: '.agents/skills', global: '~/.agents/skills', detect: '~/.codex' },
+  cursor: { name: 'Cursor', project: '.agents/skills', global: '~/.cursor/skills', detect: '~/.cursor' },
+  'gemini-cli': { name: 'Gemini CLI', project: '.agents/skills', global: '~/.gemini/skills', detect: '~/.gemini' },
+  'github-copilot': { name: 'GitHub Copilot', project: '.agents/skills', global: '~/.copilot/skills', detect: '~/.copilot' },
+  opencode: { name: 'OpenCode', project: '.agents/skills', global: '~/.config/opencode/skills', detect: '~/.config/opencode' },
+  windsurf: { name: 'Windsurf', project: '.windsurf/skills', global: '~/.codeium/windsurf/skills', detect: '~/.codeium/windsurf' },
+  'kiro-cli': { name: 'Kiro', project: '.kiro/skills', global: '~/.kiro/skills', detect: '~/.kiro' },
+  universal: { name: 'Any other agent (.agents/skills)', project: '.agents/skills', global: '~/.config/agents/skills' },
+};
+
+const home = (p) => (p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
+
+function parseArgs(argv) {
+  const opts = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--global' || a === '-g') opts.global = true;
+    else if (a === '--force' || a === '-f') opts.force = true;
+    else if (a === '--all') opts.all = true;
+    else if (a === '--agent' || a === '-a') opts.agent = (opts.agent || []).concat(String(argv[++i] || '').split(','));
+    else if (a === '--dir') opts.dir = argv[++i];
+    else if (a === '--out') opts.out = argv[++i];
+    else if (a === '--help' || a === '-h') opts._.unshift('help');
+    else opts._.push(a);
+  }
+  return opts;
+}
+
+function skillNames() {
+  const found = fs.readdirSync(SKILLS_DIR).filter((d) => fs.existsSync(path.join(SKILLS_DIR, d, 'SKILL.md')));
+  return SKILL_ORDER.filter((s) => found.includes(s)).concat(found.filter((s) => !SKILL_ORDER.includes(s)).sort());
+}
+
+function detectAgents() {
+  return Object.keys(AGENTS).filter((id) => AGENTS[id].detect && fs.existsSync(home(AGENTS[id].detect)));
+}
+
+function copyDir(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    if (SKIP.has(entry.name)) continue;
+    const s = path.join(src, entry.name);
+    const d = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyDir(s, d);
+    else fs.copyFileSync(s, d);
+  }
+}
+
+// A command file is ours if it points at one of our skills; never overwrite someone else's /check or /team.
+function isOurCommand(file) {
+  const text = fs.readFileSync(file, 'utf8');
+  return skillNames().some((s) => text.includes('`' + s + '`'));
+}
+
+function install(opts) {
+  let ids;
+  if (opts.all) ids = Object.keys(AGENTS);
+  else if (opts.agent && opts.agent.length) ids = opts.agent.map((s) => s.trim()).filter(Boolean);
+  else {
+    ids = detectAgents();
+    if (!ids.length) {
+      ids = ['universal'];
+      console.log('No agent folders found in your home directory; installing to .agents/skills (read by most agents).');
+    } else {
+      console.log('Detected: ' + ids.map((id) => AGENTS[id].name).join(', '));
+    }
+  }
+  const unknown = ids.filter((id) => !AGENTS[id]);
+  if (unknown.length) {
+    console.error(`Unknown agent: ${unknown.join(', ')}. Run "panelready agents" for the list,`);
+    console.error('or use: npx skills add Jzrmanzano/panelready -a <agent>');
+    process.exit(1);
+  }
+
+  const scope = opts.global ? 'global' : 'project';
+  const base = path.resolve(opts.dir || process.cwd());
+  const resolve = (p) => (opts.global ? home(p) : path.join(base, p));
+  const skills = skillNames();
+  const done = new Set();
+
+  for (const id of ids) {
+    const agent = AGENTS[id];
+    const skillsTarget = resolve(agent[scope]);
+    if (!done.has(skillsTarget)) {
+      done.add(skillsTarget);
+      for (const s of skills) copyDir(path.join(SKILLS_DIR, s), path.join(skillsTarget, s));
+      console.log(`  ${agent.name}: ${skills.length} skills -> ${skillsTarget}`);
+    } else {
+      console.log(`  ${agent.name}: shares ${skillsTarget}`);
+    }
+    if (agent.commands) {
+      const cmdTarget = resolve(agent.commands[scope]);
+      fs.mkdirSync(cmdTarget, { recursive: true });
+      const skipped = [];
+      let n = 0;
+      for (const f of fs.readdirSync(COMMANDS_DIR).filter((f) => f.endsWith('.md'))) {
+        const dest = path.join(cmdTarget, f);
+        if (fs.existsSync(dest) && !opts.force && !isOurCommand(dest)) { skipped.push('/' + f.slice(0, -3)); continue; }
+        fs.copyFileSync(path.join(COMMANDS_DIR, f), dest);
+        n++;
+      }
+      console.log(`  ${agent.name}: ${n} slash commands -> ${cmdTarget}`);
+      if (skipped.length) console.log(`  Kept your existing ${skipped.join(', ')} (not PanelReady). Use --force to replace.`);
+    }
+  }
+
+  console.log('\nDone. Your thesis data will live in .defense/ in your project; add it to .gitignore if the repo is public.');
+  console.log('Start with: /intake <thesis file> in Claude Code, or ask your agent to "run PanelReady intake on <thesis file>".');
+  if (!findPython()) console.log('Note: Python 3 was not found. /ledger will apply the readiness rules by hand until you install it.');
+}
+
+function findPython() {
+  for (const [cmd, ...args] of [['python3'], ['python'], ['py', '-3']]) {
+    const r = spawnSync(cmd, [...args, '--version'], { encoding: 'utf8' });
+    if (r.status === 0 && /Python 3/.test((r.stdout || '') + (r.stderr || ''))) return [cmd, ...args].join(' ');
+  }
+  return null;
+}
+
+// ---- chat bundle (ChatGPT, Gemini, Claude.ai Projects and any chat app) ----
+
+function stripFrontmatter(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  if (!m) return { meta: {}, body: text };
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const i = line.indexOf(':');
+    if (i > 0) meta[line.slice(0, i).trim()] = line.slice(i + 1).trim();
+  }
+  return { meta, body: text.slice(m[0].length) };
+}
+
+function demoteHeadings(body) {
+  let fence = false;
+  return body.split('\n').map((line) => {
+    if (/^\s*```/.test(line)) fence = !fence;
+    return !fence && /^#{1,5} /.test(line) ? '#' + line : line;
+  }).join('\n');
+}
+
+function buildChatBundle() {
+  const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const out = [];
+  out.push('# PanelReady: full instructions for chat apps');
+  out.push('');
+  out.push('<!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->');
+  out.push('');
+  out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
+  out.push('cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`.');
+  out.push('');
+  out.push('## How the skills map to chat');
+  out.push('');
+  out.push('| The user types | Follow skill |');
+  out.push('|---|---|');
+  out.push('| `intake` (and attaches the thesis) | thesis-intake |');
+  out.push('| `spar [live\\|coach] [chapter or N]` | mock-panel |');
+  out.push('| `check <question> \\| <answer>` | answer-check |');
+  out.push('| `ledger` | defense-ledger |');
+  out.push('| `team <names>` | team-defense |');
+  out.push('');
+  out.push('A leading slash is optional. Plain requests like "practice my defense" map to the same skills.');
+  out.push('');
+  out.push('## Files in a chat app');
+  out.push('');
+  out.push('There is no `.defense/` folder in a chat app. Wherever a skill says `.defense/<file>`, use the copy the');
+  out.push('user uploaded, and whenever you change one, give the user the full updated file to download and keep');
+  out.push('(or one code block if you cannot create files). `templates/...` means the appendix at the end of this file.');
+  out.push('`scripts/readiness.py` means the uploaded `readiness.py`: run it if you have a Python tool, otherwise apply');
+  out.push('the readiness rules by hand and say so.');
+
+  for (const name of skillNames()) {
+    const { meta, body } = stripFrontmatter(read(path.join(SKILLS_DIR, name, 'SKILL.md')));
+    out.push('');
+    out.push('---');
+    out.push('');
+    out.push(`<!-- skill: ${meta.name || name} -->`);
+    out.push(`> **When to use:** ${meta.description || ''}`);
+    out.push('');
+    out.push(demoteHeadings(body.trim()));
+  }
+
+  const templates = [];
+  for (const name of skillNames()) {
+    const dir = path.join(SKILLS_DIR, name, 'templates');
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).sort()) templates.push(path.join(dir, f));
+  }
+  out.push('');
+  out.push('---');
+  out.push('');
+  out.push('## Appendix: templates');
+  for (const t of templates) {
+    out.push('');
+    out.push(`### templates/${path.basename(t)}`);
+    out.push('');
+    out.push('````markdown');
+    out.push(read(t).trim());
+    out.push('````');
+  }
+  return out.join('\n') + '\n';
+}
+
+function chat(opts) {
+  const outDir = path.resolve(opts.out || 'panelready-chat');
+  fs.mkdirSync(outDir, { recursive: true });
+  fs.writeFileSync(path.join(outDir, 'panelready.md'), buildChatBundle());
+  fs.copyFileSync(READINESS, path.join(outDir, 'readiness.py'));
+  if (path.resolve(CHAT_DIR) !== outDir) fs.copyFileSync(path.join(CHAT_DIR, 'INSTRUCTIONS.md'), path.join(outDir, 'INSTRUCTIONS.md'));
+  console.log(`Chat bundle written to ${outDir}`);
+  console.log('  INSTRUCTIONS.md  paste into the Project (or Gem) instructions');
+  console.log('  panelready.md    upload as a project file');
+  console.log('  readiness.py     upload as a project file (used when the app can run Python)');
+}
+
+// ---- info ----
+
+function agents() {
+  console.log('Agent id         Project path        Global path');
+  for (const [id, a] of Object.entries(AGENTS)) console.log(`${id.padEnd(17)}${a.project.padEnd(20)}${a.global}`);
+  console.log('\nOther agents: npx skills add Jzrmanzano/panelready -a <agent>');
+  console.log('Chat apps (ChatGPT, Gemini, Claude.ai): npx panelready chat');
+}
+
+function doctor() {
+  const py = findPython();
+  console.log(`Node ${process.version}`);
+  console.log(py ? `Python: ${py}` : 'Python 3: not found (needed only for exact /ledger readiness)');
+  const detected = detectAgents();
+  console.log('Agents detected: ' + (detected.length ? detected.map((id) => AGENTS[id].name).join(', ') : 'none'));
+  const places = new Set();
+  for (const a of Object.values(AGENTS)) { places.add(path.resolve(a.project)); places.add(home(a.global)); }
+  const installed = [...places].filter((p) => fs.existsSync(path.join(p, 'thesis-intake', 'SKILL.md')));
+  console.log('PanelReady installed at: ' + (installed.length ? '\n  ' + installed.join('\n  ') : 'nowhere yet (run: npx panelready install)'));
+}
+
+function help() {
+  console.log(`PanelReady: thesis and capstone defense practice for AI agents
+
+Usage
+  npx panelready install              install into this project for every agent found on this computer
+  npx panelready install -a codex     pick agents (comma-separated, see "agents")
+  npx panelready install --all        every agent listed in "agents"
+  npx panelready install --global     install for all your projects instead of this one
+  npx panelready chat [--out dir]     files for ChatGPT, Gemini or Claude.ai Projects
+  npx panelready agents               supported agents and where skills go
+  npx panelready doctor               check Python and where PanelReady is installed
+
+Claude Code plugin:  /plugin install panelready --marketplace Jzrmanzano/panelready
+Other agents:        npx skills add Jzrmanzano/panelready`);
+}
+
+if (require.main === module) {
+  const opts = parseArgs(process.argv.slice(2));
+  const cmd = opts._[0] || 'help';
+  const commands = { install, i: install, chat, agents, doctor, help };
+  if (!commands[cmd]) { console.error(`Unknown command: ${cmd}\n`); help(); process.exit(1); }
+  commands[cmd](opts);
+}
+
+module.exports = { AGENTS, buildChatBundle, skillNames };

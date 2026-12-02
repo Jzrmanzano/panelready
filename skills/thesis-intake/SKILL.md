@@ -13,7 +13,7 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 
 ## Procedure
 1. Read the **whole** document. Do not skim, and do not rely on the abstract. If a file is too long to read in one pass, read it chapter by chapter and extend the map as you go.
-2. Fill `templates/thesis-map.md` and save it to `.defense/thesis-map.md` (create the folder if needed).
+2. Fill `templates/thesis-map.md` (in this skill's folder) and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
 5. Build the **Exposure list** (below), then show the user the top 10 and ask whether the map misread anything.
@@ -36,6 +36,10 @@ Rank likely panel targets, highest risk first. Each entry names its map IDs and 
 - **Internal inconsistencies**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a claim in the conclusion that the results chapter does not support. Quote both locators.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
+
+## Storage
+- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): give the user the finished map as a downloadable `thesis-map.md` (or one code block if you cannot create files) and tell them to keep it and upload it at the start of every later session.
 
 ## Rules
 - Never fabricate thesis content, numbers or locators.

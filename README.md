@@ -9,29 +9,75 @@ Most defense-prep tools generate likely questions. PanelReady does that too, but
 
 It also has a **team mode** for group capstones: it finds the parts only one member can explain.
 
-Works with Claude Code and other agents that read `SKILL.md` skills.
-
-## Commands
-
-| Command | What it does |
-|---|---|
-| `/intake <thesis file>` | Reads the whole thesis, builds `.defense/thesis-map.md` and a ranked list of likely weak spots, including contradictions inside the thesis itself |
-| `/spar [live\|coach]` | Mock panel (Methodologist, Domain expert, Practitioner, Chair). One grounded question at a time, adaptive follow-ups |
-| `/check <question> \| <answer>` | Checks one answer against the thesis map and grades it SOLID / SHAKY / FAILED |
-| `/ledger` | Shows readiness per chapter and the next three questions to drill |
-| `/team <names>` | Ownership matrix and single points of failure for group defenses |
+Works with **Claude Code, Codex, Cursor, Gemini CLI, GitHub Copilot, OpenCode, Windsurf, Kiro** and any other agent that reads `SKILL.md` skills, and with **ChatGPT, Gemini and Claude.ai** through a chat bundle.
 
 ## Install
 
-Copy the folders into your project (or your user folder for all projects):
+### Claude Code (plugin)
 
 ```
-.claude/skills/   <- contents of skills/
-.claude/commands/ <- contents of commands/
-scripts/readiness.py and templates/ stay in the project root
+/plugin install panelready --marketplace Jzrmanzano/panelready
 ```
 
-Python 3 is needed only for `/ledger` readiness. Nothing else to install.
+On Claude Code older than 2.1.275, use two steps:
+
+```
+/plugin marketplace add Jzrmanzano/panelready
+/plugin install panelready@panelready
+```
+
+### Any coding agent (npx)
+
+Run this inside your thesis project:
+
+```
+npx panelready install
+```
+
+It finds the agents on your computer and copies the skills to the folder each one reads. Useful options:
+
+| Command | What it does |
+|---|---|
+| `npx panelready install -a codex,cursor` | Pick agents (`npx panelready agents` lists them and their folders) |
+| `npx panelready install --global` | Install for all your projects instead of this one |
+| `npx panelready doctor` | Check Python and where PanelReady is installed |
+
+You can also use the open skills installer, which knows 40+ agents:
+
+```
+npx skills add Jzrmanzano/panelready
+```
+
+### ChatGPT, Gemini, Claude.ai (chat apps)
+
+Chat apps cannot read a skills folder on your computer, so PanelReady ships a chat bundle in [`chat/`](chat/) (or run `npx panelready chat` to get a copy).
+
+1. Create a **Project** in ChatGPT or Claude.ai, or a **Gem** in Gemini.
+2. Paste the contents of [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
+3. Upload [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) as project files.
+4. Upload your thesis and type `intake`.
+
+If your plan lets you upload skills directly (ChatGPT and Claude.ai both support `SKILL.md` skills on some plans), zip each folder in [`skills/`](skills/) and upload the zips instead.
+
+**Your files in a chat app:** there is no `.defense/` folder, so PanelReady gives you `thesis-map.md` and `ledger.md` as downloads. Keep them, and upload the latest copies at the start of each session (or replace the old ones in the project files).
+
+### Manual
+
+Copy the folders in `skills/` into your agent's skills folder (`npx panelready agents` shows where each agent looks). For Claude Code, also copy `commands/` into `.claude/commands/`. Each skill folder is self-contained, so copy whole folders.
+
+Python 3 is needed only for exact `/ledger` readiness. Without it, the AI applies the same rules by hand and tells you so.
+
+## Commands
+
+| Claude Code | Chat apps | Other agents | What it does |
+|---|---|---|---|
+| `/intake <thesis file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Reads the whole thesis, builds the thesis map and a ranked list of likely weak spots, including contradictions inside the thesis itself |
+| `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Mock panel (Methodologist, Domain expert, Practitioner, Chair). One grounded question at a time, adaptive follow-ups |
+| `/check <question> \| <answer>` | `check ... \| ...` | "PanelReady check my answer" | Checks one answer against the thesis map and grades it SOLID / SHAKY / FAILED |
+| `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and the next three questions to drill |
+| `/team <names>` | `team <names>` | "PanelReady team mode" | Ownership matrix and single points of failure for group defenses |
+
+With the Claude Code plugin, commands may also appear as `/panelready:intake` and so on if another plugin uses the same name. In other agents, the skills load on their own when your request matches. You can also call them by name (`thesis-intake`, `mock-panel`, `answer-check`, `defense-ledger`, `team-defense`).
 
 ## Typical flow
 
@@ -46,7 +92,7 @@ Python 3 is needed only for `/ledger` readiness. Nothing else to install.
 
 ## Privacy
 
-Your thesis and answers stay in the `.defense/` folder in your project. Add `.defense/` to `.gitignore` if the repo is public.
+In coding agents, your thesis and answers stay in the `.defense/` folder in your project. Add `.defense/` to `.gitignore` if the repo is public. In chat apps, your thesis goes to that app's provider under your account's settings.
 
 ## Limits
 
@@ -54,6 +100,15 @@ Your thesis and answers stay in the `.defense/` folder in your project. Add `.de
 - Checks are only as good as the thesis map. Review the map after `/intake`.
 - It judges against your thesis text, not against the world.
 - The AI can misjudge an answer. Dispute a grade by re-running the check, and the ledger keeps both rows.
+
+## Development
+
+```
+npm test         # skill structure, manifests, installer, readiness script
+npm run build    # regenerate chat/ after editing any SKILL.md or template
+```
+
+`skills/` is the single source. `chat/panelready.md` and `chat/readiness.py` are generated from it, and `npm test` fails if they are stale. Keep the version in `package.json` and `.claude-plugin/*.json` the same.
 
 ## License
 

@@ -8,6 +8,7 @@ description: Run a mock thesis or capstone defense with a skeptical panel that a
 ## Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `thesis-intake` first.
 - Read `.defense/ledger.md` if it exists, to prioritize weak spots.
+- In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `thesis-intake`.
 
 ## Setup (ask once, with defaults)
 1. Level: undergraduate capstone / master's / PhD (default: from the map).
