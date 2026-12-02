@@ -22,7 +22,8 @@
   ],
   "scripts": {
     "build": "node tools/build.js",
-    "test": "node --test"
+    "test": "node --test",
+    "version": "node tools/sync-version.js && git add .claude-plugin"
   },
   "engines": {
     "node": ">=18"

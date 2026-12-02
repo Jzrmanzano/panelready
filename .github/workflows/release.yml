@@ -1,0 +1,51 @@
+name: Release
+
+# Publishes to npm when a version tag is pushed:
+#   npm version patch        (bumps package.json and the plugin manifests, commits, tags)
+#   git push --follow-tags
+# Uses npm trusted publishing (OIDC), so no npm token is stored in GitHub.
+# One-time setup: publish the first version by hand, then add this workflow
+# (release.yml) as a trusted publisher in the package settings on npmjs.com.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # create the GitHub release
+  id-token: write # npm trusted publishing and provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      # No registry-url here: setup-node would then inject a token that overrides trusted publishing.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Use an npm with trusted publishing (11.5.1 or later)
+        run: npm install --global npm@latest && npm --version
+
+      - name: Tag matches the package version
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json ($version)." >&2
+            exit 1
+          fi
+
+      - run: npm test
+
+      - run: npm publish --provenance --access public
+
+      - name: GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --title "PanelReady $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

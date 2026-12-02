@@ -8,5 +8,11 @@
   "homepage": "https://github.com/Jzrmanzano/panelready",
   "repository": "https://github.com/Jzrmanzano/panelready",
   "license": "MIT",
-  "keywords": ["thesis", "capstone", "defense", "mock-defense", "education"]
+  "keywords": [
+    "thesis",
+    "capstone",
+    "defense",
+    "mock-defense",
+    "education"
+  ]
 }
