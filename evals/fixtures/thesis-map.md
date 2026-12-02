@@ -4,9 +4,16 @@
 - Title: EnrollEase: A Web-Based Enrollment System for Northfield State College
 - Level: undergraduate capstone
 - Discipline: Information Technology
-- Research questions / objectives: O1 develop a web-based enrollment system; O2 evaluate its usability with the System Usability Scale; O3 compare enrollment time with the manual process
 - Version: v1
 - Source file: thesis.md
+
+## Objectives
+| ID | Objective or research question | Locator | Answered by | Where answered | Status |
+|----|--------------------------------|---------|-------------|----------------|--------|
+| O1 | Develop a web-based enrollment system (EnrollEase) | §1.2 | M1 | §3.1 | ANSWERED |
+| O2 | Evaluate its usability with the System Usability Scale | §1.2 | C2, N6 | §4.3, Table 4.3, §5.1 | ANSWERED |
+| O3 | Compare enrollment time with the manual process | §1.2 | C1, N3, N4 | §4.2, Table 4.2, §5.1 | ANSWERED |
+| O4 | Assess the effect of EnrollEase on registrar staff workload | §1.2 | - | - | NOT ANSWERED |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |
@@ -52,11 +59,12 @@
 | T1 | Enrollment time | From student login to printing the certificate of registration | §1.7 |
 
 ## Exposure list (ranked, highest risk first)
-1. [M4, N5, L1] Timed trial uses a convenience sample of 30 students from one college, with no justification for the sampling method.
-2. [C1, L1] The time reduction comes from one college's students but is stated for the system in general.
-3. [C3] Efficiency claim for the whole college rests on a single-college trial.
-4. [M2, N1, N2] Slovin's formula assumptions are not discussed.
-5. [L2] Payment was never tested with real transactions.
+1. [O4] Objective 4 (registrar staff workload) is never answered: no result or conclusion addresses it.
+2. [M4, N5, L1] Timed trial uses a convenience sample of 30 students from one college, with no justification for the sampling method.
+3. [C1, L1] The time reduction comes from one college's students but is stated for the system in general.
+4. [C3] Efficiency claim for the whole college rests on a single-college trial.
+5. [M2, N1, N2] Slovin's formula assumptions are not discussed.
+6. [L2] Payment was never tested with real transactions.
 
 ## Gaps (what a panel may expect but the text lacks)
 - No security or load testing is reported.

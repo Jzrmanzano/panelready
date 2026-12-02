@@ -11,6 +11,7 @@ Enrollment at Northfield State College is done on paper. Students queue at the r
 1. Develop a web-based enrollment system (EnrollEase).
 2. Evaluate its usability with the System Usability Scale.
 3. Compare enrollment time with the manual process.
+4. Assess the effect of EnrollEase on registrar staff workload.
 
 ### 1.5 Scope and delimitations
 EnrollEase covers the main campus only. Satellite campuses are not covered. Grade encoding and class scheduling are outside the scope of the system.

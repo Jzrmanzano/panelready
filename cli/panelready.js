@@ -15,7 +15,8 @@ const SKILLS_DIR = path.join(ROOT, 'skills');
 const COMMANDS_DIR = path.join(ROOT, 'commands');
 const CHAT_DIR = path.join(ROOT, 'chat');
 const READINESS = path.join(SKILLS_DIR, 'panelready-ledger', 'scripts', 'readiness.py');
-const SKILL_ORDER = ['panelready-intake', 'panelready-spar', 'panelready-check', 'panelready-ledger', 'panelready-team'];
+const EXTRACT = path.join(SKILLS_DIR, 'panelready-intake', 'scripts', 'extract.py');
+const SKILL_ORDER = ['panelready-intake', 'panelready-spar', 'panelready-check', 'panelready-slides', 'panelready-ledger', 'panelready-team'];
 // Skill names before 0.2.0. Installs remove these folders when they are PanelReady's, so agents don't load both copies.
 const LEGACY_SKILLS = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const SKIP = new Set(['__pycache__', '.DS_Store']);
@@ -189,7 +190,8 @@ function buildChatBundle() {
   out.push('<!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->');
   out.push('');
   out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
-  out.push('cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`.');
+  out.push('cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`');
+  out.push('and `extract.py`.');
   out.push('');
   out.push('## How the skills map to chat');
   out.push('');
@@ -199,6 +201,7 @@ function buildChatBundle() {
   out.push('| `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |');
   out.push('| `spar [live\\|coach] [chapter or N]` | panelready-spar |');
   out.push('| `check <question> \\| <answer>` | panelready-check |');
+  out.push('| `slides` (and attaches the deck) | panelready-slides |');
   out.push('| `ledger` | panelready-ledger |');
   out.push('| `team <names>` | panelready-team |');
   out.push('');
@@ -210,7 +213,8 @@ function buildChatBundle() {
   out.push('user uploaded, and whenever you change one, give the user the full updated file to download and keep');
   out.push('(or one code block if you cannot create files). `templates/...` means the appendix at the end of this file.');
   out.push('`scripts/readiness.py` means the uploaded `readiness.py`: run it if you have a Python tool, otherwise apply');
-  out.push('the readiness rules by hand and say so.');
+  out.push('the readiness rules by hand and say so. `scripts/extract.py` means the uploaded `extract.py`: run it on');
+  out.push('`.docx` and `.pptx` files if you have a Python tool, otherwise read the file directly.');
 
   for (const name of skillNames()) {
     const { meta, body } = stripFrontmatter(read(path.join(SKILLS_DIR, name, 'SKILL.md')));
@@ -248,11 +252,13 @@ function chat(opts) {
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'panelready.md'), buildChatBundle());
   fs.copyFileSync(READINESS, path.join(outDir, 'readiness.py'));
+  fs.copyFileSync(EXTRACT, path.join(outDir, 'extract.py'));
   if (path.resolve(CHAT_DIR) !== outDir) fs.copyFileSync(path.join(CHAT_DIR, 'INSTRUCTIONS.md'), path.join(outDir, 'INSTRUCTIONS.md'));
   console.log(`Chat bundle written to ${outDir}`);
   console.log('  INSTRUCTIONS.md  paste into the Project (or Gem) instructions');
   console.log('  panelready.md    upload as a project file');
   console.log('  readiness.py     upload as a project file (used when the app can run Python)');
+  console.log('  extract.py       upload as a project file (reads .docx and .pptx when the app can run Python)');
 }
 
 // ---- info ----

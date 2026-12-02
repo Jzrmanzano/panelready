@@ -1,6 +1,6 @@
 {
   "name": "panelready",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Practice your thesis or capstone defense against an AI panel that checks your answers against your own thesis. Skills for Claude Code, Codex, Cursor, Gemini CLI, Copilot and ChatGPT.",
   "license": "MIT",
   "author": "Jed Mizar Manzano",
@@ -21,7 +21,7 @@
     ".claude-plugin/"
   ],
   "scripts": {
-    "build": "node cli/panelready.js chat --out chat",
+    "build": "node tools/build.js",
     "test": "node --test"
   },
   "engines": {

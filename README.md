@@ -30,7 +30,8 @@ PanelReady is built for that moment.
 | | |
 |---|---|
 | 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
-| 🎯 **Finds weak spots first** | Before you practice, it ranks what a panel is likely to attack, including places where your thesis contradicts itself. |
+| 🎯 **Finds weak spots first** | Before you practice, it ranks what a panel is likely to attack: objectives your results never answer, and places where your thesis contradicts itself. |
+| 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
 
@@ -84,7 +85,7 @@ flowchart LR
     F -->|yes| G["🎓 Defense day"]
 ```
 
-1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It also ranks the likely panel targets and asks you to confirm the map.
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, ranks the likely panel targets, and asks you to confirm the map. Word files keep their heading numbers and captions, so locators read like "§1.5" and "Table 4.1".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
 4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
@@ -96,7 +97,7 @@ flowchart LR
 | 🧪 **Methodologist** | Sampling, instruments, validity, why this method and not another |
 | 📚 **Domain expert** | Related work, theory, what is actually new |
 | 🏭 **Practitioner** | Real-world use, cost, who benefits, "so what?" |
-| 🪑 **Chair** | Scope, your contribution in one sentence, limitations, what you would do differently |
+| 🪑 **Chair** | Where each objective is answered, scope, your contribution in one sentence, limitations |
 
 Choose **live** mode for a realistic run (no feedback until the debrief) or **coach** mode to get feedback after every answer.
 
@@ -108,7 +109,7 @@ Pick the tool you already use:
 |---|---|---|
 | **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
 | **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
-| **ChatGPT, Gemini, Claude.ai** | Add two files to a Project | [Details](#chatgpt-gemini-or-claudeai) |
+| **ChatGPT, Gemini, Claude.ai** | Add the files in `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
 
 Then run your first session:
 
@@ -116,6 +117,7 @@ Then run your first session:
 2. `/spar` for a full mock defense (live mode, 12 questions).
 3. Read the debrief, then re-drill weak answers with `/spar coach` or `/check`.
 4. `/ledger` after every session.
+5. `/slides deck.pptx` once your presentation is ready.
 
 ### Claude Code
 
@@ -165,7 +167,7 @@ No install needed. Everything is in the [`chat/`](chat/) folder.
 
 1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
-3. Upload [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) as project files.
+3. Upload [`chat/panelready.md`](chat/panelready.md), [`chat/readiness.py`](chat/readiness.py) and [`chat/extract.py`](chat/extract.py) as project files.
 4. Upload your thesis and type `intake`.
 
 > [!TIP]
@@ -192,10 +194,11 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder (`npx p
 | `/intake <file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Builds the thesis map and ranks likely weak spots |
 | `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Runs a mock defense, one question at a time |
 | `/check <q> \| <answer>` | `check <q> \| <answer>` | "PanelReady check my answer" | Grades one answer against your thesis |
+| `/slides <deck>` | `slides` + attach deck | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out |
 | `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 
-With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name. In other agents, you can also call a skill by name: `panelready-intake`, `panelready-spar`, `panelready-check`, `panelready-ledger` or `panelready-team`.
+With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name. In other agents, you can also call a skill by name: `panelready-intake`, `panelready-spar`, `panelready-check`, `panelready-slides`, `panelready-ledger` or `panelready-team`.
 
 ## How answers are graded
 
@@ -229,6 +232,18 @@ Group defenses often fail on one question: the panel asks a member about a part 
 
 You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part.
 
+## Slide check
+
+Your presentation is the first thing the panel questions. `/slides deck.pptx` reads every slide, including tables, chart values and speaker notes, and checks each figure and claim against your thesis. *An example from the sample capstone:*
+
+| Slide | Slide says | Verdict | Your thesis says |
+|---|---|---|---|
+| 3 | "Survey of 120 respondents" | `NUMBER-MISMATCH` | 118 respondents (§3.3, Table 4.1) |
+| 4 | "62% faster" | `SUPPORTED` | 47 to 18 minutes is 61.7% faster (Table 4.2) |
+| 5 | "proven ... on all campuses" | `CONTRADICTS` | Main campus only (§1.5) |
+
+It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them.
+
 ## FAQ
 
 <details>
@@ -241,7 +256,7 @@ No. It tells you what to fix, not what to say, because the answer has to be your
 <details>
 <summary><b>What file types can I use?</b></summary>
 
-`.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Slides and your abstract help but are optional.
+For the thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Word files are converted with a bundled script that keeps heading numbers, captions, tables and footnotes, which gives precise locators. For slides: `.pptx` or `.pdf` (export Google Slides to either). Old `.doc` and `.ppt` files need to be saved in the newer format first.
 
 </details>
 
