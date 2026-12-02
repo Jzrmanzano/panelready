@@ -8,6 +8,7 @@ PanelReady questions you like a real defense panel, then checks every answer aga
 the numbers in your results, the claims in your conclusion, the limitations you admitted.<br/>
 It tells you which chapters are ready and what to drill next.
 
+[![CI](https://github.com/Jzrmanzano/panelready/actions/workflows/ci.yml/badge.svg)](https://github.com/Jzrmanzano/panelready/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
 [![Agent skills](https://img.shields.io/badge/Codex_%C2%B7_Cursor_%C2%B7_Gemini_CLI_%C2%B7_Copilot-skills-4B5563)](#codex-cursor-gemini-cli-copilot-and-more)
@@ -307,13 +308,31 @@ No. It is practice, not a prediction. It judges against your thesis text, not ag
 `skills/` is the single source for every platform. After editing a `SKILL.md` or template:
 
 ```
-npm run build    # regenerate the chat/ bundle
-npm test         # skills, manifests, installer and readiness script
+npm run build    # regenerate chat/ and copy shared scripts into each skill
+npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-`npm test` fails if `chat/` is out of date. Keep the version the same in `package.json` and `.claude-plugin/*.json`.
+`npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 
 To check that grading is still right after you change a skill, run the [evals](evals/README.md). They grade sample answers about a fictional capstone and check the verdicts, the ledger and revision handling.
+
+### Releasing
+
+```
+npm version patch        # or minor / major: bumps package.json and the plugin manifests, commits, tags
+git push --follow-tags
+```
+
+The tag starts [`release.yml`](.github/workflows/release.yml). It checks that the tag matches the version, runs the tests, publishes to npm with trusted publishing (no npm token is stored in GitHub), and creates a GitHub release.
+
+<details>
+<summary>One-time npm setup</summary>
+
+1. Publish the first version by hand: `npm login`, then `npm publish --access public`.
+2. On npmjs.com, open the package's **Settings → Trusted publishing**, choose **GitHub Actions**, and enter owner `Jzrmanzano`, repository `panelready` and workflow `release.yml`.
+3. Cut the next release soon after: npm confirms a new trusted publisher with its first publish (its docs mention a 2-day window).
+
+</details>
 
 ## License
 
