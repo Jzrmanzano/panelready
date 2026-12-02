@@ -10,7 +10,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 ## Inputs
 - The question (panel question or user-supplied).
 - The student's answer, typed or transcribed.
-- `.defense/thesis-map.md`. If it does not exist, run `thesis-intake` first.
+- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `thesis-intake` first.
 
 ## Procedure
 1. Restate the question in one line and list the map items it touches (e.g. `C3, N2, M1`).

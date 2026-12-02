@@ -1,0 +1,17 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "panelready",
+  "description": "PanelReady: thesis and capstone defense practice.",
+  "owner": {
+    "name": "Jed Mizar Manzano"
+  },
+  "plugins": [
+    {
+      "name": "panelready",
+      "description": "Mock defense panel that checks your answers against your own thesis, with a readiness ledger and team mode.",
+      "version": "0.1.0",
+      "category": "education",
+      "source": "./"
+    }
+  ]
+}
