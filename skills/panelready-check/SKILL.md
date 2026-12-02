@@ -1,0 +1,53 @@
+---
+name: panelready-check
+description: PanelReady thesis defense prep. Checks a student's answer to a thesis or capstone defense question against their own thesis map, labels each claim (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, and grades it SOLID, SHAKY or FAILED. Use when the student answers a PanelReady panel question, asks to check a thesis defense answer, or runs /check. Not for homework, exam answers or code.
+---
+
+# PanelReady: Answer Check
+
+Panels often catch a student contradicting their own thesis, quoting the wrong number, or claiming more than the evidence shows. This skill checks for exactly that.
+
+## Inputs
+- The question (panel question or user-supplied).
+- The student's answer, typed or transcribed.
+- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
+
+## Procedure
+1. Restate the question in one line and list the map items it touches (e.g. `C3, N2, M1`).
+2. Split the answer into separate assertions (one fact or claim each).
+3. Check each assertion against the map and label it:
+
+| Label | Meaning |
+|---|---|
+| `SUPPORTED` | Matches the thesis. Cite the locator. Also use it when the student points to a limitation or scope exclusion that the map lists (`L`, `S`) and that covers the question. |
+| `CONTRADICTS` | Conflicts with something the thesis says. Cite both. |
+| `NUMBER-MISMATCH` | A figure differs from the thesis. Give both values and locators. |
+| `UNSUPPORTED` | A claim the thesis makes no evidence for, or the student offered no evidence. Also use it when the student says something is out of scope or a limitation, but the map lists no such `L` or `S` item. |
+| `OVERCLAIM` | Stronger than the thesis evidence or wording allows. |
+| `OUTSIDE-THESIS` | Not in the thesis. Not wrong, but the panel may ask where it comes from. |
+| `EVASION` | Does not answer what was asked, and does not point to a listed limitation or scope exclusion either. |
+
+4. Grade the answer:
+   - `FAILED`: any `CONTRADICTS`, `NUMBER-MISMATCH`, or `EVASION` on a point central to the question.
+   - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question, or heavy hedging.
+   - `SOLID`: everything central is `SUPPORTED`, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
+5. Write feedback in this order:
+   - Grade and the one-line reason.
+   - A table of flagged assertions with labels and locators (short quotes only).
+   - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
+   - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
+6. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`):
+   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+
+## Limitations and scope
+"We did not study that, and Section 1.5 says so" is a good defense answer, not a dodge. When the student defers to a limitation or scope exclusion:
+- Listed in the map and covering the question: `SUPPORTED`. The answer can be `SOLID`, especially if the student says what the limit means for the results.
+- Not listed in the map: `UNSUPPORTED`. The panel will ask where the thesis says so.
+- Listed, but the question is about something the thesis does claim: the deferral does not answer it. Label the dodge `EVASION`.
+
+## Rules
+- Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
+- If the map has no entry for something the answer relies on, say "not found in the map" rather than guessing.
+- Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
+- Short quotes only (under 15 words) when citing the thesis.

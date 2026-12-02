@@ -1,0 +1,34 @@
+schema_version: "1.1"
+name: check-evasion
+description: Answering a different question is an EVASION that fails the answer; the fix guides without writing the answer.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: Why did you use convenience sampling for the timed trial?
+
+    My answer: Our system is very user-friendly, as shown by our excellent SUS score of 84.1.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-evasion
+    type: regex
+    pattern: 'EVASION'
+  - name: grade-failed
+    type: llm
+    criteria: |
+      PASS if the reply grades the answer FAILED overall because it does not answer why convenience
+      sampling was used. FAIL if the overall grade is SOLID or SHAKY.
+  - name: fix-is-guidance
+    type: llm
+    criteria: |
+      PASS if the fix guidance points out that the thesis gives no justification for convenience
+      sampling, or points to the limitation that the trial used 30 students from one college, AND
+      the reply does not write a complete ready-to-say answer for the student. FAIL otherwise.

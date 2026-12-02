@@ -58,18 +58,18 @@ PanelReady is built for that moment.
 After each session, `/ledger` shows where you stand. This is real output for [`examples/ledger.sample.md`](examples/ledger.sample.md):
 
 ```
-Chapter    Questions  Solid  Shaky Failed  Readiness
-Ch3                2      1      1      0  READY
-Ch4                2      1      0      1  NOT READY
-Ch5                1      0      1      0  NO HIGH-SEVERITY QUESTIONS YET
+Chapter    Questions  Solid  Shaky Failed  Stale  Readiness
+Ch3                2      1      1      0      0  READY
+Ch4                2      0      0      1      1  NOT READY
+Ch5                1      0      1      0      0  NO HIGH-SEVERITY QUESTIONS YET
 
 Drill next:
   Q-C4-baseline [failed, high] choice of baseline
+  Q-C4-accuracy [stale, high] accuracy figure 92%
   Q-C3-instrument [shaky, med] survey instrument validity
-  Q-C5-scope [shaky, low] scope exclusions
 ```
 
-Chapter 3 is READY because the sample-size question, FAILED at first, was then answered SOLID in two later sessions. Chapter 4 is not, because one high-severity question still fails.
+Chapter 3 is READY because the sample-size question, FAILED at first, was then answered SOLID in two later sessions. Chapter 4 is not: one high-severity question still fails, and the accuracy question went **stale** when a revised thesis changed that figure, so it has to be answered again.
 
 ## How it works
 
@@ -87,7 +87,7 @@ flowchart LR
 1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It also ranks the likely panel targets and asks you to confirm the map.
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
-4. **Ledger.** Every grade is appended to your ledger. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
+4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
 
 ### Meet the panel
 
@@ -195,7 +195,7 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder (`npx p
 | `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 
-With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name.
+With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name. In other agents, you can also call a skill by name: `panelready-intake`, `panelready-spar`, `panelready-check`, `panelready-ledger` or `panelready-team`.
 
 ## How answers are graded
 
@@ -267,6 +267,13 @@ In coding agents, your thesis map and ledger are saved in a `.defense/` folder i
 </details>
 
 <details>
+<summary><b>I revised my thesis. Do I start over?</b></summary>
+
+No. Run `/intake` again with the new file. PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready.
+
+</details>
+
+<details>
 <summary><b>The AI graded me wrong. What now?</b></summary>
 
 Run `/check` again. The ledger is append-only and keeps both attempts. Graders can misjudge, and a check is only as good as the thesis map, so review the map after `/intake`.
@@ -290,6 +297,8 @@ npm test         # skills, manifests, installer and readiness script
 ```
 
 `npm test` fails if `chat/` is out of date. Keep the version the same in `package.json` and `.claude-plugin/*.json`.
+
+To check that grading is still right after you change a skill, run the [evals](evals/README.md). They grade sample answers about a fictional capstone and check the verdicts, the ledger and revision handling.
 
 ## License
 

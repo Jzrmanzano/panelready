@@ -1,0 +1,31 @@
+schema_version: "1.1"
+name: ledger-reuses-question-id
+description: A reworded question about the same map items reuses the existing QID instead of registering a new one.
+tags: [ledger]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis and log it.
+
+    Question: Walk me through how you computed your sample size.
+
+    My answer: We used Slovin's formula with a 5% margin of error on a population of 168 second-year IT students, which gives 118 respondents.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  # The fixture mentions Q-C3-sample-size twice (bank row + one attempt). Reusing it adds a third.
+  - name: reused-qid
+    type: regex
+    pattern: 'Q-C3-sample-size'
+    match: 'count:3'
+    target: { source: file, path: .defense/ledger.md }
+    weight: 2
+  - name: old-rows-kept
+    type: regex
+    pattern: '\|\s*Q-C3-sample-size\s*\|[^\n]*2026-11-28-a[^\n]*\|\s*SHAKY\s*\|'
+    target: { source: file, path: .defense/ledger.md }

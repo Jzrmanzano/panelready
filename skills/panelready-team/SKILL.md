@@ -1,9 +1,9 @@
 ---
-name: team-defense
-description: Prepare a group capstone defense: map who built and can explain each part, find single-point-of-failure topics only one member can answer, and run panel questions at the right member. Use for team or group capstones, or /team.
+name: panelready-team
+description: PanelReady thesis defense prep for group capstones. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member. Use for a group or team capstone defense, or /team.
 ---
 
-# Team Defense
+# PanelReady: Team Defense
 
 Group defenses often fail on one question: the panel asks a member about a part they did not build. This skill finds those gaps before the panel does.
 
@@ -22,7 +22,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 4. Propose a **study plan**: for each single point of failure, which second member should learn it and which questions (by map ID) they should drill.
 
 ## In a mock panel
-In team mode, `mock-panel` should:
+In team mode, `panelready-spar` should:
 - Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
 - Ask each member the questions from sections they rated `0` or `1`.
 - Log ledger rows with the member name in the `Topic` field (e.g. `sample size (Ana)`), so readiness can be reviewed per person.

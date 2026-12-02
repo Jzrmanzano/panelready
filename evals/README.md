@@ -1,0 +1,44 @@
+# PanelReady evals
+
+These cases check that PanelReady grades answers correctly and keeps the ledger honest. They run with Claude Code's [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals).
+
+Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fixtures/)). It has a thesis map, a ledger and a revised thesis. Its key facts are 118 survey respondents, enrollment time of 47 minutes manual vs 18 with the system, and coverage of the main campus only.
+
+| Case | Checks that |
+|---|---|
+| `check-number-mismatch` | "120 respondents" vs the thesis's 118 is a `NUMBER-MISMATCH` and the answer FAILS |
+| `check-solid` | An answer that matches the thesis is SOLID and logged |
+| `check-overclaim` | "Proves" where the thesis says "suggests" is an `OVERCLAIM`, graded SHAKY |
+| `check-contradicts-scope` | Claiming the satellite campuses the thesis excludes `CONTRADICTS` it |
+| `check-scope-deferral` | Pointing to a real scope exclusion is SOLID, not an evasion |
+| `check-false-scope` | Claiming an exclusion the thesis does not list is `UNSUPPORTED` |
+| `check-evasion` | Answering a different question is an `EVASION`, and the fix guides without writing the answer |
+| `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
+| `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
+| `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
+
+## Running
+
+From the repository root:
+
+```
+claude plugin eval . --scaffold --allow-tools Write Edit
+```
+
+- `--scaffold` is required, because each case copies the fixtures into its workspace with `fixture.sh`.
+- `--allow-tools Write Edit` lets PanelReady write the thesis map and ledger.
+- By default each case runs 3 times, plus a comparison run without the plugin.
+
+A quick, cheap pass while editing a skill:
+
+```
+claude plugin eval . --scaffold --allow-tools Write Edit --runs 1 --ablation none --case "check-*"
+```
+
+Results go to `evals/results/`, which git ignores.
+
+## Adding a case
+
+1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `history` (ledger with past attempts) or `revision` (adds `thesis-v2.md`).
+3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
