@@ -5,10 +5,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { buildChatBundle, skillNames } = require('../bin/panelready.js');
+const { buildChatBundle, skillNames } = require('../cli/panelready.js');
 
 const ROOT = path.resolve(__dirname, '..');
-const CLI = path.join(ROOT, 'bin', 'panelready.js');
+const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'panelready-'));
