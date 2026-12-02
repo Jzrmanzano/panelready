@@ -10,10 +10,10 @@
     "url": "git+https://github.com/Jzrmanzano/panelready.git"
   },
   "bin": {
-    "panelready": "bin/panelready.js"
+    "panelready": "cli/panelready.js"
   },
   "files": [
-    "bin/",
+    "cli/",
     "skills/",
     "commands/",
     "chat/",
@@ -21,7 +21,7 @@
     ".claude-plugin/"
   ],
   "scripts": {
-    "build": "node bin/panelready.js chat --out chat",
+    "build": "node cli/panelready.js chat --out chat",
     "test": "node --test"
   },
   "engines": {
