@@ -1,6 +1,6 @@
 <div align="center">
 
-# PanelReady
+<img src="assets/panelready-banner.png" alt="PanelReady: Practice your defense. Check every answer." width="720">
 
 ### Rehearse your thesis defense against a panel that has actually read your thesis.
 
