@@ -109,7 +109,7 @@ Pick the tool you already use:
 | You use | Install | |
 |---|---|---|
 | **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
-| **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
+| **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx skills add Jzrmanzano/panelready` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
 | **ChatGPT, Gemini, Claude.ai** | Add the files in `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
 
 Then run your first session:
@@ -141,24 +141,19 @@ Then run your first session:
 Run this in your thesis folder:
 
 ```
-npx panelready install
-```
-
-It finds the AI agents on your computer and puts the skills where each one looks. You can also use the open skills installer, which supports 40+ agents:
-
-```
 npx skills add Jzrmanzano/panelready
 ```
+
+This uses the open skills installer, which supports 40+ agents. It finds the agents on your computer, asks which ones to install for, and puts the skills where each one looks.
 
 <details>
 <summary>Installer options</summary>
 
 | Command | What it does |
 |---|---|
-| `npx panelready install -a codex,cursor` | Install for specific agents only |
-| `npx panelready install --global` | Install for all your projects, not just this one |
-| `npx panelready agents` | List supported agents and the folders they read |
-| `npx panelready doctor` | Check Python and where PanelReady is installed |
+| `npx skills add Jzrmanzano/panelready -a codex -a cursor` | Install for specific agents only |
+| `npx skills add Jzrmanzano/panelready -g` | Install for all your projects, not just this one |
+| `npx skills add Jzrmanzano/panelready --list` | List the skills without installing |
 
 </details>
 
@@ -184,7 +179,7 @@ Some ChatGPT and Claude.ai plans accept `SKILL.md` skills. Zip each folder in [`
 <details>
 <summary>Manual install for any agent</summary>
 
-Copy each folder in [`skills/`](skills/) into your agent's skills folder (`npx panelready agents` shows where). For Claude Code, also copy [`commands/`](commands/) into `.claude/commands/`. Copy whole folders, because each skill carries its own templates and scripts.
+Copy each folder in [`skills/`](skills/) into your agent's skills folder: `.claude/skills/` for Claude Code, `.agents/skills/` for Codex, Cursor, Gemini CLI, Copilot and OpenCode, `.windsurf/skills/` for Windsurf, or `.kiro/skills/` for Kiro. For Claude Code, also copy [`commands/`](commands/) into `.claude/commands/`. Copy whole folders, because each skill carries its own templates and scripts.
 
 </details>
 
