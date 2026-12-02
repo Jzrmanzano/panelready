@@ -1,6 +1,6 @@
 ---
 name: panelready-intake
-description: PanelReady thesis defense prep. Reads a thesis, capstone or dissertation in full and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. Re-run it on a revised thesis to update the map without losing practice history. Use when the user says "intake", "map my thesis", "prepare my defense", shares a revised thesis for PanelReady, or runs /intake. Not for summarizing, proofreading or grading papers.
+description: PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
 ---
 
 # PanelReady: Thesis Intake

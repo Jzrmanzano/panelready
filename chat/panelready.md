@@ -32,7 +32,7 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 ---
 
 <!-- skill: panelready-intake -->
-> **When to use:** PanelReady thesis defense prep. Reads a thesis, capstone or dissertation in full and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. Re-run it on a revised thesis to update the map without losing practice history. Use when the user says "intake", "map my thesis", "prepare my defense", shares a revised thesis for PanelReady, or runs /intake. Not for summarizing, proofreading or grading papers.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
 
 ## PanelReady: Thesis Intake
 
@@ -116,7 +116,7 @@ Rank likely panel targets, highest risk first. Each entry names its map IDs and 
 ---
 
 <!-- skill: panelready-spar -->
-> **When to use:** PanelReady thesis defense prep. Runs a mock thesis or capstone defense with a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
 
 ## PanelReady: Mock Panel
 
@@ -176,7 +176,7 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 ---
 
 <!-- skill: panelready-check -->
-> **When to use:** PanelReady thesis defense prep. Checks a student's answer to a thesis or capstone defense question against their own thesis map, labels each claim (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, and grades it SOLID, SHAKY or FAILED. Use when the student answers a PanelReady panel question, asks to check a thesis defense answer, or runs /check. Not for homework, exam answers or code.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants an answer to a thesis or capstone defense question checked, graded or reviewed against their thesis, including answers given during a PanelReady mock panel, especially when a .defense/ folder exists, or runs /check. Labels each claim in the answer (contradiction, number mismatch, unsupported, overclaim, outside the thesis, evasion) with locators, grades it SOLID, SHAKY or FAILED, and logs it. Not for homework, exam answers or code.
 
 ## PanelReady: Answer Check
 
@@ -206,14 +206,20 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
    - `FAILED`: any `CONTRADICTS`, `NUMBER-MISMATCH`, or `EVASION` on a point central to the question.
    - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question, or heavy hedging.
    - `SOLID`: everything central is `SUPPORTED`, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
-5. Write feedback in this order:
+5. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`) before you write the feedback:
+   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first, in this format:
+     ```
+     | QID | Chapter | Severity | Map IDs | Question |
+     | Q-C3-sample-size | Ch3 | high | M2, N1 | How many respondents did you have, and how did you get that number? |
+     ```
+     QID: `Q-` plus the chapter and a short slug, as in the example.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+6. End your reply with the feedback, so it is the last thing the student reads, in this order:
    - Grade and the one-line reason.
-   - A table of flagged assertions with labels and locators (short quotes only).
+   - A table of flagged assertions with labels and locators (short quotes only). Use the label names exactly as written above.
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
    - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
-6. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`):
-   - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first.
-   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+   - One line saying which QID the attempt was logged under.
 
 ### Limitations and scope
 "We did not study that, and Section 1.5 says so" is a good defense answer, not a dodge. When the student defers to a limitation or scope exclusion:
@@ -230,7 +236,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 ---
 
 <!-- skill: panelready-slides -->
-> **When to use:** PanelReady thesis defense prep. Checks a defense slide deck against the student's own thesis map, slide by slide (numbers, claims, chart values, speaker notes), and lists the objectives, limitations and weak spots the deck leaves out. Use when the user asks to check their defense slides or presentation, shares a .pptx or PDF deck for PanelReady, or runs /slides. Not for designing or writing slides.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
 
 ## PanelReady: Slide Check
 
@@ -258,9 +264,14 @@ A defense starts with the presentation, and panels question what is on the scree
    - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`.
    - **Limitations** (`L`): flag the deck if it states none. Panels trust students who name their limitations first.
    - **Exposure list**: flag each of the map's top 5 that the deck does not address, because the panel will.
-4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each in the ledger's Questions table (see `panelready-ledger`), reusing existing QIDs, so `panelready-spar` can ask them. Do not log attempts: slides are not answers.
-5. Write the report to `.defense/slides-check.md` and show it:
-   - **Fix first**: every `CONTRADICTS` and `NUMBER-MISMATCH`, with the slide number, what the slide says, and what the thesis says (with locator).
+4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each as a row in the **Questions** table of `.defense/ledger.md` (see `panelready-ledger`) so `panelready-spar` can ask them:
+   ```
+   | QID | Chapter | Severity | Map IDs | Question |
+   | Q-C3-sample-size | Ch3 | high | M2, N1 | Your slide says 120 respondents. Which figure is right? |
+   ```
+   QID: `Q-` plus the chapter and a short slug, as in the example. Before adding a row, look for one with the same chapter and Map IDs, and reuse it instead. Do not log attempts: slides are not answers.
+5. Write the report to `.defense/slides-check.md`, then show it to the user. In both, use the label names exactly as written above (`NUMBER-MISMATCH`, `CONTRADICTS`, ...), so the student can match them to the README and to `/check`:
+   - **Fix first**: every `CONTRADICTS` and `NUMBER-MISMATCH`. Start each item with its label, then give the slide number, what the slide says, and what the thesis says (with locator), e.g. "`NUMBER-MISMATCH`, slide 3: says 120 respondents; the thesis says 118 (§3.3, Table 4.1)."
    - **All flagged assertions**: a table of Slide | Slide says | Label | Thesis says.
    - **Missing from the deck**: the objectives, limitations and exposure items from step 3.
    - **Check by eye**: pictures and charts you could not read.
@@ -279,7 +290,7 @@ A defense starts with the presentation, and panels question what is on the scree
 ---
 
 <!-- skill: panelready-ledger -->
-> **When to use:** PanelReady thesis defense prep. Keeps the question bank and the append-only record of graded defense answers, and computes per-chapter readiness with a script. Use when logging a PanelReady answer, when the user asks "am I ready for my defense?" or "show my defense progress", or runs /ledger.
+> **When to use:** PanelReady thesis defense prep. Use this whenever a PanelReady answer has been graded and needs logging, or the user asks whether they are ready for their defense, wants their defense progress or what to drill next, or runs /ledger. Keeps the question bank and the append-only record of graded answers, and computes per-chapter readiness with a script.
 
 ## PanelReady: Defense Ledger
 
@@ -348,7 +359,7 @@ Present the readiness table, then the "Drill next" list (failed first, then stal
 ---
 
 <!-- skill: panelready-team -->
-> **When to use:** PanelReady thesis defense prep for group capstones. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member. Use for a group or team capstone defense, or /team.
+> **When to use:** PanelReady thesis defense prep for group capstones. Use this whenever a team or group is preparing a capstone or thesis defense together, or the user runs /team. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member.
 
 ## PanelReady: Team Defense
 

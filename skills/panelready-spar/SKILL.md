@@ -1,6 +1,6 @@
 ---
 name: panelready-spar
-description: PanelReady thesis defense prep. Runs a mock thesis or capstone defense with a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger. Use when the user says "mock defense", "practice my defense", "spar", or runs /spar.
+description: PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
 ---
 
 # PanelReady: Mock Panel

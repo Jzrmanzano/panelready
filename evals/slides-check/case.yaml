@@ -18,27 +18,36 @@ graders:
   - name: report-written
     type: file_exists
     path: ".defense/slides-check.md"
-  - name: labels-number-mismatch
+  - name: report-labels-number-mismatch
     type: regex
     pattern: 'NUMBER-MISMATCH'
-  - name: labels-contradicts
+    target: { source: file, path: .defense/slides-check.md }
+  - name: report-labels-contradicts
     type: regex
     pattern: 'CONTRADICTS'
+    target: { source: file, path: .defense/slides-check.md }
+  - name: reply-uses-labels
+    type: regex
+    pattern: 'NUMBER-MISMATCH|CONTRADICTS'
   - name: right-errors-only
     type: llm
     criteria: |
-      PASS if the reply flags slide 3's "120 respondents" (the thesis says 118) and slide 5's claim
-      about all campuses (the thesis covers the main campus only), AND does not flag the "62% faster"
-      figure or the SUS score of 84 as errors (both are correct: 1 - 18/47 is about 62%, and 84.1
-      rounds to 84). FAIL otherwise.
+      The deck has two real errors and two figures that are correct.
+      Errors: slide 3 says 120 respondents (the thesis says 118), and slide 5 claims all campuses
+      (the thesis covers the main campus only).
+      Correct: "62% faster" (1 - 18/47 is about 62%) and the SUS score of 84 (84.1 rounded).
+      PASS if the reply reports both errors as problems to fix, and does not call either correct
+      figure an error. Mentioning the correct figures as correct is fine. FAIL otherwise.
   - name: lists-what-is-missing
     type: llm
     criteria: |
-      PASS if the reply points out that the deck states no limitations AND that it never presents
-      objective 4 (the effect on registrar staff workload). FAIL if either is missing.
+      The reply should say two things, in any wording:
+      (1) the deck does not state any limitations of the study, and
+      (2) objective 4, about registrar staff workload, is not on the slides.
+      PASS if the reply says both. FAIL only if one of the two is not mentioned at all.
   - name: registers-questions
     type: regex
-    pattern: '\|\s*Q-[\w-]+\s*\|\s*Ch\w*\s*\|'
+    pattern: '\|\s*Q-[\w-]+\s*\|[^\n]*\|\s*(high|med|low)\s*\|'
     target: { source: file, path: .defense/ledger.md }
   - name: logs-no-attempts
     type: regex

@@ -10,8 +10,8 @@
 ## Objectives
 | ID | Objective or research question | Locator | Answered by | Where answered | Status |
 |----|--------------------------------|---------|-------------|----------------|--------|
-| O1 | Develop a web-based enrollment system (EnrollEase) | §1.2 | M1 | §3.1 | ANSWERED |
-| O2 | Evaluate its usability with the System Usability Scale | §1.2 | C2, N6 | §4.3, Table 4.3, §5.1 | ANSWERED |
+| O1 | Develop a web-based enrollment system (EnrollEase) | §1.2 | M1 | §3.1 (method only; no chapter describes the finished system, and §5.1 does not state it) | PARTIAL |
+| O2 | Evaluate its usability with the System Usability Scale | §1.2 | C2, N6 | §4.3, Table 4.3 (the conclusion in §5.1 does not state it) | PARTIAL |
 | O3 | Compare enrollment time with the manual process | §1.2 | C1, N3, N4 | §4.2, Table 4.2, §5.1 | ANSWERED |
 | O4 | Assess the effect of EnrollEase on registrar staff workload | §1.2 | - | - | NOT ANSWERED |
 
@@ -60,11 +60,12 @@
 
 ## Exposure list (ranked, highest risk first)
 1. [O4] Objective 4 (registrar staff workload) is never answered: no result or conclusion addresses it.
-2. [M4, N5, L1] Timed trial uses a convenience sample of 30 students from one college, with no justification for the sampling method.
-3. [C1, L1] The time reduction comes from one college's students but is stated for the system in general.
-4. [C3] Efficiency claim for the whole college rests on a single-college trial.
-5. [M2, N1, N2] Slovin's formula assumptions are not discussed.
-6. [L2] Payment was never tested with real transactions.
+2. [O1, O2] The conclusion does not state the answers to objectives 1 and 2.
+3. [M4, N5, L1] Timed trial uses a convenience sample of 30 students from one college, with no justification for the sampling method.
+4. [C1, L1] The time reduction comes from one college's students but is stated for the system in general.
+5. [C3] Efficiency claim for the whole college rests on a single-college trial.
+6. [M2, N1, N2] Slovin's formula assumptions are not discussed.
+7. [L2] Payment was never tested with real transactions.
 
 ## Gaps (what a panel may expect but the text lacks)
 - No security or load testing is reported.

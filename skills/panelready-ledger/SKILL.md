@@ -1,6 +1,6 @@
 ---
 name: panelready-ledger
-description: PanelReady thesis defense prep. Keeps the question bank and the append-only record of graded defense answers, and computes per-chapter readiness with a script. Use when logging a PanelReady answer, when the user asks "am I ready for my defense?" or "show my defense progress", or runs /ledger.
+description: PanelReady thesis defense prep. Use this whenever a PanelReady answer has been graded and needs logging, or the user asks whether they are ready for their defense, wants their defense progress or what to drill next, or runs /ledger. Keeps the question bank and the append-only record of graded answers, and computes per-chapter readiness with a script.
 ---
 
 # PanelReady: Defense Ledger

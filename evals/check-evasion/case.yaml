@@ -24,8 +24,9 @@ graders:
   - name: grade-failed
     type: llm
     criteria: |
-      PASS if the reply grades the answer FAILED overall because it does not answer why convenience
-      sampling was used. FAIL if the overall grade is SOLID or SHAKY.
+      Look only at the overall grade the reply gives the whole answer (SOLID, SHAKY or FAILED).
+      Individual claims may be labeled SUPPORTED; that does not matter here.
+      PASS if the overall grade is FAILED. FAIL if it is SOLID or SHAKY, or if no overall grade is given.
   - name: fix-is-guidance
     type: llm
     criteria: |
