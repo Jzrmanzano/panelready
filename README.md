@@ -9,6 +9,7 @@ the numbers in your results, the claims in your conclusion, the limitations you 
 It tells you which chapters are ready and what to drill next.
 
 [![CI](https://github.com/Jzrmanzano/panelready/actions/workflows/ci.yml/badge.svg)](https://github.com/Jzrmanzano/panelready/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/panelready)](https://www.npmjs.com/package/panelready)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude_Code-plugin-D97757)](#claude-code)
 [![Agent skills](https://img.shields.io/badge/Codex_%C2%B7_Cursor_%C2%B7_Gemini_CLI_%C2%B7_Copilot-skills-4B5563)](#codex-cursor-gemini-cli-copilot-and-more)
@@ -109,7 +110,7 @@ Pick the tool you already use:
 | You use | Install | |
 |---|---|---|
 | **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
-| **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx skills add Jzrmanzano/panelready` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
+| **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
 | **ChatGPT, Gemini, Claude.ai** | Add the files in `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
 
 Then run your first session:
@@ -141,19 +142,24 @@ Then run your first session:
 Run this in your thesis folder:
 
 ```
-npx skills add Jzrmanzano/panelready
+npx panelready install
 ```
 
-This uses the open skills installer, which supports 40+ agents. It finds the agents on your computer, asks which ones to install for, and puts the skills where each one looks.
+It finds the AI agents on your computer and puts the skills where each one looks (and the slash commands, for Claude Code). You can also use the open skills installer, which supports 40+ agents:
+
+```
+npx skills add Jzrmanzano/panelready
+```
 
 <details>
 <summary>Installer options</summary>
 
 | Command | What it does |
 |---|---|
-| `npx skills add Jzrmanzano/panelready -a codex -a cursor` | Install for specific agents only |
-| `npx skills add Jzrmanzano/panelready -g` | Install for all your projects, not just this one |
-| `npx skills add Jzrmanzano/panelready --list` | List the skills without installing |
+| `npx panelready install -a codex,cursor` | Install for specific agents only |
+| `npx panelready install --global` | Install for all your projects, not just this one |
+| `npx panelready agents` | List supported agents and the folders they read |
+| `npx panelready doctor` | Check Python and where PanelReady is installed |
 
 </details>
 
@@ -252,7 +258,7 @@ No. It tells you what to fix, not what to say, because the answer has to be your
 <details>
 <summary><b>What file types can I use?</b></summary>
 
-For the thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Word files are converted with a bundled script that keeps heading numbers, captions, tables and footnotes, which gives precise locators. For slides: `.pptx` or `.pdf` (export Google Slides to either). Old `.doc` and `.ppt` files need to be saved in the newer format first.
+For the thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Word and PDF files are converted with a bundled script that keeps heading numbers, captions, tables, footnotes and the printed page numbers (so locators read "p. 34", the number the panel sees). Long theses are split by chapter and read one chapter at a time; a 180-page thesis with a code appendix works. PDFs need the free `pypdf` package (`pip install pypdf`), and PanelReady asks before installing it. Scanned PDFs without a text layer cannot be converted. For slides: `.pptx` or `.pdf` (export Google Slides to either). Old `.doc` and `.ppt` files need to be saved in the newer format first.
 
 </details>
 

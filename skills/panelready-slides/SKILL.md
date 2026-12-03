@@ -18,7 +18,7 @@ A defense starts with the presentation, and panels question what is on the scree
      python3 <this skill's folder>/scripts/extract.py deck.pptx -o .defense/slides.md
      ```
      On Windows, use `py -3` if `python3` is not found. The output keeps slide order, bullet levels, tables, chart values, picture alt text and speaker notes. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
-   - `.pdf`: read it directly. Each page is a slide.
+   - `.pdf`: run the same script with `--slides` (it needs the `pypdf` package; if it is missing, ask the user whether to install it with `python3 -m pip install pypdf`, or read the PDF directly). Each page becomes a slide. Chart values pasted as images are not in the text: list those charts under **Check by eye**.
    - No Python: read the file however you can, and tell the user that chart values may be missing.
 2. Go slide by slide. Split each slide's text, tables, chart values and speaker notes into separate assertions, and label each one against the map with the labels from `panelready-check`: `SUPPORTED`, `CONTRADICTS`, `NUMBER-MISMATCH`, `UNSUPPORTED`, `OVERCLAIM`, `OUTSIDE-THESIS`. (`EVASION` does not apply to slides.)
    - **Rounding**: a figure that correctly rounds the thesis value (84.1 shown as 84) is `SUPPORTED`. A wrongly rounded figure is a `NUMBER-MISMATCH`.
