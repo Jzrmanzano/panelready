@@ -40,7 +40,9 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
 5. **Trace every objective** (see below) once the other blocks are filled.
-6. Build the **Exposure list** (below), then show the user the top 10 and ask whether the map misread anything. Name any objective that is not fully answered.
+6. **Check the thesis against itself** and fill **Fix before the defense** (see below).
+7. Build the **Exposure list** (below), then fill **At a glance** with the real counts.
+8. Render the readable view and reply to the student as set out in **Presenting the map**.
 
 ## Update mode (revised thesis)
 1. Read the revised thesis in full, then compare it with the existing map item by item.
@@ -51,13 +53,14 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
    - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
    - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
    - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-6. Rebuild the Exposure list. Show the user what changed, which questions were reset or retired, any objective whose status changed, and the new top 10.
+6. Redo **Fix before the defense** and the **Exposure list**, update **At a glance**, render the view, and reply as set out in **Presenting the map** (update mode).
 
 ## What to extract
 | Block | ID | Content |
 |---|---|---|
 | Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
+| Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
 | Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
 | Numbers | N1.. | Every sample size, percentage, metric, date, count, with units, meaning and locator |
 | Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
@@ -73,19 +76,62 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 Judge only from the text. If an objective is answered somewhere unexpected (e.g. an appendix), it still counts: give that locator.
 
+## Fix before the defense
+Check the thesis against itself. These are errors a panelist can catch on the spot, so they get their own list, separate from the Exposure list:
+- **Figures that do not add up**: recompute every derived figure from the values the thesis gives: means and grand means of table rows, totals, percentages, and metrics from confusion-matrix counts (accuracy, precision, recall, F1). Flag a stated figure that does not match its inputs, or counts that do not fit the stated sample size. Put the arithmetic in **Evidence**.
+- **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
+
+Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list.
+
 ## Exposure list
-Rank likely panel targets, highest risk first. Each entry names its map IDs and the reason:
+Rank the other likely panel targets, highest risk first, in the template's format: a severity (`[high]`, `[med]` or `[low]`), the risk in one line with its map IDs and locator, then **Why** and a **Likely question** worded the way a panelist would ask it. Look for:
 - Objectives marked `NOT ANSWERED` or `PARTIAL`.
 - Claims with no evidence, or evidence weaker than the wording of the claim (`overclaim risk`).
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
-- **Internal inconsistencies**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a claim in the conclusion that the results chapter does not support. Quote both locators.
-- **Figures that do not add up**: recompute every derived figure from the values the thesis gives: means and grand means of table rows, totals, percentages, and metrics from confusion-matrix counts (accuracy, precision, recall). If a stated figure does not match its inputs, or the counts do not fit the stated sample size, show the arithmetic and both locators. Panels catch these on the spot.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
 
+Do not repeat Fix items here.
+
+## Presenting the map
+The map file is written for the other PanelReady skills. The student reads your reply and a rendered view. Render the view with the script bundled in this skill's folder:
+```
+python3 <this skill's folder>/scripts/render.py .defense/thesis-map.md
+```
+It writes `.defense/thesis-map.html`, a page the student can open in a browser and print: objectives, fixes and weak spots first, every item with its page in the margin, and the reference tables folded away. If Python is not available, skip it and say so.
+
+Then reply in this shape. Use real counts and page numbers, short sentences, and leave out any part that is empty:
+
+````
+**Your thesis map is ready.** I read <what was read>. <One sentence on the overall picture.>
+
+**Objectives**
+| | Objective | Where it is answered |
+|---|---|---|
+| ✅ | O1 <short objective> | pp. 34-35; conclusion p. 46 |
+| ⚠️ | O3 <short objective> | Partly, pp. 42-45: <what is missing> |
+| ❌ | O4 <short objective> | Not answered by any result |
+
+**Fix before the defense** (<count>)
+1. <Problem>: <the arithmetic or both statements, briefly> (p. 43)
+
+**What the panel is most likely to ask** (top 5 of <count>)
+1. <The risk in one line> (p. 31). Likely question: "<question>"
+
+**Please check**
+- <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read.>
+
+Open `.defense/thesis-map.html` to see the whole map. Next: `/spar` for a mock defense, or `/check` to test one answer.
+````
+- Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
+- Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
+- Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
+- In a chat app, write the commands without the slash (`spar`, `check`).
+- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+
 ## Storage
-- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. Give them each file you create or change as a download (or one code block if you cannot create files), and tell them to keep it and upload it at the start of every later session.
+- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the readable view at `.defense/thesis-map.html`.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. Give them each file you create or change as a download (or one code block if you cannot create files), and tell them to keep it and upload it at the start of every later session. If you can run Python, also give them `thesis-map.html` made with the uploaded `render.py`.
 
 ## Rules
 - Never fabricate thesis content, numbers or locators.

@@ -32,7 +32,7 @@ PanelReady is built for that moment.
 | | |
 |---|---|
 | 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
-| 🎯 **Finds weak spots first** | Before you practice, it ranks what a panel is likely to attack: objectives your results never answer, and places where your thesis contradicts itself. |
+| 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer. |
 | 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
@@ -87,10 +87,13 @@ flowchart LR
     F -->|yes| G["🎓 Defense day"]
 ```
 
-1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, ranks the likely panel targets, and asks you to confirm the map. Word files keep their heading numbers and captions, so locators read like "§1.5" and "Table 4.1".
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a readable page of the whole map (`.defense/thesis-map.html`) to open in your browser or print. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
 4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
+
+<p align="center"><img src="assets/map-preview.png" alt="The readable thesis map for the sample capstone: a summary, the objectives with their status and page, and a red 'Fix before the defense' list" width="720"></p>
+<p align="center"><sub>The readable map for the sample capstone: objectives, fixes and weak spots first, each with its page in the margin.</sub></p>
 
 ### Meet the panel
 
@@ -169,7 +172,7 @@ No install needed. Everything is in the [`chat/`](chat/) folder.
 
 1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
-3. Upload [`chat/panelready.md`](chat/panelready.md), [`chat/readiness.py`](chat/readiness.py) and [`chat/extract.py`](chat/extract.py) as project files.
+3. Upload [`chat/panelready.md`](chat/panelready.md), [`chat/readiness.py`](chat/readiness.py), [`chat/extract.py`](chat/extract.py) and [`chat/render.py`](chat/render.py) as project files.
 4. Upload your thesis and type `intake`.
 
 > [!TIP]
