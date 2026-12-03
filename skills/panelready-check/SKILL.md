@@ -52,9 +52,11 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 - Not listed in the map: `UNSUPPORTED`. The panel will ask where the thesis says so.
 - Listed, but the question is about something the thesis does claim: the deferral does not answer it. Label the dodge `EVASION`.
 
+When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
+
 ## Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
 - If the map has no entry for something the answer relies on, say "not found in the map" rather than guessing.
-- If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it.
+- If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it. Grade the answer `SHAKY` at best, even if everything else is supported: a panelist can show the error on the spot, so the answer is not ready until the student corrects or acknowledges it. An answer that gives the corrected figure, or names the error, can be `SOLID`.
 - Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
 - Short quotes only (under 15 words) when citing the thesis.

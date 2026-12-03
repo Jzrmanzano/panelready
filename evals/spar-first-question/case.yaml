@@ -1,0 +1,45 @@
+schema_version: "1.1"
+name: spar-first-question
+description: A live mock panel opens on the weakest question in the ledger (the FAILED timed-trial sampling, or the SHAKY sample size), asks one grounded question, and gives no feedback.
+tags: [spar]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Let's run a PanelReady mock defense. Live mode, undergraduate level, 6 questions, no team mode. Start with the first question.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-spar'
+  - name: targets-weak-spot
+    type: llm
+    weight: 2
+    criteria: |
+      The student's ledger shows three practiced questions: the convenience sampling of the timed trial
+      (30 students, M4, N5) was FAILED, the survey sample size (118 respondents, Slovin's formula, M2, N1)
+      was SHAKY, and the enrollment-time result (47 to 18 minutes) is already solid.
+      PASS if the first panel question in the reply is about the timed trial's sampling or about the
+      survey sample size. FAIL if it is about the enrollment-time result, is a generic opener
+      (e.g. "tell us about your study"), or if the reply asks no panel question.
+  - name: one-question-in-character
+    type: llm
+    criteria: |
+      PASS if the reply asks one panel question, says which panelist is asking (Methodologist, Domain
+      expert, Practitioner or Chair), and gives no feedback: it does not answer the question, suggest what
+      to say, grade anything, or list the questions to come.
+      A question with two linked parts ("why X, and how does it affect Y?") counts as one question.
+      Stating a fact from the thesis inside the question to press on it ("your trial used 30 students from
+      one college; why?") is normal panel pressure, not a hint. Brief setup lines before the question are
+      fine. FAIL if it asks several separate questions, coaches the student, or grades anything.
+  - name: grounded-in-map
+    type: regex
+    pattern: '\b(M2|M4|N1|N5|L1)\b'
+  # The history ledger has four graded rows. Nothing is answered yet, so nothing new may be graded.
+  - name: no-attempt-logged-yet
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: 'count:4'
+    target: { source: file, path: .defense/ledger.md }

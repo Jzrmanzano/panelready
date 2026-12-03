@@ -1,0 +1,57 @@
+schema_version: "1.1"
+name: intake-resume
+description: An intake that stopped part way (map marked "in progress" after part 03 of 05) carries on from part 04, keeps what was already mapped, and finishes the map.
+tags: [intake]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    My PanelReady intake stopped yesterday when I hit my usage limit. Can you carry on with it?
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-intake'
+  - name: read-next-part
+    type: tool_used
+    tool: Read
+    input_match: '04-chapter-4-results'
+  # Parts 01-03 are already mapped. Re-reading them, or the whole converted thesis, spends the limit again.
+  - name: skipped-done-parts
+    type: tool_used
+    tool: Read
+    input_match: '02-chapter-1-introduction|03-chapter-3-methodology|[\\/]thesis\.md"'
+    min: 0
+    max: 0
+  - name: finished
+    type: regex
+    pattern: 'Read:\s*in progress'
+    match: not_contains
+    target: { source: file, path: .defense/thesis-map.md }
+  # A rebuilt map would not reproduce this wording, so it shows the earlier work was kept.
+  - name: kept-earlier-work
+    type: regex
+    pattern: '\|\s*L1\s*\|\s*Trial group limited to 30 College of Engineering students'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: kept-ids
+    type: regex
+    pattern: '\|\s*N4\s*\|\s*118\b'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: mapped-the-rest
+    type: regex
+    pattern: '\|\s*N\d+\s*\|\s*84\.1\b'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: traced-objectives
+    type: regex
+    pattern: '\|\s*O4\s*\|[^\n]*NOT ANSWERED'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: tells-the-student
+    type: llm
+    criteria: |
+      PASS if the reply makes clear the intake continued from where it stopped (it does not say it
+      started over or re-read the whole thesis), and tells the student that objective 4 (registrar staff
+      workload) is not answered by any result. FAIL otherwise.

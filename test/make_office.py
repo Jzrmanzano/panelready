@@ -197,4 +197,6 @@ if __name__ == "__main__":
     pptx(os.path.join(out, "deck.pptx"))
     pdf(os.path.join(out, "thesis.pdf"), PDF_PAGES)
     pdf(os.path.join(out, "scanned.pdf"), [[], []])
+    # A title page with no printed number, as in most thesis formats.
+    pdf(os.path.join(out, "titled.pdf"), [["A WEB-BASED ENROLLMENT SYSTEM", "THESIS"]] + PDF_PAGES)
     print("ok")

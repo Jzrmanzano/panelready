@@ -65,7 +65,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 ### Which mode
 - No thesis map yet: **first intake**.
-- A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not use update mode.
+- A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
 - A finished thesis map exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ### First intake
@@ -164,7 +164,7 @@ Open `.defense/thesis-map.html` to see the whole map. Next: `/spar` for a mock d
 - **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
 
 ### Storage
-- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the readable view at `.defense/thesis-map.html`.
+- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the readable view at `.defense/thesis-map.html`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
 - Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. Give them each file you create or change as a download (or one code block if you cannot create files), and tell them to keep it and upload it at the start of every later session. If you can run Python, also give them `thesis-map.html` made with the uploaded `render.py`.
 
 ### Rules
@@ -175,7 +175,7 @@ Open `.defense/thesis-map.html` to see the whole map. Next: `/spar` for a mock d
 ---
 
 <!-- skill: panelready-spar -->
-> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar, especially when a .defense/ folder exists. Load it before asking the first panel question, because it sets which question comes first and how answers are logged. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
 
 ## PanelReady: Mock Panel
 
@@ -210,12 +210,19 @@ Order of priority:
 6. Remaining high-severity claims, methods and numbers.
 7. Low-severity items, only if time remains.
 
+Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.
+
 Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
 **Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
 
 ### Running the session
-1. Ask one question. Wait for the answer. Never answer for the student.
+1. Ask one question. Wait for the answer. Never answer for the student. Head each question with the panelist, its map IDs and its severity, so the student can see what it targets:
+   ```
+   **Methodologist** · `M4` `N5` · high severity
+
+   > Why did you choose convenience sampling for the timed trial?
+   ```
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
 3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
 4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
@@ -287,10 +294,12 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 - Not listed in the map: `UNSUPPORTED`. The panel will ask where the thesis says so.
 - Listed, but the question is about something the thesis does claim: the deferral does not answer it. Label the dodge `EVASION`.
 
+When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
+
 ### Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
 - If the map has no entry for something the answer relies on, say "not found in the map" rather than guessing.
-- If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it.
+- If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it. Grade the answer `SHAKY` at best, even if everything else is supported: a panelist can show the error on the spot, so the answer is not ready until the student corrects or acknowledges it. An answer that gives the corrected figure, or names the error, can be `SOLID`.
 - Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
 - Short quotes only (under 15 words) when citing the thesis.
 
@@ -438,7 +447,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
    - **Ownership matrix**: section x member, with owner and ratings.
    - **Single points of failure**: sections where only one member rates `2`. If that member is absent or blanks, nobody can cover.
    - **Blind spots**: sections where nobody rates `2`.
-4. Propose a **study plan**: for each single point of failure, which second member should learn it and which questions (by map ID) they should drill.
+4. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other sections to learn), who teaches them, and which questions (by map ID) they should drill.
 
 ### In a mock panel
 In team mode, `panelready-spar` should:

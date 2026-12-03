@@ -287,6 +287,15 @@ test('extract.py --split writes one file per chapter with exact page ranges', { 
   assert.match(fs.readFileSync(path.join(dir, '05-methodology.md'), 'utf8'), /^\[p\. 2 · PDF page 5\]\n\n# METHODOLOGY/);
 });
 
+test('extract.py --split labels a page with no printed number by its PDF page', { skip: noPython || noPypdf }, () => {
+  const dir = path.join(tmp(), 'split');
+  const r = extractArgs([path.join(office(), 'titled.pdf'), '--split', dir]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const index = fs.readFileSync(path.join(dir, 'index.md'), 'utf8');
+  assert.match(index, /\| 01-front-matter\.md \| Front matter \| PDF 1 \|/);
+  assert.match(index, /\| ABSTRACT \| ii \|/);
+});
+
 test('extract.py --split also works on Word files', { skip: noPython }, () => {
   const dir = path.join(tmp(), 'split');
   const r = extractArgs([path.join(office(), 'thesis.docx'), '--split', dir]);

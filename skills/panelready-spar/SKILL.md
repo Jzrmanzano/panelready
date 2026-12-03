@@ -1,6 +1,6 @@
 ---
 name: panelready-spar
-description: PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
+description: PanelReady thesis defense prep. Use this whenever the user wants a mock defense, wants to practice or rehearse their thesis or capstone defense, says "spar", or runs /spar, especially when a .defense/ folder exists. Load it before asking the first panel question, because it sets which question comes first and how answers are logged. Runs a skeptical four-person panel that asks one grounded question at a time, follows up on weak answers, and prioritizes weak spots from the ledger.
 ---
 
 # PanelReady: Mock Panel
@@ -36,12 +36,19 @@ Order of priority:
 6. Remaining high-severity claims, methods and numbers.
 7. Low-severity items, only if time remains.
 
+Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.
+
 Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 
 **Keep IDs stable.** Before asking a new question, check the ledger's Questions table. If a question with the same chapter, map IDs and concern is already there, reuse its QID. Otherwise register the new question before logging its attempt.
 
 ## Running the session
-1. Ask one question. Wait for the answer. Never answer for the student.
+1. Ask one question. Wait for the answer. Never answer for the student. Head each question with the panelist, its map IDs and its severity, so the student can see what it targets:
+   ```
+   **Methodologist** · `M4` `N5` · high severity
+
+   > Why did you choose convenience sampling for the timed trial?
+   ```
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
 3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
 4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
