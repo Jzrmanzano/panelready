@@ -1,8 +1,9 @@
 name: Release
 
-# Publishes to npm when a version tag is pushed:
-#   npm version patch        (bumps package.json and the plugin manifests, commits, tags)
-#   git push --follow-tags
+# Publishes to npm when a version tag on main is pushed (see "Releasing" in the README):
+#   on dev:  npm version minor --no-git-tag-version, commit "release: x.y.z", merge dev into main
+#   on main: git tag vx.y.z && git push origin vx.y.z
+# A tag on any commit that is not on main is refused, so only reviewed code is published.
 # Uses npm trusted publishing (OIDC), so no npm token is stored in GitHub.
 # One-time setup: publish the first version by hand, then add this workflow
 # (release.yml) as a trusted publisher in the package settings on npmjs.com.
@@ -20,6 +21,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history, to check the tag is on main
+
+      - name: Tag is on main
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "Tag $GITHUB_REF_NAME is not on main. Merge dev into main first, then tag main." >&2
+            exit 1
+          fi
 
       # No registry-url here: setup-node would then inject a token that overrides trusted publishing.
       - uses: actions/setup-node@v5

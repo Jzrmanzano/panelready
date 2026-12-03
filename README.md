@@ -317,14 +317,29 @@ npm test         # skills, manifests, installer, readiness and extract scripts
 
 To check that grading is still right after you change a skill, run the [evals](evals/README.md). They grade sample answers about a fictional capstone and check the verdicts, the ledger and revision handling.
 
+### Branches
+
+| Branch | What goes there |
+|---|---|
+| `main` | Released code only. Changes arrive through a pull request from `dev`. Release tags are made here. |
+| `dev` | Everything else: skill changes, fixes, docs, CI and version bumps. Commit and push here. |
+
+Keep one pull request open from `dev` to `main` and merge it with **Create a merge commit** (not squash) whenever a batch is ready; `dev` carries on afterwards, so there is no new branch per change. Start each commit message with its kind: `skills:`, `fix:`, `docs:`, `ci:`, `test:` or `release:`.
+
 ### Releasing
 
 ```
-npm version patch        # or minor / major: bumps package.json and the plugin manifests, commits, tags
-git push --follow-tags
+# on dev
+npm version minor --no-git-tag-version     # or patch / major: also updates the plugin manifests
+git commit -am "release: 0.5.0"
+git push
+# merge the dev -> main pull request, then on main
+git pull
+git tag v0.5.0
+git push origin v0.5.0
 ```
 
-The tag starts [`release.yml`](.github/workflows/release.yml). It checks that the tag matches the version, runs the tests, publishes to npm with trusted publishing (no npm token is stored in GitHub), and creates a GitHub release.
+The tag starts [`release.yml`](.github/workflows/release.yml). It refuses tags that are not on `main`, checks that the tag matches the version, runs the tests, publishes to npm with trusted publishing (no npm token is stored in GitHub), and creates a GitHub release.
 
 <details>
 <summary>One-time npm setup</summary>
