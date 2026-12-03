@@ -1,0 +1,68 @@
+# thesis.docx
+
+# EnrollEase: A Web-Based Enrollment System for Northfield State College
+
+An undergraduate capstone project in Information Technology.
+
+# Chapter 1: Introduction
+
+## 1.1 Background
+
+Enrollment at Northfield State College is done on paper. Students queue at the registrar, fill in forms by hand, and wait for staff to encode their subjects.
+
+## 1.2 Objectives
+
+1. Develop a web-based enrollment system (EnrollEase).
+2. Evaluate its usability with the System Usability Scale.
+3. Compare enrollment time with the manual process.
+4. Assess the effect of EnrollEase on registrar staff workload.
+
+## 1.5 Scope and delimitations
+
+EnrollEase covers the main campus only. Satellite campuses are not covered. Grade encoding and class scheduling are outside the scope of the system.
+
+## 1.6 Limitations
+
+The timed trial used 30 students from the College of Engineering only. Online payment was tested in sandbox mode only, without real transactions.
+
+## 1.7 Definition of terms
+
+Enrollment time: the time from student login to printing the certificate of registration.
+
+# Chapter 3: Methodology
+
+## 3.1 Development method
+
+The system was built with Agile Scrum because it allowed iterative feedback from registrar staff.
+
+## 3.3 Survey sample
+
+The usability survey population was the 168 second-year IT students. Slovin's formula with a 5% margin of error was used to obtain a representative sample of the population, giving 118 respondents (Table 4.1).
+
+## 3.4 Timed trial
+
+Thirty students were selected by convenience sampling. Each enrolled once manually and once with EnrollEase, and the time was recorded.
+
+## 3.5 Instrument
+
+Usability was measured with the System Usability Scale, a widely used standard instrument for usability.
+
+# Chapter 4: Results
+
+## 4.1 Respondents
+
+Table 4.1 lists the 118 survey respondents by section.
+
+## 4.2 Enrollment time
+
+Table 4.2: average enrollment time was 47 minutes with the manual process and 18 minutes with EnrollEase. EnrollEase reduced average enrollment time from 47 to 18 minutes.
+
+## 4.3 Usability
+
+Table 4.3: the mean SUS score was 84.1 out of 100. Respondents rated the usability of EnrollEase as excellent.
+
+# Chapter 5: Conclusion
+
+## 5.1 Conclusion
+
+The results suggest that EnrollEase can improve enrollment efficiency at the college.

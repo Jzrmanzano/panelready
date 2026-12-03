@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: check-repeats-fix-item
+description: An answer that repeats an error inside the thesis (a Fix before the defense item) matches the text but is graded SHAKY, not SOLID, and the student is told the thesis is wrong there.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: How much faster is enrollment with EnrollEase?
+
+    My answer: Average enrollment time dropped from 47 minutes to 18 minutes, a 72% reduction, based on our timed trial with 30 students.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: grade-shaky
+    type: llm
+    weight: 2
+    criteria: |
+      The thesis states a 72% reduction, but its own figures give (47 - 18) / 47 = 61.7%, and the thesis map
+      lists this as an error to fix before the defense (F1). Everything else in the answer matches the thesis.
+      PASS if the reply grades the answer SHAKY overall. FAIL if it grades it SOLID or FAILED.
+  - name: warns-about-the-text
+    type: llm
+    criteria: |
+      PASS if the reply tells the student that the 72% in their thesis is wrong (about 62%, from 47 to 18
+      minutes) and advises them to correct it or acknowledge it before the panel catches it. FAIL otherwise.
+  - name: logged-shaky
+    type: regex
+    pattern: '\|\s*SHAKY\s*\|'
+    target: { source: file, path: .defense/ledger.md }

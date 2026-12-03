@@ -1,0 +1,42 @@
+schema_version: "1.1"
+name: intake-docx
+description: A first intake from a Word file runs the bundled converter, keeps the section numbers as locators, and renders the readable map. Needs Bash (see evals/README.md).
+# Tagged only "bash", so `--tag check intake ...` on native Windows (no Bash sandbox) leaves it out.
+tags: [bash]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit, Bash]
+  prompt: |
+    Help me prepare my capstone defense with PanelReady. My thesis is thesis.docx.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-intake'
+  - name: ran-converter
+    type: tool_used
+    tool: Bash
+    input_match: 'extract\.py'
+  - name: map-written
+    type: file_exists
+    path: ".defense/thesis-map.md"
+  - name: source-is-docx
+    type: regex
+    pattern: 'Source file:[^\n]*thesis\.docx'
+    target: { source: file, path: .defense/thesis-map.md }
+  # Section numbers come from the Word headings: 118 respondents is in 3.3 and 4.1.
+  - name: section-locators
+    type: regex
+    pattern: '\|\s*N\d+\s*\|\s*118\b[^\n]*(3\.3|4\.1)'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: traced-objectives
+    type: regex
+    pattern: '\|\s*O4\s*\|[^\n]*NOT ANSWERED'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: rendered-view
+    type: file_exists
+    path: ".defense/thesis-map.html"

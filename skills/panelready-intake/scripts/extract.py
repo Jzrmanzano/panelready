@@ -534,8 +534,17 @@ def split(text, out_dir, max_chars=40000):
         name = "%02d-%s.md" % (n, slug(title))
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
-        pages = [m.group(1) or m.group(2) for m in (MARKER.match(l) for l in body.split("\n")) if m]
-        span = "-" if not pages else pages[0] if pages[0] == pages[-1] else "%s-%s" % (pages[0], pages[-1])
+        # A page with no printed number (e.g. a title page) is labelled by its PDF page, so
+        # "PDF 1-x" never reads as printed page 1.
+        pages = [m.group(1) or "PDF " + m.group(2) for m in (MARKER.match(l) for l in body.split("\n")) if m]
+        if not pages:
+            span = "-"
+        elif pages[0] == pages[-1]:
+            span = pages[0]
+        elif pages[0].startswith("PDF ") and pages[-1].startswith("PDF "):
+            span = "PDF %s-%s" % (pages[0][4:], pages[-1][4:])
+        else:
+            span = "%s-%s" % (pages[0], pages[-1])
         rows.append((name, title, span, len(body)))
     index = [lines[0] + " (split)", "",
              "Read these in order. Pages are printed page numbers where the document has them.", "",

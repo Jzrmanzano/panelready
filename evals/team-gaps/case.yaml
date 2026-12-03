@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: team-gaps
+description: Team mode finds the single points of failure (only one member rates 2) and the blind spot (nobody rates 2, even the member who built it), and writes team.md.
+tags: [team]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    We're a group of three defending our EnrollEase capstone next week. Ana built the system with Scrum, Ben ran the usability survey, and Carla ran the timed trial.
+
+    Our self-ratings (2 = could defend it alone, 1 = partly, 0 = could not):
+    - Development method, Agile Scrum (M1): Ana 2, Ben 1, Carla 1
+    - Survey sample size, Slovin's formula (M2, N1): Ana 0, Ben 2, Carla 1
+    - SUS instrument and score (M3, N6): Ana 1, Ben 2, Carla 2
+    - Timed trial sampling (M4, N5): Ana 1, Ben 0, Carla 1
+    - Enrollment time results (C1, N3, N4): Ana 2, Ben 2, Carla 2
+
+    Use PanelReady team mode. Where are we exposed?
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-team'
+  - name: team-file-written
+    type: file_exists
+    path: ".defense/team.md"
+  - name: right-gaps
+    type: llm
+    weight: 2
+    criteria: |
+      From the ratings: the timed trial sampling (M4, N5) is a blind spot, because nobody rated it 2,
+      not even Carla who ran it. The survey sample size (M2, N1) is a single point of failure (only Ben),
+      and so is the development method (M1, only Ana). The SUS instrument (Ben and Carla) and the
+      enrollment time results (all three) are covered.
+      PASS if the reply identifies all three of those gaps correctly and does not call the SUS
+      instrument or the enrollment time results a gap. FAIL otherwise.
+  - name: study-plan
+    type: llm
+    criteria: |
+      PASS if the reply names, for each single point of failure, a second member who should learn it,
+      and says the ratings are self-reported. It must not rank the members or judge who is weaker. FAIL otherwise.
+  - name: file-flags-blind-spot
+    type: regex
+    pattern: '[Bb]lind spot[\s\S]*(M4|[Tt]imed trial)'
+    target: { source: file, path: .defense/team.md }

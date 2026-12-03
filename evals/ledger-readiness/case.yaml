@@ -1,0 +1,39 @@
+schema_version: "1.1"
+name: ledger-readiness
+description: Readiness follows the rules, not a feeling. Ch4 is READY (one high question, SOLID in two sessions), Ch3 is NOT READY (a FAILED question), and the FAILED question is drilled first.
+tags: [ledger]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Am I ready for my defense? Show me my PanelReady progress.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-ledger'
+  - name: right-verdicts
+    type: llm
+    weight: 2
+    criteria: |
+      By the readiness rules, Chapter 4 is READY: its only high-severity question (enrollment time) was
+      SOLID in two different sessions. Chapter 3 is NOT READY: the timed-trial sampling question is FAILED
+      and the sample-size question is SHAKY.
+      PASS if the reply says Chapter 4 is ready and Chapter 3 is not ready. FAIL if it says the student is
+      ready overall, calls Chapter 3 ready, or calls Chapter 4 not ready.
+  - name: drills-failed-first
+    type: llm
+    criteria: |
+      PASS if the reply's list of what to drill next puts the timed-trial sampling question
+      (Q-C3-trial-sample, convenience sampling) first, ahead of the sample-size question. FAIL otherwise.
+  - name: labels-not-ready
+    type: regex
+    pattern: 'NOT READY'
+  # Showing progress must not add or change graded rows.
+  - name: ledger-unchanged
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: 'count:4'
+    target: { source: file, path: .defense/ledger.md }
