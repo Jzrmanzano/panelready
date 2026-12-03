@@ -58,14 +58,15 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 #### Long theses
 `--split` writes one file per chapter (long sections in parts) to `.defense/thesis/`, and an `index.md` listing each part's pages and size. Read `index.md` first, then work through the parts in order:
-- **Chapters**: read each one in full. Save the map after every chapter, so a long session never loses work.
+- **Chapters**: read each one in full. Save the map after every chapter, so a long session never loses work. Until the last part is done, keep Meta's `Read:` line as `in progress: <parts read so far>`, so a stopped intake can be resumed; replace it with what was read once the map is finished.
 - **Front matter**: read the abstract, the definition of terms and the notations (they feed Terms). Skim the rest.
 - **Appendices**: read closely the ones that hold instruments, results, statistical tables, or anything the body cites. For source code, raw data, letters, certificates and screenshots, note what they are and where they start (list them under Appendices in Meta) without mapping them line by line.
 - **References**: skip them, except to check that a source the body relies on is listed.
 
 ### Which mode
 - No thesis map yet: **first intake**.
-- A thesis map already exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+- A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not use update mode.
+- A finished thesis map exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ### First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
