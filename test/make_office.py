@@ -145,9 +145,56 @@ def pptx(path):
         z.writestr("ppt/notesSlides/notesSlide1.xml", notes)
 
 
+# Printed page numbers on the first line, as in many university thesis formats.
+PDF_PAGES = [
+    ["ii", "ABSTRACT", "This study builds a web-based enrollment system."],
+    ["xx", "Definition of Terms", "Enrollment time. From login to the printed certificate of registration."],
+    ["xxi", "CONTENTS", "INTRODUCTION 1", "METHODOLOGY 2", "Appendix A. Survey 3"],
+    ["1", "INTRODUCTION", "Background of the Study", "Enrollment at the college is done on paper."],
+    ["2", "METHODOLOGY", "We surveyed 118 students.", "# import data"],
+    ["3", "APPENDICES", "Appendix A. Survey", "Question 1. Was enrollment easy?"],
+]
+
+
+def pdf(path, pages):
+    """Write a minimal text PDF (Helvetica, one line per entry); an empty list makes a page with no text."""
+    objs = []
+
+    def add(body):
+        objs.append(body)
+        return len(objs)
+
+    font = add(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
+    parent = add(None)  # the Pages object, filled in once the pages exist
+    kids = []
+    for lines in pages:
+        ops = ["BT", "/F1 11 Tf", "14 TL", "72 740 Td"]
+        for line in lines:
+            ops.append("(%s) Tj T*" % line.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)"))
+        ops.append("ET")
+        stream = "\n".join(ops).encode("latin-1")
+        content = add(b"<< /Length %d >>\nstream\n" % len(stream) + stream + b"\nendstream")
+        kids.append(add(b"<< /Type /Page /Parent %d 0 R /MediaBox [0 0 612 792] "
+                        b"/Resources << /Font << /F1 %d 0 R >> >> /Contents %d 0 R >>" % (parent, font, content)))
+    objs[parent - 1] = b"<< /Type /Pages /Kids [%s] /Count %d >>" % (b" ".join(b"%d 0 R" % k for k in kids), len(kids))
+    catalog = add(b"<< /Type /Catalog /Pages %d 0 R >>" % parent)
+    out, offsets = b"%PDF-1.4\n", []
+    for i, body in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj\n" % i + body + b"\nendobj\n"
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+    out += b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    out += b"trailer\n<< /Size %d /Root %d 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, catalog, xref)
+    with open(path, "wb") as f:
+        f.write(out)
+
+
 if __name__ == "__main__":
     out = sys.argv[1]
     os.makedirs(out, exist_ok=True)
     docx(os.path.join(out, "thesis.docx"))
     pptx(os.path.join(out, "deck.pptx"))
+    pdf(os.path.join(out, "thesis.pdf"), PDF_PAGES)
+    pdf(os.path.join(out, "scanned.pdf"), [[], []])
     print("ok")

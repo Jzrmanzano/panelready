@@ -23,10 +23,11 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: ${{ matrix.node }}
-      # readiness.py and extract.py are tested too; without Python those tests are skipped.
+      # readiness.py and extract.py are tested too; without Python (or pypdf, for PDFs) those tests are skipped.
       - uses: actions/setup-python@v6
         with:
           python-version: "3.x"
+      - run: python -m pip install pypdf
       - run: npm test
 
   plugin:

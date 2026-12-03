@@ -43,21 +43,30 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 - Optional: slides, abstract, the panel's names or fields.
 
 #### Reading the file
-- `.docx`: convert it with the script bundled in this skill's folder, then read the result:
-  ```
-  python3 <this skill's folder>/scripts/extract.py thesis.docx -o .defense/thesis.md
-  ```
-  On Windows, use `py -3` if `python3` is not found. The output keeps heading numbers (e.g. `1.5 Scope`), table and figure captions, tables and footnotes, which make precise locators. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
-- `.pdf`: read it directly. Page numbers make good locators.
+Convert `.docx` and `.pdf` files with the script bundled in this skill's folder, then read the result:
+```
+python3 <this skill's folder>/scripts/extract.py thesis.pdf -o .defense/thesis.md --split .defense/thesis
+```
+On Windows, use `py -3` if `python3` is not found. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
+- `.docx`: the output keeps heading numbers (e.g. `1.5 Scope`), table and figure captions, tables and footnotes, which make precise locators.
+- `.pdf`: needs the `pypdf` package. If it is missing, ask the user whether to install it (`python3 -m pip install pypdf`); if they decline, read the PDF directly. The output marks every page with its printed page number, e.g. `[p. 34 · PDF page 57]`. Use the printed number in locators (`p. 34`), because that is the number the panel sees.
+- A scanned PDF with no text layer: the script says so. Read it directly.
 - `.doc`: ask the user to save it as `.docx` or PDF first.
 - No Python: read the file however you can, and tell the user that locators may be less precise.
+
+#### Long theses
+`--split` writes one file per chapter (long sections in parts) to `.defense/thesis/`, and an `index.md` listing each part's pages and size. Read `index.md` first, then work through the parts in order:
+- **Chapters**: read each one in full. Save the map after every chapter, so a long session never loses work.
+- **Front matter**: read the abstract, the definition of terms and the notations (they feed Terms). Skim the rest.
+- **Appendices**: read closely the ones that hold instruments, results, statistical tables, or anything the body cites. For source code, raw data, letters, certificates and screenshots, note what they are and where they start (list them under Appendices in Meta) without mapping them line by line.
+- **References**: skip them, except to check that a source the body relies on is listed.
 
 ### Which mode
 - No thesis map yet: **first intake**.
 - A thesis map already exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ### First intake
-1. Read the **whole** document. Do not skim, and do not rely on the abstract. If a file is too long to read in one pass, read it chapter by chapter and extend the map as you go.
+1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
 2. Fill `templates/thesis-map.md` (in this skill's folder), set `Version: v1`, and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
@@ -101,6 +110,7 @@ Rank likely panel targets, highest risk first. Each entry names its map IDs and 
 - Claims with no evidence, or evidence weaker than the wording of the claim (`overclaim risk`).
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - **Internal inconsistencies**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a claim in the conclusion that the results chapter does not support. Quote both locators.
+- **Figures that do not add up**: recompute every derived figure from the values the thesis gives: means and grand means of table rows, totals, percentages, and metrics from confusion-matrix counts (accuracy, precision, recall). If a stated figure does not match its inputs, or the counts do not fit the stated sample size, show the arithmetic and both locators. Panels catch these on the spot.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
 
@@ -253,7 +263,7 @@ A defense starts with the presentation, and panels question what is on the scree
      python3 <this skill's folder>/scripts/extract.py deck.pptx -o .defense/slides.md
      ```
      On Windows, use `py -3` if `python3` is not found. The output keeps slide order, bullet levels, tables, chart values, picture alt text and speaker notes. In a chat app with a Python tool, run the uploaded `extract.py` the same way.
-   - `.pdf`: read it directly. Each page is a slide.
+   - `.pdf`: run the same script with `--slides` (it needs the `pypdf` package; if it is missing, ask the user whether to install it with `python3 -m pip install pypdf`, or read the PDF directly). Each page becomes a slide. Chart values pasted as images are not in the text: list those charts under **Check by eye**.
    - No Python: read the file however you can, and tell the user that chart values may be missing.
 2. Go slide by slide. Split each slide's text, tables, chart values and speaker notes into separate assertions, and label each one against the map with the labels from `panelready-check`: `SUPPORTED`, `CONTRADICTS`, `NUMBER-MISMATCH`, `UNSUPPORTED`, `OVERCLAIM`, `OUTSIDE-THESIS`. (`EVASION` does not apply to slides.)
    - **Rounding**: a figure that correctly rounds the thesis value (84.1 shown as 84) is `SUPPORTED`. A wrongly rounded figure is a `NUMBER-MISMATCH`.
@@ -404,6 +414,7 @@ In team mode, `panelready-spar` should:
 - Discipline:
 - Version: v1
 - Source file:
+- Appendices: (letter, title, page, e.g. "E. Survey questionnaire, p. 61")
 
 ## Objectives
 | ID | Objective or research question | Locator | Answered by | Where answered | Status |

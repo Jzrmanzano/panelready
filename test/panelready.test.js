@@ -246,3 +246,62 @@ test('extract.py explains what to do with old .doc files', { skip: noPython }, (
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /save as \.docx/);
 });
+
+// ---- extract.py: PDF and --split ----
+
+function hasPypdf() {
+  if (!PY) return false;
+  const [cmd, args] = PY;
+  return spawnSync(cmd, [...args, '-c', 'import pypdf'], { encoding: 'utf8' }).status === 0;
+}
+const noPypdf = !hasPypdf() && 'pypdf not installed';
+
+function extractArgs(args) {
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, EXTRACT, ...args], { encoding: 'utf8' });
+  return { ...r, stdout: (r.stdout || '').replace(/\r\n/g, '\n') };
+}
+
+test('extract.py marks PDF pages with printed page numbers and finds chapter titles', { skip: noPython || noPypdf }, () => {
+  const r = extractArgs([path.join(office(), 'thesis.pdf')]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const lines = r.stdout.split('\n');
+  for (const line of ['[p. ii · PDF page 1]', '# ABSTRACT', '# Definition of Terms', '[p. 1 · PDF page 4]', '# INTRODUCTION',
+    '# METHODOLOGY', '# APPENDICES', '## Appendix A. Survey', 'We surveyed 118 students.', String.raw`\# import data`]) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${r.stdout}`);
+  }
+  for (const toc of ['INTRODUCTION 1', 'METHODOLOGY 2', 'Appendix A. Survey 3']) assert.ok(lines.includes(toc), `TOC line kept as text: ${toc}`);
+  assert.ok(!lines.includes('xx') && !lines.includes('2'), 'bare page-number lines removed');
+});
+
+test('extract.py --split writes one file per chapter with exact page ranges', { skip: noPython || noPypdf }, () => {
+  const dir = path.join(tmp(), 'split');
+  const r = extractArgs([path.join(office(), 'thesis.pdf'), '--split', dir]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['01-abstract.md', '02-definition-of-terms.md', '03-contents.md',
+    '04-introduction.md', '05-methodology.md', '06-appendices.md', 'index.md']);
+  const index = fs.readFileSync(path.join(dir, 'index.md'), 'utf8');
+  assert.match(index, /\| 01-abstract\.md \| ABSTRACT \| ii \|/);
+  assert.match(index, /\| 05-methodology\.md \| METHODOLOGY \| 2 \|/);
+  assert.match(fs.readFileSync(path.join(dir, '05-methodology.md'), 'utf8'), /^\[p\. 2 · PDF page 5\]\n\n# METHODOLOGY/);
+});
+
+test('extract.py --split also works on Word files', { skip: noPython }, () => {
+  const dir = path.join(tmp(), 'split');
+  const r = extractArgs([path.join(office(), 'thesis.docx'), '--split', dir]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const index = fs.readFileSync(path.join(dir, 'index.md'), 'utf8');
+  for (const title of ['1 Introduction', '2 Methodology', 'Appendix A. Survey Instrument']) assert.ok(index.includes(`| ${title} |`), index);
+});
+
+test('extract.py --slides turns PDF pages into slides', { skip: noPython || noPypdf }, () => {
+  const r = extractArgs([path.join(office(), 'thesis.pdf'), '--slides']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /## Slide 4: INTRODUCTION\n\n- Background of the Study/);
+});
+
+test('extract.py says when a PDF has no text layer', { skip: noPython || noPypdf }, () => {
+  const r = extractArgs([path.join(office(), 'scanned.pdf')]);
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /no text layer/);
+});

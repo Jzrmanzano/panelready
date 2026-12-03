@@ -1,15 +1,22 @@
 #!/usr/bin/env python3
-"""Convert a .docx thesis or a .pptx slide deck to Markdown that keeps its structure.
+"""Convert a thesis (.docx or .pdf) or a slide deck (.pptx or .pdf) to Markdown that keeps its structure.
 
-Usage: python3 extract.py <file.docx|file.pptx> [-o out.md]   (Windows: py -3 extract.py ...)
+Usage: python3 extract.py <file> [-o out.md] [--split DIR] [--slides]   (Windows: py -3 extract.py ...)
 
-Standard library only. It keeps what locators need:
+It keeps what locators need:
 - .docx: headings with their automatic numbering (e.g. "1.5 Scope"), captions,
   tables, list items and footnotes. Deleted tracked changes are left out.
 - .pptx: one section per slide in presentation order, with the title, bullet levels,
   tables, chart data, picture alt text and speaker notes.
-Old .doc and .ppt files are not supported: save them as .docx or .pptx (or PDF) first.
+- .pdf (needs the pypdf package): a marker for every page with its printed page
+  number (e.g. "[p. 34 · PDF page 57]"), and chapter titles as headings. --slides
+  treats each page as a slide instead.
+--split DIR also writes one file per chapter (long sections in parts) and an
+index.md with page ranges, so a long thesis can be read one chapter at a time.
+.docx and .pptx need only the standard library. Old .doc and .ppt files are not
+supported: save them as .docx, .pptx or PDF first.
 """
+import argparse
 import os
 import posixpath
 import re
@@ -60,6 +67,11 @@ def rels(z, part):
                 continue
             out[rel.get("Id")] = posixpath.normpath(posixpath.join(folder, rel.get("Target")))
     return out
+
+
+def escape(line):
+    """Keep body text that starts with '#' (e.g. code comments) from reading as a Markdown heading."""
+    return "\\" + line if line.startswith("#") else line
 
 
 def cell(text):
@@ -256,8 +268,8 @@ class Docx:
         if bullet:
             return ["  " * ilvl + "- " + text]
         if label:
-            return ["  " * ilvl + text]
-        return ["", text, ""]
+            return ["  " * ilvl + escape(text)]
+        return ["", escape(text), ""]
 
     def table(self, tbl):
         rows = []
@@ -408,35 +420,172 @@ def convert_pptx(z):
     return lines
 
 
+# ---------------------------------------------------------------- pdf (needs pypdf)
+
+PAGE_NUMBER = re.compile(r"^(?:page\s+)?(\d{1,4}|[ivxlcdm]{1,8})$", re.I)
+APPENDIX = re.compile(r"^appendix\s+[A-Z0-9]{1,3}\b[.:]?\s*\S.*$", re.I)
+SECTION_WORDS = (
+    "chapter", "abstract", "acknowledg", "introduction", "review of", "related literature",
+    "related studies", "theoretical framework", "conceptual framework", "research framework",
+    "methodology", "research methodology", "methods", "materials and methods", "results",
+    "discussion", "summary", "conclusion", "recommendation", "references", "bibliography",
+    "literature cited", "appendices", "contents", "table of contents", "list of tables",
+    "list of figures", "list of appendices", "definition of terms", "notations", "general notations",
+)
+
+
+def pdf_heading_level(line):
+    """1 for chapter titles, 2 for appendices and title-case sub-sections, else 0."""
+    s = line.strip()
+    low = s.lower()
+    toc_line = re.search(r"\s(\d+|[ivxlcdm]+)$", s, re.I) and not low.startswith("chapter ")
+    if len(s) > 80 or s.endswith((".", ",", ";", ":")) or toc_line:
+        return 0  # sentences, and table-of-contents lines that end in a page number
+    if APPENDIX.match(s):
+        return 2
+    if not low.startswith(SECTION_WORDS):
+        return 0
+    if s.isupper() or low.startswith(("chapter ", "definition of terms", "notations", "general notations")):
+        return 1
+    if len(s.split()) <= 5 and s[0].isupper():
+        return 2
+    return 0
+
+
+def convert_pdf(path, slides=False):
+    try:
+        from pypdf import PdfReader
+    except ImportError:
+        sys.exit("Reading PDFs needs the pypdf package. Install it with: python3 -m pip install pypdf\n"
+                 "(Windows: py -3 -m pip install pypdf). Or read the PDF directly instead.")
+    reader = PdfReader(path)
+    pages = [[l.strip() for l in (p.extract_text() or "").splitlines() if l.strip()] for p in reader.pages]
+    if sum(len(" ".join(p)) for p in pages) < 20 * max(len(pages), 1):
+        sys.exit("%s has almost no text layer (it is probably scanned). Read it directly, or run OCR first." % path)
+    # Printed page numbers sit on the first or the last line of a page: use whichever edge has them more often.
+    top = sum(1 for p in pages if p and PAGE_NUMBER.match(p[0]))
+    bottom = sum(1 for p in pages if p and PAGE_NUMBER.match(p[-1]))
+    edge = 0 if top >= bottom else -1
+    numbered = max(top, bottom) >= len(pages) / 2
+    lines = []
+    for i, page in enumerate(pages, 1):
+        label = None
+        if numbered and page and PAGE_NUMBER.match(page[edge]):
+            label = PAGE_NUMBER.match(page[edge]).group(1)
+            page = page[1:] if edge == 0 else page[:-1]
+        if slides:
+            title = page[0] if page else ""
+            lines += ["", "## Slide %d%s" % (i, ": " + title if title else ""), ""] + ["- " + l for l in page[1:]]
+            continue
+        lines += ["", "[p. %s · PDF page %d]" % (label, i) if label else "[PDF page %d]" % i, ""]
+        for line in page:
+            level = pdf_heading_level(line)
+            lines += ["", "#" * level + " " + line, ""] if level else [escape(line)]
+    return lines
+
+
+# ---------------------------------------------------------------- split
+
+MARKER = re.compile(r"^\[(?:p\. (\S+) · )?PDF page (\d+)\]$")
+
+
+def slug(title):
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "section"
+
+
+def split(text, out_dir, max_chars=40000):
+    """Write one file per top-level section (long ones in parts) and an index.md. Returns the index rows."""
+    lines = text.split("\n")
+    sections, current, last_marker = [], {"title": "Front matter", "lines": []}, None
+    for line in lines[1:]:  # lines[0] is the "# <file name>" title
+        if line.startswith("# "):
+            # A chapter that opens a new page takes that page's marker with it; one that starts
+            # mid-page repeats the marker so its first lines still have a page.
+            prev = current["lines"]
+            while prev and not prev[-1].strip():
+                prev.pop()
+            if prev and prev[-1] == last_marker:
+                prev.pop()
+            if any(l.strip() and not MARKER.match(l) for l in prev):
+                sections.append(current)
+            current = {"title": line[2:].strip(), "lines": ([last_marker, ""] if last_marker else []) + [line]}
+            continue
+        if MARKER.match(line):
+            last_marker = line
+        current["lines"].append(line)
+    sections.append(current)
+
+    parts = []
+    for sec in sections:
+        chunk, chunks = [], []
+        for line in sec["lines"]:
+            if MARKER.match(line) and chunk and len("\n".join(chunk)) > max_chars:
+                chunks.append(chunk)
+                chunk = []
+            chunk.append(line)
+        chunks.append(chunk)
+        for k, chunk in enumerate(chunks, 1):
+            title = sec["title"] + (" (part %d of %d)" % (k, len(chunks)) if len(chunks) > 1 else "")
+            parts.append((title, "\n".join(chunk).strip() + "\n"))
+
+    os.makedirs(out_dir, exist_ok=True)
+    rows = []
+    for n, (title, body) in enumerate(parts, 1):
+        name = "%02d-%s.md" % (n, slug(title))
+        with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
+            f.write(body)
+        pages = [m.group(1) or m.group(2) for m in (MARKER.match(l) for l in body.split("\n")) if m]
+        span = "-" if not pages else pages[0] if pages[0] == pages[-1] else "%s-%s" % (pages[0], pages[-1])
+        rows.append((name, title, span, len(body)))
+    index = [lines[0] + " (split)", "",
+             "Read these in order. Pages are printed page numbers where the document has them.", "",
+             "| File | Section | Pages | Characters |", "|---|---|---|---|"]
+    index += ["| %s | %s | %s | %s |" % (name, cell(title), span, format(size, ",")) for name, title, span, size in rows]
+    with open(os.path.join(out_dir, "index.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(index) + "\n")
+    return rows
+
+
 # ---------------------------------------------------------------- main
 
-def convert(path):
-    try:
-        z = zipfile.ZipFile(path)
-    except zipfile.BadZipFile:
-        sys.exit("%s is not a .docx or .pptx file. Old .doc/.ppt files: save as .docx/.pptx or PDF first." % path)
-    names = set(z.namelist())
-    if "word/document.xml" in names:
-        body = Docx(z).convert()
-    elif "ppt/presentation.xml" in names:
-        body = convert_pptx(z)
+def convert(path, slides=False):
+    with open(path, "rb") as f:
+        is_pdf = f.read(5) == b"%PDF-"
+    if is_pdf:
+        body = convert_pdf(path, slides)
     else:
-        sys.exit("%s is not a Word or PowerPoint file." % path)
+        try:
+            z = zipfile.ZipFile(path)
+        except zipfile.BadZipFile:
+            sys.exit("%s is not a .docx, .pptx or PDF file. Old .doc/.ppt files: save as .docx/.pptx or PDF first." % path)
+        names = set(z.namelist())
+        if "word/document.xml" in names:
+            body = Docx(z).convert()
+        elif "ppt/presentation.xml" in names:
+            body = convert_pptx(z)
+        else:
+            sys.exit("%s is not a Word or PowerPoint file." % path)
     lines = ["# " + os.path.basename(path), ""] + body
-    text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
-    return text
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip() + "\n"
 
 
 def main(argv):
-    if len(argv) not in (2, 4) or (len(argv) == 4 and argv[2] != "-o"):
-        sys.exit("usage: extract.py <file.docx|file.pptx> [-o out.md]")
-    text = convert(argv[1])
-    if len(argv) == 4:
-        os.makedirs(os.path.dirname(os.path.abspath(argv[3])), exist_ok=True)
-        with open(argv[3], "w", encoding="utf-8") as f:
+    ap = argparse.ArgumentParser(prog="extract.py", description="Convert a thesis or slide deck to Markdown for PanelReady.")
+    ap.add_argument("file", help=".docx, .pptx or .pdf")
+    ap.add_argument("-o", "--out", help="write the Markdown to this file instead of the screen")
+    ap.add_argument("--split", metavar="DIR", help="also write one file per chapter, plus index.md, to DIR")
+    ap.add_argument("--slides", action="store_true", help="PDF only: treat each page as a slide")
+    args = ap.parse_args(argv[1:])
+    text = convert(args.file, args.slides)
+    if args.out:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
+        with open(args.out, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
-        print("wrote %s" % argv[3])
-    else:
+        print("wrote %s" % args.out)
+    if args.split:
+        rows = split(text, args.split)
+        print("wrote %d parts and index.md to %s" % (len(rows), args.split))
+    if not args.out and not args.split:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         sys.stdout.write(text)
