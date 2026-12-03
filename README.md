@@ -273,6 +273,26 @@ All three. The panel adjusts its level, which it reads from your thesis or you s
 </details>
 
 <details>
+<summary><b>Can I use it on a free plan?</b></summary>
+
+PanelReady itself is free, and so are npm and Python. What you need is an AI tool, and free plans differ. As of December 2026 (plans change, so check the provider's pricing page):
+
+| Where | On a free plan |
+|---|---|
+| **Claude.ai** | Works. Free includes Projects, Skills and in-chat code execution, so the scripts run too. Your best free option. |
+| **Gemini** (a Gem) | Works. Free accounts can create Gems with uploaded files. |
+| **ChatGPT** (a Project) | Works, with fewer files: free Projects hold 5 files. Use the lighter setup below. |
+| **Antigravity** (Google's free coding agent) | Works: `npx skills add Jzrmanzano/panelready -a antigravity`. |
+| **Claude Code** | Needs a paid Claude plan or an API key. |
+| **Cursor, Copilot, Codex** | Some offer small free tiers; check each plan. |
+
+**Lighter setup for ChatGPT Free:** paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into the project instructions and upload only [`chat/panelready.md`](chat/panelready.md) and your thesis. That leaves room for your `thesis-map.md` and `ledger.md`. Without the scripts, PanelReady applies the readiness rules by hand and skips the HTML page, and it tells you when it does.
+
+**Usage limits:** free plans cap how much you can do in a few hours. Reading a long thesis takes a good share of that, so intake may need two sittings. In a chat app, continue in the same chat once the limit resets. In a coding agent, intake saves the map after every chapter and marks it as in progress, so run `/intake` again later and it carries on from the next chapter.
+
+</details>
+
+<details>
 <summary><b>Do I need Python?</b></summary>
 
 Only for exact `/ledger` numbers. Without Python, the AI applies the same rules by hand and tells you it did. ChatGPT can run the script with its built-in Python tool.
