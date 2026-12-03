@@ -29,11 +29,12 @@ Rotate four personas. Tag every question with its persona.
 ## Choosing questions
 Order of priority:
 1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
-2. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
-3. The rest of the Exposure list from the thesis map.
-4. Questions that `panelready-slides` registered from the student's deck, if any.
-5. Remaining high-severity claims, methods and numbers.
-6. Low-severity items, only if time remains.
+2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
+3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
+4. The rest of the Exposure list from the thesis map.
+5. Questions that `panelready-slides` registered from the student's deck, if any.
+6. Remaining high-severity claims, methods and numbers.
+7. Low-severity items, only if time remains.
 
 Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2`, `N5`) and give it a severity (`high`, `med`, `low`). Do not ask generic questions ("what are your limitations?") unless the user asks for a warm-up round. Phrase questions the way a real panelist would: short, direct, sometimes blunt.
 

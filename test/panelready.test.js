@@ -65,6 +65,7 @@ test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'panelready.md'), buildChatBundle());
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
+  assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -128,7 +129,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'render.py']);
 });
 
 // ---- readiness.py ----
@@ -304,4 +305,45 @@ test('extract.py says when a PDF has no text layer', { skip: noPython || noPypdf
   const r = extractArgs([path.join(office(), 'scanned.pdf')]);
   assert.notStrictEqual(r.status, 0);
   assert.match(r.stderr, /no text layer/);
+});
+
+// ---- render.py ----
+
+const RENDER = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'render.py');
+
+function renderMap(mapText) {
+  const dir = tmp();
+  const mapFile = path.join(dir, 'thesis-map.md');
+  fs.writeFileSync(mapFile, mapText);
+  const [cmd, args] = PY;
+  const r = spawnSync(cmd, [...args, RENDER, mapFile], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return fs.readFileSync(path.join(dir, 'thesis-map.html'), 'utf8');
+}
+
+test('render.py turns a thesis map into one self-contained page, key sections first', { skip: noPython }, () => {
+  const page = renderMap(read('evals', 'fixtures', 'thesis-map.md'));
+  assert.match(page, /^<!doctype html>/);
+  assert.match(page, /<h1>EnrollEase: A Web-Based Enrollment System for Northfield State College<\/h1>/);
+  assert.match(page, /<span class="status partial">Partial<\/span>/);
+  assert.match(page, /<span class="status no">Not answered<\/span>/);
+  assert.ok(page.indexOf('<h2>Objectives</h2>') < page.indexOf('Weak spots the panel'), 'objectives come before weak spots');
+  assert.ok(page.indexOf('Weak spots the panel') < page.indexOf('<summary>Claims'), 'reference tables come last');
+  assert.match(page, /<td class="loc" data-label="Locator">§1\.2<\/td>/, 'page locator sits in the margin column');
+  assert.doesNotMatch(page, /<link|<script src|@import|https?:\/\//, 'no external resources');
+});
+
+test('render.py shows fixes and severities, hides template rows, and escapes HTML', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const blank = renderMap(template);
+  assert.doesNotMatch(blank, /the arithmetic, or both statements/, 'template example rows are hidden');
+  const filled = template
+    .replace('| F1 | | (the arithmetic, or both statements) | | |', '| F1 | Grand mean misstated | 20.48 / 5 = 4.10, not 4.26 | p. 43 | N10 |')
+    .replace('| C1 | | | | |', '| C1 | Uses <script>alert(1)</script> & more | p. 2 | x | "shows" |');
+  const page = renderMap(filled);
+  assert.match(page, /<section class="fix"><h2>Fix before the defense<\/h2>/);
+  assert.match(page, /Grand mean misstated/);
+  assert.match(page, /<span class="sev high">High<\/span>/);
+  assert.match(page, /Uses &lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; more/);
+  assert.doesNotMatch(page, /<script>alert/);
 });

@@ -55,5 +55,6 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 ## Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
 - If the map has no entry for something the answer relies on, say "not found in the map" rather than guessing.
+- If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it.
 - Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
 - Short quotes only (under 15 words) when citing the thesis.
