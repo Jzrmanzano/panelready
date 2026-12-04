@@ -284,7 +284,7 @@ If something goes wrong, note the step: that is useful feedback too.
 | ChatGPT Free says the project is full | Free projects hold 5 files, and PanelReady needs 4. Remove any extra files, including your thesis. |
 | It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. |
 
-Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://www.jotform.com/263367757716067)**. Describe problems in your own words rather than pasting text from your thesis.
+Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://forms.gle/FG4Lu8vwBmKmRojj7)**. Describe problems in your own words rather than pasting text from your thesis.
 
 ## FAQ
 
