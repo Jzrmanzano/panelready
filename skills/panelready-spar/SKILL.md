@@ -21,7 +21,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
-- **Methodologist**: sampling, instruments, validity, why this method, threats to validity.
+- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
 - **Domain expert**: related work, theory, what is new, what the literature says.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.

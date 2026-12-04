@@ -59,7 +59,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ## What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, map version, source file |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Qualitative studies**), map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
 | Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
@@ -70,6 +70,27 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 | Terms | T1.. | Key terms and how the thesis defines them |
 
 Keep every cell short: a tight paraphrase or a quote of at most about 15 words. The locator points to the full text, and every later session reads the whole map, so a lean map saves the student's usage limit each time.
+
+## Qualitative studies
+Set **Approach** in Meta from the methodology chapter: `quantitative`, `qualitative`, `mixed methods`, or `developmental` (the study builds and evaluates a system). The panel and the answer check read it. A map made before this line existed has none: add it in update or resume mode.
+
+In a qualitative study, or the qualitative strand of a mixed-methods one, the evidence is what participants said. Map it this way:
+- **Claims**: each theme and subtheme is a claim (`Theme 2: <name>`). Evidence offered: the participants it draws on, as the thesis reports them (e.g. "8 of 12; quotes P3, P7, P9"). If the thesis gives no count, list the participant codes it quotes.
+- **Numbers**: participants, interviews or focus groups and their length, the number of themes, and any count the thesis gives per theme.
+- **Method decisions**: how participants were chosen and the criteria, the data collection, the analysis approach (e.g. thematic analysis, IPA, Colaizzi), how codes became themes, when data collection stopped (saturation), each trustworthiness strategy (member checking, triangulation, audit trail, peer debriefing), and the researcher's position or reflexivity.
+- **Appendices**: the interview guide is an instrument, so read it closely. Transcripts and coding sheets are raw data: list them, do not map them.
+- **Gaps**: if the thesis does not say how saturation was judged, how trustworthiness was established, or the researcher's relationship to the participants, list it. Qualitative panels ask about all three.
+
+## Studies with human participants
+If people took part (respondents, interviewees, patients, students, test users or evaluators), or the study used records about people (patient or student records), the panel will expect the thesis to say how they were protected. Look in the methodology and in the appendix list for:
+- **Ethics review**: the committee, and any approval or protocol number.
+- **Consent**: informed consent; for minors, parental consent and the child's assent; for records, permission to use them.
+- **Data privacy**: how identities and data were kept confidential, or records de-identified.
+
+Map what the thesis says as method decisions, with locators. A consent form or clearance certificate in the appendices counts. Judge only whether the thesis describes these, not whether they were adequate. List what it leaves out under `Gaps`, and add it to the Exposure list, tied to the map ID of the decision on who took part:
+- `[high]`: patients, minors or other vulnerable groups; sensitive topics such as health, mental health or abuse; or an intervention given to people.
+- `[med]`: other interviews and experiments, and any data that identifies people.
+- `[low]`: an anonymous survey of adults on a topic that is not sensitive, such as rating a system.
 
 ## Writing the map
 Writing is the most expensive part of an intake, so write each item once:
@@ -88,8 +109,15 @@ Judge only from the text. If an objective is answered somewhere unexpected (e.g.
 ## Fix before the defense
 Check the thesis against itself. These are errors a panelist can catch on the spot, so they get their own list, separate from the Exposure list:
 - **Figures that do not add up**: recompute every derived figure from the values the thesis gives: means and grand means of table rows, totals, percentages, and metrics from confusion-matrix counts (accuracy, precision, recall, F1). Flag a stated figure that does not match its inputs, or counts that do not fit the stated sample size. Put the arithmetic in **Evidence**.
-- **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. If one fits, it is not an error. If the thesis does not say which one it used, note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
+- **Test results that do not fit**: find every reported test result (t, F, r, chi-square or z, with its p) by searching the converted thesis for `p =`, `p <`, `p-value` and `Sig`, so a long thesis need not be read again. Run them all through the script bundled in this skill's folder, each as one argument that starts with its locator:
+  ```
+  python3 <this skill's folder>/scripts/stats.py "Table 4.3: t(58) = 2.10, p = .04" "p. 41: F(2, 57) = 3.40, p < .05"
+  ```
+  It recomputes each p from the statistic and its degrees of freedom. Flag `DECISION FLIPS`, `INCONSISTENT` and `IMPOSSIBLE` results, with the recomputed p in **Evidence**. If the thesis gives no degrees of freedom, work them out from its sample sizes (independent t: n1 + n2 - 2; paired t: n - 1; one-way ANOVA: k - 1 and N - k; r: n - 2; chi-square: (rows - 1)(columns - 1)), flag only `DECISION FLIPS` and `IMPOSSIBLE`, and say in Evidence that you worked them out. Without Python, skip the script, flag only impossible values (r beyond ±1, a negative F or chi-square, p above 1), and say so.
+- **Statistics against their own rules**: stated degrees of freedom that do not fit the sample; a p above the stated alpha called significant, or the reverse, or a null hypothesis rejected against its own result; percentages of one group that do not sum to 100 beyond rounding (unless respondents could choose more than one answer); a mean or correlation given a description its own interpretation scale does not allow (3.20 called "Strongly Agree" when the thesis's scale puts 2.51-3.25 at "Agree").
+- **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. For a test result, also a one-tailed test, an adjusted p (Bonferroni, Tukey, Welch's t) or an exact test, if the thesis names one. If one fits, it is not an error. If the thesis does not say which one it used (for example, a `ONE-TAILED?` result where the thesis never says one-tailed), note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
 - **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
+- **Qualitative counts**: a different number of participants in the methodology and in the participant profile, a quote from a participant code beyond the sample (P14 when there were 12), a theme said to be shared by "most participants" when the thesis's own count is 3 of 12, or a different number of themes in the abstract and in the results.
 
 Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list. The Evidence must show the mismatch on its own; if it does not, drop the item.
 
@@ -100,6 +128,8 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
+- In a qualitative study: themes resting on one or two participants or on no quote, and findings worded as true of a whole population rather than of the participants (`overclaim risk`).
+- A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
 
 Do not repeat Fix items here.
 
