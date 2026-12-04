@@ -32,7 +32,7 @@ PanelReady is built for that moment.
 | | |
 |---|---|
 | 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
-| 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, p-values that don't fit their test statistic, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer. |
+| 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, p-values that don't fit their test statistic, sources missing from your references, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer. |
 | 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
@@ -175,7 +175,7 @@ No install needed. Everything is in the [`chat/`](chat/) folder. To download a f
 1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files.
-4. Start a chat in the project, attach your thesis with [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py) and [`chat/stats.py`](chat/stats.py), and type `intake`.
+4. Start a chat in the project, attach your thesis with [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`.
 5. Download `thesis-map.md` (and the Word copy, `thesis-map.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
 
 **Gemini**
@@ -188,7 +188,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 4. Copy the map Gemini gives you into a text file and save it as `thesis-map.md`.
 5. To practice, start a new chat, type `@` and pick the skill, attach `thesis-map.md`, and type `spar`.
 
-Without the scripts, Gemini reads your thesis directly, works out readiness by hand and makes no Word copy of the map.
+Without the scripts, Gemini reads your thesis directly, works out readiness by hand, skips the p-value and citation checks, and makes no Word copy of the map.
 
 > [!TIP]
 > Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
@@ -359,7 +359,7 @@ To make your limit last:
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-It helps, but PanelReady works without it. Python 3 runs four small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copy of the map, and one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and the p-value check, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
+It helps, but PanelReady works without it. Python 3 runs five small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copy of the map, one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports, and one checks your citations against your reference list and how recent your sources are. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and those two checks, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
 
 </details>
 

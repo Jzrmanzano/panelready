@@ -67,6 +67,7 @@ test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
   assert.strictEqual(read('chat', 'stats.py'), read('skills', 'panelready-intake', 'scripts', 'stats.py'));
+  assert.strictEqual(read('chat', 'refs.py'), read('skills', 'panelready-intake', 'scripts', 'refs.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -144,7 +145,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'render.py', 'stats.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----
@@ -526,4 +527,90 @@ test('stats.py reads a file of results and uses the alpha it is given', { skip: 
   fs.writeFileSync(file, '﻿p. 44: t(28) = 2.10, p = .008\n\n');
   assert.match(stats(['-f', file]), /^INCONSISTENT +p\. 44/m, 'both significant at .05');
   assert.match(stats(['-f', file, '--alpha', '.01']), /^DECISION FLIPS +p\. 44.*at alpha 0\.01, but it is not/m);
+});
+
+// ---- refs.py ----
+
+const REFS = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'refs.py');
+
+function refs(args) {
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, REFS, ...args], { encoding: 'utf8' });
+  return { ...r, stdout: r.stdout.replace(/\r\n/g, '\n') };
+}
+
+test('refs.py checks author-date citations in a Word thesis against its reference list', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, [
+    '# thesis.docx', '', '# Chapter 2: Review of Related Literature', '', '## 2.1 Related Studies', '',
+    'Online enrollment cuts queues (Santos, 2019; Cruz & Reyes, 2020). Mendoza et al. (2021) saw no change. ' +
+    'According to dela Cruz (2018), students prefer mobile access.', '',
+    'The Philippine Statistics Authority (PSA, 2020) reports the data, and later figures agree (PSA, 2020; see also Garcia, 2018). ' +
+    'It began early (Lopez, 2017, as cited in Tan, 2019). Data privacy follows Republic Act No. 10173 (2012). ' +
+    "Santos's (2019) study and Villareal (n.d.) agree (Bautista, 2015, p. 12).", '',
+    '# REFERENCES', '',
+    'Bautista, R. (2015). Old systems. Journal of Things, 2(1), 1-10.', '',
+    'Cruz, M., & Reyes, A. (2020). Queues in Philippine colleges. Education Review, 5(2), 33-45.', '',
+    'De la Cruz, A. (2018). Mobile access among students. Manila: Rex.', '',
+    'Mendoza, L., Ramos, P., & Uy, K. (2020). Enrollment and change. Asian Journal, 9, 1-12.', '',
+    'Philippine Statistics Authority. (2020). Enrollment statistics 2020. https://psa.gov.ph', '',
+    'Santos, J. P. (2019). Online enrollment. Journal of IT, 3(1), 10-20.', '',
+    'Tan, H. (2019). History of enrollment systems. Quezon City: UP Press.', '',
+    'Villanueva, R. (2005). Teacher workload. Manila: Rex.', '',
+    'Villareal, D. (n.d.). Notes on systems. https://example.org', '',
+    '# APPENDICES', '', '## Appendix A', '', 'Survey item (Fake, 2001)', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: author-date\. 9 sources cited in the text, 9 references listed\.$/m);
+  assert.match(stdout, /not in the references .*\(1\):\n {2}Garcia \(2018\) {2}2\.1 Related Studies {2}".*see also Garcia, 2018/);
+  assert.match(stdout, /Year differs from the references \(1\):\n {2}Mendoza et al\. \(2021\) .* the references have: Mendoza, L\., Ramos, P\., & Uy, K \(2020\)/);
+  assert.match(stdout, /never cited .*\(1\):\n {2}Villanueva, R\. \(2005\)/, 'Mendoza is reported once, as a differing year');
+  assert.doesNotMatch(stdout, /^ {2}(Lopez|Fake|Republic|PSA|Cruz|dela|Santos|Villareal|Bautista)\b/m,
+    'as-cited-in, appendices, laws, acronyms, dela Cruz, possessives and n.d. all resolve');
+  assert.match(stdout, /from 2021 on \(last 5 years\): 0 \(0%\)\n {2}from 2016 on \(last 10 years\): 6 \(75%\)\n {2}median 2019, oldest 2005/);
+});
+
+test('refs.py rebuilds wrapped PDF entries and gives printed pages, from a split folder', { skip: noPython }, () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'index.md'), '# thesis.pdf (split)\n');
+  fs.writeFileSync(path.join(dir, '01-chapter-ii.md'), ['[p. 12 · PDF page 24]', '', '# CHAPTER II: REVIEW', '',
+    'Online enrollment cuts queues (Santos, 2019; Cruz & Reyes,', '2020). Mendoza et al. (2020) saw no change, and Garcia (2018)',
+    'agrees with De la Cruz (2018).', '', '[p. 13 · PDF page 25]', '', 'The trend continues (Aquino, 2022).', ''].join('\n'));
+  fs.writeFileSync(path.join(dir, '02-references.md'), ['[p. 60 · PDF page 72]', '', '# REFERENCES', '',
+    'Cruz, M., & Reyes, A. (2020). Queues in Philippine colleges.', 'Education Review, 5(2), 33-45.',
+    'De la Cruz, A. (2018). Mobile access among students.', 'Manila, Philippines: Rex Book Store.',
+    'Mendoza, L., Ramos, P., Uy, K., Lim, S., Go, T., &', 'Chua, W. (2020). Enrollment and change. Asian Journal, 9,', '1-12.',
+    'Santos, J. P. (2019). Online enrollment. Journal of IT,', '', '[p. 61 · PDF page 73]', '', '3(1), 10-20.',
+    'Department of Education. (1998). Old memo on enrollment.', 'Aquino, B. (2022). Recent study. https://doi.org/10.1/abc', ''].join('\n'));
+  const { status, stdout } = refs([dir, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /6 references listed/, 'six entries, however their lines wrap');
+  assert.match(stdout, /not in the references .*\(1\):\n {2}Garcia \(2018\) {2}p\. 12 /);
+  assert.doesNotMatch(stdout, /Year differs/);
+  assert.match(stdout, /never cited .*\(1\):\n {2}Department of Education\. \(1998\)/);
+});
+
+test('refs.py checks numbered citations, ranges included, and skips ranges of values', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## 2.1 Sensors', '',
+    'Low-power sensing is well studied [1], [2]. Several boards exist [3]–[5], and [9] reports one. ' +
+    'Timing follows [6, p. 4]. Pixel values lie in [0, 255].', '', '# References', '',
+    '[1] J. Santos and M. Cruz, "Low-power sensing," IEEE Sensors J., vol. 3, pp. 1–9, 2019.', '',
+    '[2] A. Reyes, "Battery life," in Proc. ICCE, 2021, pp. 4–7.', '', '[3] B. Lim, Embedded Boards. Manila: Rex, 2015.', '',
+    '[4] C. Go, "Boards," 2016.', '', '[5] D. Chua, "More boards," 2017.', '', '[6] Espressif, "ESP32 datasheet," 2023.', '',
+    '[7] E. Tan, "Unused," 2010.', '', '# Appendices', '', 'int x = arr[8];', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: numbered\. 7 references, 6 cited in the text\.$/m);
+  assert.match(stdout, /not in the references \(1\):\n {2}\[9\] {2}2\.1 Sensors/);
+  assert.match(stdout, /never cited \(1\):\n {2}\[7\] E\. Tan/);
+  assert.doesNotMatch(stdout, /\[255\]|\[8\]/, 'a range of values and code in the appendices are not citations');
+});
+
+test('refs.py says when there is no reference list', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, '# thesis.docx\n\nNo list here (Santos, 2019).\n');
+  const r = refs([file]);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /No reference list found.*--refs/);
 });

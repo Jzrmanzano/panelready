@@ -18,6 +18,7 @@ const READINESS = path.join(SKILLS_DIR, 'panelready-ledger', 'scripts', 'readine
 const EXTRACT = path.join(SKILLS_DIR, 'panelready-intake', 'scripts', 'extract.py');
 const RENDER = path.join(SKILLS_DIR, 'panelready-intake', 'scripts', 'render.py');
 const STATS = path.join(SKILLS_DIR, 'panelready-intake', 'scripts', 'stats.py');
+const REFS = path.join(SKILLS_DIR, 'panelready-intake', 'scripts', 'refs.py');
 const SKILL_ORDER = ['panelready-intake', 'panelready-spar', 'panelready-check', 'panelready-slides', 'panelready-ledger', 'panelready-team'];
 // Skill names before 0.2.0. Installs remove these folders when they are PanelReady's, so agents don't load both copies.
 const LEGACY_SKILLS = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
@@ -215,7 +216,8 @@ function buildChatBundle() {
   out.push('');
   out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
   out.push('cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,');
-  out.push('`render.py` and `stats.py` only in the chat where you run intake or slides, so later chats do not carry them. In Gemini,');
+  out.push('`render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not');
+  out.push('carry them. In Gemini,');
   out.push('add it to a skill on its own: Gemini will not use a skill that contains `.py` files.');
   out.push('');
   out.push('## How the skills map to chat');
@@ -242,8 +244,8 @@ function buildChatBundle() {
   out.push('`.docx`, `.pptx` and `.pdf` files if you have a Python tool, otherwise read the file directly.');
   out.push('`scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and');
   out.push('give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.');
-  out.push('`scripts/stats.py` means the attached `stats.py`: run it on the thesis\'s test results if you have a Python');
-  out.push('tool; otherwise skip it and say so.');
+  out.push('`scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them during');
+  out.push('intake if you have a Python tool; otherwise skip them and say so.');
 
   for (const name of skillNames()) {
     const { meta, body } = stripFrontmatter(read(path.join(SKILLS_DIR, name, 'SKILL.md')));
@@ -284,6 +286,7 @@ function chat(opts) {
   fs.copyFileSync(EXTRACT, path.join(outDir, 'extract.py'));
   fs.copyFileSync(RENDER, path.join(outDir, 'render.py'));
   fs.copyFileSync(STATS, path.join(outDir, 'stats.py'));
+  fs.copyFileSync(REFS, path.join(outDir, 'refs.py'));
   if (path.resolve(CHAT_DIR) !== outDir) fs.copyFileSync(path.join(CHAT_DIR, 'INSTRUCTIONS.md'), path.join(outDir, 'INSTRUCTIONS.md'));
   console.log(`Chat bundle written to ${outDir}`);
   console.log('  INSTRUCTIONS.md  paste into the Project (or Gemini skill) instructions');
@@ -292,6 +295,7 @@ function chat(opts) {
   console.log('  extract.py       attach in the intake or slides chat only (reads .docx, .pptx and .pdf)');
   console.log('  render.py        attach in the intake chat only (makes a Word copy of the thesis map)');
   console.log('  stats.py         attach in the intake chat only (rechecks the p-values the thesis reports)');
+  console.log('  refs.py          attach in the intake chat only (checks citations against the reference list)');
 }
 
 // ---- info ----

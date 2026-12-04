@@ -4,7 +4,8 @@
 
 This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,
-`render.py` and `stats.py` only in the chat where you run intake or slides, so later chats do not carry them. In Gemini,
+`render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not
+carry them. In Gemini,
 add it to a skill on its own: Gemini will not use a skill that contains `.py` files.
 
 ## How the skills map to chat
@@ -31,8 +32,8 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 `.docx`, `.pptx` and `.pdf` files if you have a Python tool, otherwise read the file directly.
 `scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and
 give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.
-`scripts/stats.py` means the attached `stats.py`: run it on the thesis's test results if you have a Python
-tool; otherwise skip it and say so.
+`scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them during
+intake if you have a Python tool; otherwise skip them and say so.
 
 ---
 
@@ -64,7 +65,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 - **Chapters**: read each one in full. After each chapter, add its items to the map file (see **Writing the map**), so a long session never loses work. Until the last part is done, keep Meta's `Read:` line as `in progress: <parts read so far>`, so a stopped intake can be resumed; replace it with what was read once the map is finished.
 - **Front matter**: read the abstract, the definition of terms and the notations (they feed Terms). Skim the rest.
 - **Appendices**: read closely the ones that hold instruments, results, statistical tables, or anything the body cites. For source code, raw data, letters, certificates and screenshots, note what they are and where they start (list them under Appendices in Meta) without mapping them line by line.
-- **References**: skip them, except to check that a source the body relies on is listed.
+- **References**: do not read them. `refs.py` checks them against the body (see **Fix before the defense**). Without Python, check only that the sources the body relies on are listed.
 
 ### Which mode
 - No thesis map yet: **first intake**.
@@ -154,6 +155,11 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
 - **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. For a test result, also a one-tailed test, an adjusted p (Bonferroni, Tukey, Welch's t) or an exact test, if the thesis names one. If one fits, it is not an error. If the thesis does not say which one it used (for example, a `ONE-TAILED?` result where the thesis never says one-tailed), note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
 - **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
 - **Qualitative counts**: a different number of participants in the methodology and in the participant profile, a quote from a participant code beyond the sample (P14 when there were 12), a theme said to be shared by "most participants" when the thesis's own count is 3 of 12, or a different number of themes in the abstract and in the results.
+- **Citations against the reference list**: run the script bundled in this skill's folder on the converted thesis (or on the thesis file itself if it was Markdown or text), with the year on its title page:
+  ```
+  python3 <this skill's folder>/scripts/refs.py .defense/thesis --year 2026
+  ```
+  It reads author-date (Santos, 2019) and numbered [12] citations, and lists sources cited but not in the references, and citations whose year differs from the list. Read the snippet it gives for each, and drop anything that is not a citation (a place or a law followed by a year). Make one Fix item for all the missing sources and one for all the differing years, each listing the sources and pages in **Evidence**. The references it lists as never cited go under **Please check** in your reply, not here: a citation may be spelled differently. Record its recency line as a Numbers item (e.g. "26 of 52 references from 2016 on", locator: the References pages). If it finds no reference list, or almost no citations (footnote styles), skip the check and say so. Without Python, skip it.
 
 Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list. The Evidence must show the mismatch on its own; if it does not, drop the item.
 
@@ -166,6 +172,7 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Terms used but never defined.
 - In a qualitative study: themes resting on one or two participants or on no quote, and findings worded as true of a whole population rather than of the participants (`overclaim risk`).
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
+- Old references, from the recency Numbers item: `[med]` if fewer than half are from the last 10 years, `[low]` if fewer than half are from the last 5. If the thesis states its school's rule, use that rule instead.
 
 Do not repeat Fix items here.
 
@@ -195,7 +202,7 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 1. <The risk in one line> (p. 31). Likely question: "<question>"
 
 **Please check**
-- <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read.>
+- <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read, references never cited (up to five, then a count).>
 
 Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````
