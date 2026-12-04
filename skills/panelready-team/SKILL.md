@@ -25,7 +25,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 In team mode, `panelready-spar` should:
 - Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
 - Ask each member the questions from sections they rated `0` or `1`.
-- Log ledger rows with the member name in the `Topic` field (e.g. `sample size (Ana)`), so readiness can be reviewed per person.
+- Log each answer with the member's name in the ledger's `Member` column, so the readiness script shows each member's own results (**By member**) next to the team's readiness per chapter.
 
 ## Rules
 - Ratings are self-reported. Say so when presenting the matrix.

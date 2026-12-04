@@ -10,6 +10,7 @@ const ROOT = path.resolve(__dirname, '..');
 // Source -> copies. Edit the source only; the build overwrites the copies.
 const SHARED = {
   'skills/panelready-intake/scripts/extract.py': ['skills/panelready-slides/scripts/extract.py'],
+  'skills/panelready-ledger/templates/ledger.md': ['skills/panelready-intake/templates/ledger.md'],
 };
 
 function build() {

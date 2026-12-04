@@ -160,25 +160,108 @@ function python() {
 const PY = python();
 const noPython = !PY && 'Python 3 not installed';
 
-function readiness(ledgerText) {
-  const file = path.join(tmp(), 'ledger.md');
+function runReadiness(ledgerText, extra = []) {
+  const dir = tmp();
+  const file = path.join(dir, 'ledger.md');
   fs.writeFileSync(file, ledgerText);
   const [cmd, args] = PY;
-  const r = spawnSync(cmd, [...args, SCRIPT, file], { encoding: 'utf8' });
+  const r = spawnSync(cmd, [...args, SCRIPT, file, ...extra.map((a) => a.replace('<dir>', dir))], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
-  return r.stdout.replace(/\r\n/g, '\n');
+  return { dir, stdout: r.stdout.replace(/\r\n/g, '\n'), stderr: r.stderr.replace(/\r\n/g, '\n') };
 }
+const readiness = (ledgerText) => runReadiness(ledgerText).stdout;
 
 const BANK = '| QID | Chapter | Severity | Map IDs | Question |\n|-----|---------|----------|---------|----------|\n';
 const LOG = '| QID | Chapter | Severity | Topic | Session | Grade |\n|-----|---------|----------|-------|---------|-------|\n';
+const LOG8 = '| QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |\n' +
+  '|-----|---------|----------|-------|---------|-------|--------|--------|\n';
 
-test('readiness.py grades the sample ledger, including a reset question', { skip: noPython }, () => {
+test('readiness.py grades the sample ledger: reset, unasked and unstarted chapters, and patterns', { skip: noPython }, () => {
   const out = readiness(read('examples', 'ledger.sample.md'));
-  assert.match(out, /Ch3 .* READY\n/);
+  assert.match(out, /^Chapter .*\nCh1 +1 +0 +0 +0 +0 +1  NOT READY\nCh2 +0 +0 +0 +0 +0 +0  NOT STARTED\nCh3 .* READY\n/);
   assert.match(out, /Ch4 +2 +0 +0 +1 +1 +0  NOT READY/);
   assert.match(out, /Ch5 .* NO HIGH-SEVERITY QUESTIONS YET/);
-  assert.match(out, /Drill next:\n {2}Q-C4-baseline \[failed, high\].*\n {2}Q-C4-accuracy \[stale, high\]/);
+  assert.match(out, /Drill next:\n {2}Q-C4-baseline \[failed, high\].*\n {2}Q-C4-accuracy \[stale, high\].*\n {2}Q-C1-objective-3 \[unasked, high\]/);
+  assert.match(out, /Patterns .*\n {2}OVERCLAIM +2 answers in 2 sessions, last 2026-12-02-a \(Ch3 1, Ch4 1\)\n/);
+  assert.doesNotMatch(out, /NUMBER-MISMATCH|By member|Map coverage/, 'a label seen once is not a pattern; no members, no map');
   assert.doesNotMatch(out, /Warnings:/);
+});
+
+test('readiness.py: the Chapters line orders chapters, shows unstarted ones, and groups "Chapter 3" with Ch3', { skip: noPython }, () => {
+  const bank = BANK + '| Q-a | Chapter 3 | high | N1 | a? |\n| Q-x | Appendix | low | T1 | x? |\n';
+  const log = LOG8 + '| Q-a | Ch3 | high | t | s1 | SOLID | - | |\n| Q-a | ch3 | high | t | s2 | SOLID | - | |\n';
+  const out = readiness('Chapters: Ch1, Ch2, Ch3, (more later)\n\n' + bank + '\n' + log);
+  assert.match(out, /^Chapter .*\nCh1 .*NOT STARTED\nCh2 .*NOT STARTED\nCh3 +1 +1 .* READY\nAppendix .*NO HIGH-SEVERITY QUESTIONS YET\n/);
+  assert.doesNotMatch(out, /Warnings:/);
+  // Intake has filled the Chapters line, but nothing is registered or asked yet.
+  assert.match(readiness('- **Chapters:** Ch1, Ch2\n\n' + BANK + '\n' + LOG8), /^Chapter .*\nCh1 .*NOT STARTED\nCh2 .*NOT STARTED\n$/);
+});
+
+test('readiness.py warns when a ledger has no chapter list, so weak spots get registered', { skip: noPython }, () => {
+  const out = readiness(BANK + '| Q-a | Ch3 | high | N1 | a? |\n\n' + LOG8 + '| Q-a | Ch3 | high | t | s1 | SOLID | - | |\n| Q-a | Ch3 | high | t | s2 | SOLID | - | |\n');
+  assert.match(out, /Ch3 .* READY\n/);
+  assert.match(out, /Warnings:\n {2}No chapter list, .*READY too early\. Register them and fill in the 'Chapters:' line/);
+});
+
+test('readiness.py reads older rows under the new header, and newer rows under an old header', { skip: noPython }, () => {
+  const bank = 'Chapters: Ch3\n\n' + BANK + '| Q-a | Ch3 | high | N1 | a? |\n\n';
+  // An old row (6 cells) under the new header: padded, labels not recorded.
+  const mixed = readiness(bank + LOG8 + '| Q-a | Ch3 | high | t | s1 | SOLID |\n| Q-a | Ch3 | high | t | s2 | SOLID | - | |\n');
+  assert.match(mixed, /Ch3 +1 +1 .* READY\n/);
+  assert.doesNotMatch(mixed, /Warnings:/);
+  // New rows (8 cells) appended under an old 6-column header: read, with a warning to fix the header.
+  const rows = '| Q-a | Ch3 | high | t | s1 | FAILED | NUMBER-MISMATCH | |\n| Q-a | Ch3 | high | t | s2 | FAILED | `number mismatch`, OVERCLAIM | |\n';
+  const old = readiness(bank + LOG + rows);
+  assert.match(old, /Ch3 +1 +0 +0 +1 .* NOT READY/);
+  assert.match(old, /NUMBER-MISMATCH +2 answers in 2 sessions, last s2 \(Ch3 2\)/, 'backticks and spaces in labels are tidied');
+  assert.match(old, /Add the missing columns \(Labels, Member\) to the header row/);
+});
+
+test('readiness.py warns about an unknown label and does not count SUPPORTED or "-"', { skip: noPython }, () => {
+  const bank = 'Chapters: Ch4\n\n' + BANK + '| Q-a | Ch4 | high | N1 | a? |\n\n';
+  const rows = '| Q-a | Ch4 | high | t | s1 | SHAKY | SUPPORTED, VAGUE | |\n| Q-a | Ch4 | high | t | s2 | SOLID | - | |\n' +
+    '| Q-a | Ch4 | high | t | s3 | SOLID | none | |\n';
+  const out = readiness(bank + LOG8 + rows);
+  assert.doesNotMatch(out, /Patterns/);
+  assert.match(out, /Line \d+: unknown label 'VAGUE'\. Use: CONTRADICTS, NUMBER-MISMATCH, UNSUPPORTED, OVERCLAIM, OUTSIDE-THESIS, EVASION, or '-' for none\./);
+});
+
+test('readiness.py gives each team member their own statuses, and a reset applies to everyone', { skip: noPython }, () => {
+  const bank = 'Chapters: Ch3, Ch4\n\n' + BANK + '| Q-a | Ch3 | high | M2 | a? |\n| Q-b | Ch4 | high | N4 | b? |\n| Q-c | Ch4 | med | C1 | c? |\n\n';
+  const rows = [
+    '| Q-a | Ch3 | high | sample (Ana) | s1 | SOLID | - | Ana |',
+    '| Q-a | Ch3 | high | sample (Ana) | s2 | SOLID | - | Ana |',
+    '| Q-a | Ch3 | high | sample (Ben) | s2 | FAILED | CONTRADICTS | Ben |',
+    '| Q-c | Ch4 | med | claim (Ben) | s2 | SHAKY | OVERCLAIM | Ben |',
+    '| Q-b | Ch4 | high | time (Ana) | s1 | SOLID | - | Ana |',
+    '| Q-b | Ch4 | high | N4 changed | map-v2 | RESET | | |',
+    '| Q-b | Ch4 | high | time (Ben) | s3 | SHAKY | UNSUPPORTED | Ben |',
+  ].join('\n') + '\n';
+  const out = readiness(bank + LOG8 + rows);
+  assert.match(out, /Ch3 +1 +0 +0 +1 .* NOT READY/, 'chapters still count the whole team: Ben\'s FAILED is the latest');
+  assert.match(out, /By member:\nMember +Questions +Solid +Shaky +Failed +Stale +Drill next\n/);
+  assert.match(out, /\nAna +2 +1 +0 +0 +1 +Q-b\n/, 'Ana: Q-a solid, Q-b stale after the reset');
+  assert.match(out, /\nBen +3 +0 +2 +1 +0 +Q-a, Q-b\n/, 'Ben: failed first, then high before med');
+});
+
+test('readiness.py --map reports map items never asked about, leaving out removed items', { skip: noPython }, () => {
+  const map = ['# Thesis Map', '## Objectives', '| ID | Objective | Locator | Answered by | Where answered | Status |', '|---|---|---|---|---|---|',
+    '| O1 | Build it | §1.2 | M1 | §4.1 | ANSWERED |', '| O2 | Test it | §1.2 | - | - | NOT ANSWERED |',
+    '## Fix before the defense', '| ID | Problem | Evidence | Locator | Map IDs |', '|---|---|---|---|---|',
+    '| F1 | | (the arithmetic, or both statements) | | |',
+    '## Numbers', '| ID | Value | Unit | Meaning | Locator |', '|---|---|---|---|---|',
+    ...Array.from({ length: 13 }, (_, i) => `| N${i + 1} | ${i} | min | m | Table 4.${i} |`),
+    '| N14 | [REMOVED v2] 18 | min | old figure | Table 4.2 |'].join('\n');
+  const bank = 'Chapters: Ch4\n\n' + BANK + '| Q-a | Ch4 | high | O1, N1 | a? |\n| Q-b | Ch4 | high | N2 | b? |\n| Q-c | Ch4 | high | N3 | c? |\n\n';
+  const rows = '| Q-a | Ch4 | high | t | s1 | SHAKY | - | |\n| Q-b | Ch4 | high | t | s1 | SOLID | - | |\n| Q-b | Ch4 | high | N2 changed | map-v2 | RESET | | |\n';
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'map.md'), map);
+  const out = runReadiness(bank + LOG8 + rows, ['--map', path.join(dir, 'map.md')]).stdout;
+  assert.match(out, /Map coverage \(items asked about at least once\):\n {2}Objectives +1 of 2 +not yet: O2\n {2}Numbers +1 of 13 +not yet: N2, N3, N4, N5, N6, N7, N8, N9, N10, N11 and 2 more\n$/,
+    'a stale question no longer counts; the empty F1 template row and the removed N14 are left out');
+  const missing = runReadiness(bank + LOG8 + rows, ['--map', '<dir>/nope.md']);
+  assert.doesNotMatch(missing.stdout, /Map coverage/);
+  assert.match(missing.stderr, /nope\.md: file not found, so map coverage is skipped/);
 });
 
 test('readiness.py: a reset question needs two new SOLIDs; a retired one stops counting', { skip: noPython }, () => {
@@ -212,7 +295,7 @@ test('readiness.py uses the bank severity over the attempt rows', { skip: noPyth
 
 test('readiness.py prints any characters on Windows, and reads an escaped pipe and a BOM', { skip: noPython }, () => {
   // The output is piped, as when an agent runs it; on Windows a pipe defaults to a code page without "→".
-  const bank = '﻿' + BANK + '| Q-x | Ch4 | high | N4 | 120 \\| 118: which one? |\n\n';
+  const bank = '﻿Chapters: Ch4\n\n' + BANK + '| Q-x | Ch4 | high | N4 | 120 \\| 118: which one? |\n\n';
   const out = readiness(bank + LOG + '| Q-x | Ch4 | high | N4 changed 18 → 21 min | map-v2 | FAILED |\n');
   assert.match(out, /Q-x \[failed, high\] N4 changed 18 → 21 min/);
   assert.doesNotMatch(out, /Warnings:/);

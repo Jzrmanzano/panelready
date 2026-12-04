@@ -43,7 +43,8 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 5. **Trace every objective** (see below) once the other blocks are filled.
 6. **Check the thesis against itself** and fill **Fix before the defense** (see below).
 7. Build the **Exposure list** (below), then fill **At a glance** with the real counts.
-8. Make the Word copy and reply to the student as set out in **Presenting the map**.
+8. **Register the weak spots** in the ledger (see below).
+9. Make the Word copy and reply to the student as set out in **Presenting the map**.
 
 ## Update mode (revised thesis)
 1. Read the revised thesis in full, then compare it with the existing map item by item.
@@ -54,7 +55,9 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
    - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
    - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
    - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-6. Redo **Fix before the defense** and the **Exposure list**, update **At a glance**, render the view, and reply as set out in **Presenting the map** (update mode).
+6. Redo **Fix before the defense** and the **Exposure list**, and update **At a glance**.
+7. **Register the weak spots** that are new (see below), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
+8. Render the view, and reply as set out in **Presenting the map** (update mode).
 
 ## What to extract
 | Block | ID | Content |
@@ -139,6 +142,21 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 
 Do not repeat Fix items here.
 
+## Registering the weak spots
+Readiness counts only the questions in the ledger's question bank. Put the weak spots there now, or a chapter could show READY while the questions a panel is most likely to ask about it were never practiced. If there is no ledger yet, copy `templates/ledger.md` (in this skill's folder) to `.defense/ledger.md`. Then:
+1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED.
+2. Add one row to the Questions table for each Fix item, and for each `[high]` and `[med]` Exposure item. Leave `[low]` items in the map: the panel asks them only if time allows.
+   ```
+   | QID | Chapter | Severity | Map IDs | Question |
+   | Q-C1-objective-4 | Ch1 | high | O4 | Where in your results do you answer Objective 4? |
+   ```
+   - QID: `Q-` plus the chapter and a short slug. Chapter: the chapter of the item's first locator.
+   - Severity: `high` for a Fix item, otherwise the Exposure item's own.
+   - Map IDs: the item's IDs. For a Fix item, its F ID first, then the items it concerns (e.g. `F1, N3, N4`).
+   - Question: the Exposure item's likely question. For a Fix item, ask about the figure or statement itself, not about the error ("How much faster is enrollment with your system?"), so practice shows whether the student repeats it.
+   - Skip an item that an existing row already covers (same chapter and Map IDs, same concern). Never put a `|` inside a cell.
+3. Do not add Attempts rows: nothing has been answered yet.
+
 ## Presenting the map
 The map file is written for the other PanelReady skills. The student reads your reply and a Word copy of the map. Make the Word copy with the script bundled in this skill's folder:
 ```
@@ -167,19 +185,21 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 **Please check**
 - <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read, references never cited (up to five, then a count).>
 
+Your question bank now holds <count> questions from these weak spots. A chapter counts as READY once each of its high-severity questions is answered SOLID in two sessions.
+
 Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````
 - Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
 - Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
 - Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
-  - Keeping the map: "Download `thesis-map.md` and `thesis-map.docx`." Name only the files you gave. If you gave the map as a code block, say instead: "Copy the map above into a text file named `thesis-map.md` and keep it."
-  - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` to this Project's files, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md`, and type `spar`."
-- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+  - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
+  - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
+- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
 
 ## Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map in full and give it once, at the end, as a download (or one code block if you cannot create files). Tell the user to keep it and add it to the Project's files (in Gemini, to attach it in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map and the ledger in full and give each once, at the end, as a download (or one code block each if you cannot create files). Tell the user to keep them and add them to the Project's files (in Gemini, to attach them in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
 
 ## Rules
 - Never fabricate thesis content, numbers or locators.

@@ -7,7 +7,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
-- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked.
+- If `.defense/ledger.md` exists, run the readiness script with `--map` (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked, and which map items were never asked about. If it warns that there is no chapter list, register the thesis map's weak spots first, as `panelready-ledger` describes, so this session can ask them. Do this quietly: in live mode the student should not see the list.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ## Setup (ask once, with defaults)
@@ -27,13 +27,13 @@ Rotate four personas. Tag every question with its persona.
 - **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
 
 ## Choosing questions
-Order of priority:
+Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
 1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
 2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
 5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
-6. Remaining high-severity claims, methods and numbers.
+6. Remaining high-severity claims, methods and numbers, starting with the items the script's **Map coverage** lists as not yet asked about.
 7. Low-severity items, only if time remains.
 
 Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.
@@ -52,12 +52,12 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
 3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
 4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
-5. Log every graded answer to the ledger under the question's QID and this session's label.
+5. Log every graded answer to the ledger under the question's QID and this session's label, with its labels (and, in team mode, the member who answered).
 
 ## Debrief (end of session)
 1. Overall result: count of SOLID / SHAKY / FAILED.
 2. The three weakest answers, each with the flagged assertions and locators.
-3. Patterns (e.g. "numbers drift under pressure", "you skip limitations").
+3. Patterns (e.g. "numbers drift under pressure", "you skip limitations"): within this session, and any the readiness script lists across sessions (run it again after logging).
 4. Next steps: which questions to re-drill, and the command to run (`/ledger`).
 
 ## Rules

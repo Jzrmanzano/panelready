@@ -1,5 +1,9 @@
 # Defense Ledger
 
+The thesis's body chapters, in order (intake fills this in). A chapter with no questions shows as NOT STARTED.
+
+Chapters: Ch1, Ch3, Ch4, Ch5
+
 ## Questions
 
 One row per distinct question. Reuse the QID whenever the same question comes up again. Never rename or delete a QID.
@@ -9,14 +13,18 @@ One row per distinct question. Reuse the QID whenever the same question comes up
 | Q-C3-sample-size | Ch3 | high | M2, N1 | How many respondents did you have, and how did you arrive at that number? |
 | Q-C4-time | Ch4 | high | C1, N3, N4 | How much faster is enrollment with EnrollEase? |
 | Q-C3-trial-sample | Ch3 | high | M4, N5 | Why did you use convenience sampling for the timed trial? |
+| Q-C1-objective-4 | Ch1 | high | O4 | Where in your results do you answer Objective 4, on registrar staff workload? |
+| Q-C1-objectives-1-2 | Ch1 | med | O1, O2 | Your conclusion never states the answers to Objectives 1 and 2. What are they? |
+| Q-C4-one-college | Ch4 | med | C1, L1 | Your trial used Engineering students only. Is EnrollEase faster for every student? |
+| Q-C5-efficiency | Ch5 | med | C3 | Does a trial in one college support an efficiency claim for the whole college? |
 
 ## Attempts
 
-Append-only. One row per graded attempt. Do not edit old rows.
+Append-only. One row per graded attempt. Do not edit old rows. Labels: the answer check's labels, or `-` for none. Member: only in team mode.
 
-| QID | Chapter | Severity | Topic | Session | Grade |
-|-----|---------|----------|-------|---------|-------|
-| Q-C3-sample-size | Ch3 | high | sample size | 2026-11-28-a | SHAKY |
-| Q-C4-time | Ch4 | high | enrollment time | 2026-11-28-a | SOLID |
-| Q-C4-time | Ch4 | high | enrollment time | 2026-11-29-a | SOLID |
-| Q-C3-trial-sample | Ch3 | high | trial sampling | 2026-11-29-a | FAILED |
+| QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |
+|-----|---------|----------|-------|---------|-------|--------|--------|
+| Q-C3-sample-size | Ch3 | high | sample size | 2026-11-28-a | SHAKY | UNSUPPORTED | |
+| Q-C4-time | Ch4 | high | enrollment time | 2026-11-28-a | SOLID | - | |
+| Q-C4-time | Ch4 | high | enrollment time | 2026-11-29-a | SOLID | - | |
+| Q-C3-trial-sample | Ch3 | high | trial sampling | 2026-11-29-a | FAILED | EVASION | |
