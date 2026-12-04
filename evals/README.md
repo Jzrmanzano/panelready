@@ -17,11 +17,11 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
 | `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
-| `intake-objectives` | A first intake traces each objective to its results and flags the one never answered |
+| `intake-objectives` | A first intake traces each objective to its results, flags the one never answered, and registers it in the ledger's question bank with a chapter list |
 | `intake-resume` | An intake that stopped part way carries on from the next part, keeps what was already mapped, and finishes the map |
 | `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the Word copy of the map (needs Bash, see below) |
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
-| `ledger-readiness` | A chapter with a FAILED question is NOT READY, one with every high question SOLID twice is READY, and the FAILED question is drilled first |
+| `ledger-readiness` | A chapter with a FAILED question is NOT READY, one with every high question SOLID twice is READY, one with a registered high weak spot never asked is NOT READY, and the FAILED question is drilled first |
 | `team-gaps` | Team mode finds the single points of failure and the blind spot from the members' ratings, and writes `team.md` |
 | `slides-check` | The slide check catches a wrong number and a scope contradiction, accepts correct rounding, and lists what the deck leaves out |
 

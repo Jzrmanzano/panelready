@@ -80,7 +80,8 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 5. **Trace every objective** (see below) once the other blocks are filled.
 6. **Check the thesis against itself** and fill **Fix before the defense** (see below).
 7. Build the **Exposure list** (below), then fill **At a glance** with the real counts.
-8. Make the Word copy and reply to the student as set out in **Presenting the map**.
+8. **Register the weak spots** in the ledger (see below).
+9. Make the Word copy and reply to the student as set out in **Presenting the map**.
 
 ### Update mode (revised thesis)
 1. Read the revised thesis in full, then compare it with the existing map item by item.
@@ -91,7 +92,9 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
    - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
    - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
    - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-6. Redo **Fix before the defense** and the **Exposure list**, update **At a glance**, render the view, and reply as set out in **Presenting the map** (update mode).
+6. Redo **Fix before the defense** and the **Exposure list**, and update **At a glance**.
+7. **Register the weak spots** that are new (see below), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
+8. Render the view, and reply as set out in **Presenting the map** (update mode).
 
 ### What to extract
 | Block | ID | Content |
@@ -176,6 +179,21 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 
 Do not repeat Fix items here.
 
+### Registering the weak spots
+Readiness counts only the questions in the ledger's question bank. Put the weak spots there now, or a chapter could show READY while the questions a panel is most likely to ask about it were never practiced. If there is no ledger yet, copy `templates/ledger.md` (in this skill's folder) to `.defense/ledger.md`. Then:
+1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED.
+2. Add one row to the Questions table for each Fix item, and for each `[high]` and `[med]` Exposure item. Leave `[low]` items in the map: the panel asks them only if time allows.
+   ```
+   | QID | Chapter | Severity | Map IDs | Question |
+   | Q-C1-objective-4 | Ch1 | high | O4 | Where in your results do you answer Objective 4? |
+   ```
+   - QID: `Q-` plus the chapter and a short slug. Chapter: the chapter of the item's first locator.
+   - Severity: `high` for a Fix item, otherwise the Exposure item's own.
+   - Map IDs: the item's IDs. For a Fix item, its F ID first, then the items it concerns (e.g. `F1, N3, N4`).
+   - Question: the Exposure item's likely question. For a Fix item, ask about the figure or statement itself, not about the error ("How much faster is enrollment with your system?"), so practice shows whether the student repeats it.
+   - Skip an item that an existing row already covers (same chapter and Map IDs, same concern). Never put a `|` inside a cell.
+3. Do not add Attempts rows: nothing has been answered yet.
+
 ### Presenting the map
 The map file is written for the other PanelReady skills. The student reads your reply and a Word copy of the map. Make the Word copy with the script bundled in this skill's folder:
 ```
@@ -204,19 +222,21 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 **Please check**
 - <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read, references never cited (up to five, then a count).>
 
+Your question bank now holds <count> questions from these weak spots. A chapter counts as READY once each of its high-severity questions is answered SOLID in two sessions.
+
 Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````
 - Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
 - Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
 - Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
-  - Keeping the map: "Download `thesis-map.md` and `thesis-map.docx`." Name only the files you gave. If you gave the map as a code block, say instead: "Copy the map above into a text file named `thesis-map.md` and keep it."
-  - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` to this Project's files, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md`, and type `spar`."
-- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+  - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
+  - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
+- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
 
 ### Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map in full and give it once, at the end, as a download (or one code block if you cannot create files). Tell the user to keep it and add it to the Project's files (in Gemini, to attach it in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map and the ledger in full and give each once, at the end, as a download (or one code block each if you cannot create files). Tell the user to keep them and add them to the Project's files (in Gemini, to attach them in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
 
 ### Rules
 - Never fabricate thesis content, numbers or locators.
@@ -232,7 +252,7 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 
 ### Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
-- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked.
+- If `.defense/ledger.md` exists, run the readiness script with `--map` (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked, and which map items were never asked about. If it warns that there is no chapter list, register the thesis map's weak spots first, as `panelready-ledger` describes, so this session can ask them. Do this quietly: in live mode the student should not see the list.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ### Setup (ask once, with defaults)
@@ -252,13 +272,13 @@ Rotate four personas. Tag every question with its persona.
 - **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
 
 ### Choosing questions
-Order of priority:
+Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
 1. Questions the readiness script lists as `failed`, `stale` or `shaky`. Re-ask them under their existing QID. You may reword them.
 2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
 5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
-6. Remaining high-severity claims, methods and numbers.
+6. Remaining high-severity claims, methods and numbers, starting with the items the script's **Map coverage** lists as not yet asked about.
 7. Low-severity items, only if time remains.
 
 Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.
@@ -277,12 +297,12 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
 3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
 4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
-5. Log every graded answer to the ledger under the question's QID and this session's label.
+5. Log every graded answer to the ledger under the question's QID and this session's label, with its labels (and, in team mode, the member who answered).
 
 ### Debrief (end of session)
 1. Overall result: count of SOLID / SHAKY / FAILED.
 2. The three weakest answers, each with the flagged assertions and locators.
-3. Patterns (e.g. "numbers drift under pressure", "you skip limitations").
+3. Patterns (e.g. "numbers drift under pressure", "you skip limitations"): within this session, and any the readiness script lists across sessions (run it again after logging).
 4. Next steps: which questions to re-drill, and the command to run (`/ledger`).
 
 ### Rules
@@ -332,7 +352,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
      | Q-C3-sample-size | Ch3 | high | M2, N1 | How many respondents did you have, and how did you get that number? |
      ```
      QID: `Q-` plus the chapter and a short slug, as in the example.
-   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade, labels (every label you gave other than `SUPPORTED`, comma-separated, e.g. `NUMBER-MISMATCH, OVERCLAIM`, or `-` if none) and member (in team mode, the member who answered; otherwise empty). If the table's header row ends at `Grade` (an older ledger), add the Labels and Member columns to it first (see `panelready-ledger`).
 6. End your reply with the feedback, so it is the last thing the student reads, in this order:
    - Grade and the one-line reason.
    - A table of flagged assertions with labels and locators (short quotes only). Use the label names exactly as written above.
@@ -419,11 +439,12 @@ A defense starts with the presentation, and panels question what is on the scree
 
 ## PanelReady: Defense Ledger
 
-`.defense/ledger.md` holds two tables:
-- **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on.
+`.defense/ledger.md` holds:
+- A **Chapters** line: the thesis's body chapters, in order, e.g. `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Intake fills it in.
+- **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on. Intake registers the thesis map's weak spots here before any practice, so readiness counts them from the start.
 - **Attempts**: an append-only log of every graded answer.
 
-Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file from `templates/ledger.md` in this skill's folder if it is missing. An older ledger with only an Attempts table still works: add the Questions section above it.
+Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file from `templates/ledger.md` in this skill's folder if it is missing.
 
 ### Questions table
 ```
@@ -433,26 +454,30 @@ Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file
 - One row per distinct question. Register a question the first time it is asked or checked, before logging its attempt.
 - **Same question, same QID.** Before registering, look for a row in the same chapter whose Map IDs and concern match. If there is one, reuse its QID, even if the new wording is different.
 - `QID`: chapter plus a short slug, e.g. `Q-C3-sample-size`. Never rename, reuse or delete a QID. You may improve the wording in the Question cell.
+- `Chapter`: a label from the Chapters line (`Ch3`).
 - `Map IDs`: the thesis map items the question targets, comma-separated (e.g. `M2, N1`).
 - `Severity`: `high`, `med` or `low`. Readiness uses this value.
 - Never put a `|` character inside a cell.
 
 ### Attempts table
 ```
-| QID | Chapter | Severity | Topic | Session | Grade |
-|-----|---------|----------|-------|---------|-------|
+| QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |
+|-----|---------|----------|-------|---------|-------|--------|--------|
 ```
 - Append one row per graded attempt at the end of the file. Never edit or delete rows. If the user disputes a grade, add a new row and note the dispute in the debrief.
 - Copy `Chapter` and `Severity` from the Questions table. `Topic`: a few words.
 - `Session`: date plus a letter, e.g. `2026-12-02-a`. Use one label for a whole sitting, and the next letter for another sitting on the same day.
 - `Grade`: `SOLID`, `SHAKY` or `FAILED`, or an event that `panelready-intake` writes when the thesis is revised:
   - `RESET`: the thesis changed under this question, so earlier attempts no longer count.
-  - `RETIRED`: everything the question was about was removed, so it no longer counts.
+  - `RETIRED`: everything the question was about was removed, or its weak spot was fixed before it was ever asked, so it no longer counts.
+- `Labels`: every label the answer check gave other than `SUPPORTED`, comma-separated (e.g. `NUMBER-MISMATCH, OVERCLAIM`), or `-` if there were none. Leave it empty on `RESET` and `RETIRED` rows.
+- `Member`: in team mode, the member who answered. Otherwise leave it empty.
+- **An older ledger** whose Attempts header ends at `Grade`: add `Labels | Member |` to the header row and `--------|--------|` to its separator before appending. That is the one edit allowed above the last row; never change the old rows themselves.
 
 ### Readiness rules
 Per question, counting only attempts after its latest `RESET` or `RETIRED` event:
 - `retired`: the latest event is `RETIRED` and there is no attempt after it. Ignored for readiness.
-- `unasked`: registered in the Questions table but never attempted (e.g. a question `panelready-slides` added).
+- `unasked`: registered in the Questions table but never attempted (e.g. a weak spot intake registered, or a question `panelready-slides` added).
 - `stale`: reset, with no attempt since.
 - `failed`: the latest attempt is `FAILED`.
 - `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
@@ -462,24 +487,35 @@ Per chapter, ignoring retired questions:
 - `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`. A registered `high` question that was never asked is not `solid`, so it keeps the chapter `NOT READY`.
 - `NOT READY`: otherwise.
 - `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions, so readiness cannot be judged.
+- `NOT STARTED`: the chapter is on the Chapters line but has no questions at all.
 
 ### Running
-Run the script bundled in this skill's folder:
+Run the script bundled in this skill's folder, with the thesis map:
 ```
-python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md
+python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .defense/thesis-map.md
 ```
-On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so.
+On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
 
-Present the readiness table, then the "Drill next" list (failed first, then stale, then unasked, then shaky; higher severity first). If the script prints **Warnings**, act on them:
+Present, in this order and leaving out any part the script did not print:
+1. The readiness table.
+2. The "Drill next" list (failed first, then stale, then unasked, then shaky; higher severity first).
+3. **Patterns**: labels flagged in two or more answers, across sessions. Put each into words (e.g. "NUMBER-MISMATCH in 5 answers, 4 of them in Ch4: your Chapter 4 figures drift. Memorize Table 4.2.").
+4. **By member** (team mode): each member's own results and what they should drill.
+5. **Map coverage**: the map items no question has touched yet. Mention the objectives and method decisions not yet asked about; the panel can ask about any of them.
+
+If the script prints **Warnings**, act on them, then run it again:
 - A graded QID that is not registered: add its row to the Questions table.
 - Possible duplicate questions (same chapter and Map IDs): tell the user, and use the older QID from now on.
+- No chapter list: the ledger was started before intake registered the thesis map's weak spots. Register them now, as `panelready-intake` describes under **Registering the weak spots**, reading only the thesis map (its Fix and Exposure lists hold everything needed; do not read the thesis again). If the Exposure list gives no severities (an older map), use `high` for objectives that are `NOT ANSWERED` or `PARTIAL` and for the top five items, and `med` for the rest. Tell the user that readiness now counts these weak spots, so chapters that looked READY may not be any more.
+- Rows with more cells than the header: add the missing columns to the header row (see **Attempts table**).
+- An unknown label: use the label names from `panelready-check` from now on. Do not edit the old row.
 
 ### Storage
 - Coding agents: the ledger lives at `.defense/ledger.md` in the user's project.
 - Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): start from the ledger the user uploads. After logging, give them the full updated `ledger.md` to download (or one code block if you cannot create files) and tell them to replace their old copy. Never drop old rows.
 
 ### Rules
-- Report what the script says. Do not soften a `NOT READY`.
+- Report what the script says. Do not soften a `NOT READY` or a `NOT STARTED`.
 - Readiness here means "your practice results are consistent". It is not a prediction of the real defense.
 
 ---
@@ -509,7 +545,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 In team mode, `panelready-spar` should:
 - Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
 - Ask each member the questions from sections they rated `0` or `1`.
-- Log ledger rows with the member name in the `Topic` field (e.g. `sample size (Ana)`), so readiness can be reviewed per person.
+- Log each answer with the member's name in the ledger's `Member` column, so the readiness script shows each member's own results (**By member**) next to the team's readiness per chapter.
 
 ### Rules
 - Ratings are self-reported. Say so when presenting the matrix.
@@ -518,6 +554,30 @@ In team mode, `panelready-spar` should:
 ---
 
 ## Appendix: templates
+
+### templates/ledger.md
+
+````markdown
+# Defense Ledger
+
+The thesis's body chapters, in order (intake fills this in). A chapter with no questions shows as NOT STARTED.
+
+Chapters:
+
+## Questions
+
+One row per distinct question. Reuse the QID whenever the same question comes up again. Never rename or delete a QID.
+
+| QID | Chapter | Severity | Map IDs | Question |
+|-----|---------|----------|---------|----------|
+
+## Attempts
+
+Append-only. One row per graded attempt. Do not edit old rows. Labels: the answer check's labels, or `-` for none. Member: only in team mode.
+
+| QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |
+|-----|---------|----------|-------|---------|-------|--------|--------|
+````
 
 ### templates/thesis-map.md
 
@@ -594,24 +654,4 @@ Errors inside the thesis that a panel can catch on the spot. Correct them before
 | Version | Date | Source file | Changed | New | Removed |
 |---------|------|-------------|---------|-----|---------|
 | v1 | | | - | - | - |
-````
-
-### templates/ledger.md
-
-````markdown
-# Defense Ledger
-
-## Questions
-
-One row per distinct question. Reuse the QID whenever the same question comes up again. Never rename or delete a QID.
-
-| QID | Chapter | Severity | Map IDs | Question |
-|-----|---------|----------|---------|----------|
-
-## Attempts
-
-Append-only. One row per graded attempt. Do not edit old rows.
-
-| QID | Chapter | Severity | Topic | Session | Grade |
-|-----|---------|----------|-------|---------|-------|
 ````

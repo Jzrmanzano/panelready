@@ -1,24 +1,38 @@
 #!/usr/bin/env python3
 """Compute per-question status and per-chapter readiness from a PanelReady ledger.
 
-Usage: python3 readiness.py .defense/ledger.md   (Windows: py -3 readiness.py ...)
+Usage: python3 readiness.py .defense/ledger.md [--map .defense/thesis-map.md]
+       (Windows: py -3 readiness.py ...)
 
-The ledger has a Questions table (QID | Chapter | Severity | Map IDs | Question)
-and an Attempts table (QID | Chapter | Severity | Topic | Session | Grade).
-Tables are found by their header row, so a ledger with only an Attempts table
-(the older format) still works. A registered question with no attempts is
-"unasked"; a high-severity one keeps its chapter NOT READY.
+The ledger has a "Chapters:" line, a Questions table (QID | Chapter | Severity |
+Map IDs | Question) and an Attempts table (QID | Chapter | Severity | Topic |
+Session | Grade | Labels | Member). Tables are found by their header row, so
+older ledgers (no Questions table, or no Labels and Member columns) still work.
+
+- A registered question with no attempts is "unasked"; a high-severity one
+  keeps its chapter NOT READY.
+- A chapter on the Chapters line with no questions is NOT STARTED.
+- Labels (the answer check's labels, e.g. NUMBER-MISMATCH) that recur across
+  answers are reported as patterns; the Member column gives a table per member.
+- With --map, it also reports which thesis map items were never asked about.
 """
+import argparse
 import os
 import re
 import sys
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 
 GRADES = {"SOLID", "SHAKY", "FAILED"}
 EVENTS = {"RESET", "RETIRED"}
 SEVERITIES = {"high", "med", "low"}
+LABELS = ["CONTRADICTS", "NUMBER-MISMATCH", "UNSUPPORTED", "OVERCLAIM", "OUTSIDE-THESIS", "EVASION"]
+NO_LABEL = {"", "-", "NONE", "SUPPORTED"}
 ATTEMPT_COLS = ["qid", "chapter", "severity", "topic", "session", "grade"]
+OPTIONAL_COLS = ["labels", "member"]  # newer columns, in this order; older ledgers lack them
 QUESTION_COLS = ["qid", "chapter", "severity", "map ids", "question"]
+MAP_BLOCKS = [("O", "Objectives"), ("F", "Fix items"), ("C", "Claims"), ("N", "Numbers"),
+              ("M", "Method decisions"), ("L", "Limitations"), ("S", "Scope exclusions"), ("T", "Terms")]
+SEV_ORDER = {"high": 0, "med": 1, "low": 2}
 
 
 def warn(msg):
@@ -31,15 +45,50 @@ def split_row(line):
     return [c.strip().replace("\\|", "|") for c in cells]
 
 
+def chapter_key(name):
+    """'Chapter 3', 'Ch. 3' and 'ch3' all group with 'Ch3'."""
+    return re.sub(r"^(chapter|ch\.?)\s*", "ch", name.strip(), flags=re.I).lower()
+
+
+def is_attempts_header(header):
+    extra = header[len(ATTEMPT_COLS):]
+    return (header[:len(ATTEMPT_COLS)] == ATTEMPT_COLS and len(set(extra)) == len(extra)
+            and all(c in OPTIONAL_COLS for c in extra))
+
+
+def parse_labels(cell, n, unknown):
+    """None when nothing was recorded (an empty cell); otherwise the flagged labels."""
+    if not cell.strip():
+        return None
+    found = []
+    for token in re.split(r"[,;]+", cell):
+        label = re.sub(r"\s+", "-", token.strip().strip("`*").strip()).upper()
+        if label in NO_LABEL:
+            continue
+        if label in LABELS:
+            found.append(label)
+        else:
+            unknown.setdefault(label, n)
+    return tuple(found)
+
+
 def parse(path):
-    """Return (questions, attempts, has_bank)."""
-    questions, attempts = OrderedDict(), []
-    header, has_bank = None, False
+    """Return a dict: questions (the bank), attempts, chapters, and what was found."""
+    out = {"bank": OrderedDict(), "attempts": [], "chapters": [], "has_bank": False,
+           "chapters_line": False, "short_header": False, "unknown_labels": {}}
+    header = None
     with open(path, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
         for n, raw in enumerate(f, 1):
             line = raw.strip()
             if not line.startswith("|"):
                 header = None
+                plain = line.lstrip("-* ").replace("**", "")
+                if plain.lower().startswith("chapters:"):
+                    out["chapters_line"] = True
+                    for name in plain[len("chapters:"):].split(","):
+                        name = name.strip()
+                        if name and not name.startswith("(") and chapter_key(name) not in map(chapter_key, out["chapters"]):
+                            out["chapters"].append(name)
                 continue
             row = split_row(line)
             if all(c and set(c) <= set("-: ") for c in row):
@@ -47,32 +96,61 @@ def parse(path):
             if header is None:
                 header = [c.lower() for c in row]
                 if header == QUESTION_COLS:
-                    has_bank = True
+                    out["has_bank"] = True
                 continue
-            if header not in (ATTEMPT_COLS, QUESTION_COLS):
+            attempts = is_attempts_header(header)
+            if not attempts and header != QUESTION_COLS:
                 continue  # some other table
-            if len(row) != len(header):
-                warn(f"line {n} skipped (expected {len(header)} cells; is there a '|' inside a cell?)")
+            cols = header
+            if attempts and len(ATTEMPT_COLS) <= len(row) < len(header):
+                row = row + [""] * (len(header) - len(row))  # an older row without the newer columns
+            elif attempts and len(row) > len(header):
+                missing = [c for c in OPTIONAL_COLS if c not in header]
+                if len(row) <= len(header) + len(missing):
+                    cols = header + missing[:len(row) - len(header)]
+                    out["short_header"] = True
+            if len(row) != len(cols):
+                warn(f"line {n} skipped (expected {len(cols)} cells; is there a '|' inside a cell?)")
                 continue
-            rec = dict(zip(header, row))
+            rec = dict(zip(cols, row))
             severity = rec["severity"].lower()
             if severity not in SEVERITIES:
                 warn(f"line {n} skipped (severity must be high, med or low)")
                 continue
-            if header == QUESTION_COLS:
-                if rec["qid"] in questions:
+            if not attempts:
+                if rec["qid"] in out["bank"]:
                     warn(f"line {n}: {rec['qid']} is registered twice; the first row is used")
                     continue
                 ids = frozenset(i.upper() for i in re.split(r"[,;\s]+", rec["map ids"]) if i)
-                questions[rec["qid"]] = {"chapter": rec["chapter"], "severity": severity, "map_ids": ids,
-                                         "question": rec["question"]}
+                out["bank"][rec["qid"]] = {"chapter": rec["chapter"], "severity": severity, "map_ids": ids,
+                                           "question": rec["question"]}
             else:
                 grade = rec["grade"].upper()
                 if grade not in GRADES | EVENTS:
                     warn(f"line {n} skipped (grade must be SOLID, SHAKY, FAILED, RESET or RETIRED)")
                     continue
-                attempts.append((rec["qid"], rec["chapter"], severity, rec["topic"], rec["session"], grade))
-    return questions, attempts, has_bank
+                out["attempts"].append({
+                    "qid": rec["qid"], "chapter": rec["chapter"], "severity": severity, "topic": rec["topic"],
+                    "session": rec["session"], "grade": grade, "member": rec.get("member", "").strip(),
+                    "labels": parse_labels(rec.get("labels", ""), n, out["unknown_labels"]) if grade in GRADES else None,
+                })
+    return out
+
+
+def parse_map(path):
+    """IDs per block from the thesis map's tables, leaving out removed items and empty template rows."""
+    ids = OrderedDict((letter, []) for letter, _ in MAP_BLOCKS)
+    with open(path, encoding="utf-8-sig") as f:
+        for raw in f:
+            if not raw.strip().startswith("|"):
+                continue
+            row = split_row(raw)
+            m = re.fullmatch(r"([OFCNMLST])(\d+)", row[0].upper())
+            if not m or len(row) < 2 or not row[1] or row[1].upper().startswith("[REMOVED"):
+                continue
+            if row[0].upper() not in ids[m.group(1)]:
+                ids[m.group(1)].append(row[0].upper())
+    return ids
 
 
 def question_status(rows):
@@ -90,50 +168,135 @@ def question_status(rows):
     return "shaky"
 
 
-def main(path):
-    bank, rows, has_bank = parse(path)
+def short(text, limit=60):
+    return text if len(text) <= limit else text[:limit - 3].rsplit(" ", 1)[0].rstrip(",;:") + "..."
 
+
+def id_list(ids, limit=10):
+    return ", ".join(ids[:limit]) + (f" and {len(ids) - limit} more" if len(ids) > limit else "")
+
+
+def build_questions(bank, attempts):
     questions = OrderedDict()
-    for qid, chapter, severity, topic, session, grade in rows:
-        q = questions.setdefault(qid, {"chapter": chapter, "topic": topic, "rows": []})
-        q["severity"] = severity  # latest row wins unless the bank says otherwise
-        if grade not in EVENTS:
-            q["topic"] = topic
-        q["rows"].append((session, grade))
+    for a in attempts:
+        q = questions.setdefault(a["qid"], {"chapter": a["chapter"], "topic": a["topic"], "rows": []})
+        q["severity"] = a["severity"]  # latest row wins unless the bank says otherwise
+        if a["grade"] not in EVENTS:
+            q["topic"] = a["topic"]
+        q["rows"].append((a["session"], a["grade"]))
     for qid, q in questions.items():
         if qid in bank:
             q["chapter"], q["severity"] = bank[qid]["chapter"], bank[qid]["severity"]
         q["status"] = question_status(q["rows"])
-    # A registered question that was never asked (e.g. one /slides added) still counts:
+    # A registered question that was never asked (one intake or /slides added) still counts:
     # a high-severity one keeps its chapter NOT READY until it is answered.
     for qid, b in bank.items():
         if qid not in questions:
-            text = b["question"] if len(b["question"]) <= 60 else b["question"][:57].rsplit(" ", 1)[0].rstrip(",;:") + "..."
-            questions[qid] = {"chapter": b["chapter"], "severity": b["severity"], "topic": text,
+            questions[qid] = {"chapter": b["chapter"], "severity": b["severity"], "topic": short(b["question"]),
                               "rows": [], "status": "unasked"}
+    return questions
 
-    chapters = OrderedDict()
-    for qid, q in questions.items():
+
+def print_chapters(questions, chapter_list):
+    chapters = OrderedDict((chapter_key(c), (c, [])) for c in chapter_list)
+    for q in questions.values():
+        key = chapter_key(q["chapter"])
+        chapters.setdefault(key, (q["chapter"], []))
         if q["status"] != "retired":
-            chapters.setdefault(q["chapter"], []).append(q)
-
-    if not questions:
-        print("No questions yet. Readiness appears after the first mock panel, answer check or slide check.")
-        return
+            chapters[key][1].append(q)
 
     statuses = ("solid", "shaky", "failed", "stale", "unasked")
-    width = max([10] + [len(c) + 2 for c in chapters])
+    width = max([10] + [len(name) + 2 for name, _ in chapters.values()])
     print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}{'Unasked':>9}  Readiness")
-    for chapter, items in chapters.items():
+    for name, items in chapters.values():
         c = {s: sum(1 for q in items if q["status"] == s) for s in statuses}
         highs = [q for q in items if q["severity"] == "high"]
-        if not highs:
+        if not items:
+            verdict = "NOT STARTED"
+        elif not highs:
             verdict = "NO HIGH-SEVERITY QUESTIONS YET"
         elif all(q["status"] == "solid" for q in highs) and c["failed"] == 0:
             verdict = "READY"
         else:
             verdict = "NOT READY"
-        print(f"{chapter:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
+        print(f"{name:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
+
+
+def print_patterns(attempts):
+    """Labels flagged in two or more graded answers, across all sessions."""
+    seen = OrderedDict()
+    for a in attempts:
+        for label in set(a["labels"] or ()):
+            p = seen.setdefault(label, {"answers": 0, "sessions": set(), "chapters": Counter(), "last": ""})
+            p["answers"] += 1
+            p["sessions"].add(a["session"])
+            p["chapters"][a["chapter"]] += 1
+            p["last"] = a["session"]
+    recurring = [(label, p) for label, p in seen.items() if p["answers"] >= 2]
+    if not recurring:
+        return
+    recurring.sort(key=lambda t: (-t[1]["answers"], LABELS.index(t[0])))
+    print("\nPatterns (labels flagged in two or more answers):")
+    width = max(len(label) for label, _ in recurring) + 2
+    for label, p in recurring:
+        where = ", ".join(f"{ch} {k}" for ch, k in p["chapters"].most_common())
+        sessions = len(p["sessions"])
+        print(f"  {label:<{width}}{p['answers']} answers in {sessions} session{'s' if sessions != 1 else ''}, "
+              f"last {p['last']} ({where})")
+
+
+def print_members(attempts, bank, questions):
+    """Per member: status of each question that member answered, events (RESET, RETIRED) included."""
+    members = list(OrderedDict.fromkeys(a["member"] for a in attempts if a["member"] and a["grade"] in GRADES))
+    if not members:
+        return
+    print("\nBy member:")
+    width = max([8] + [len(m) + 2 for m in members])
+    print(f"{'Member':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Drill next")
+    order = {"failed": 0, "stale": 1, "shaky": 2}
+    for member in members:
+        statuses = OrderedDict()
+        for qid in OrderedDict.fromkeys(a["qid"] for a in attempts if a["member"] == member and a["grade"] in GRADES):
+            rows = [(a["session"], a["grade"]) for a in attempts
+                    if a["qid"] == qid and (a["grade"] in EVENTS or a["member"] == member)]
+            status = question_status(rows)
+            if status != "retired":
+                statuses[qid] = status
+        c = Counter(statuses.values())
+        todo = sorted((qid for qid, s in statuses.items() if s in order),
+                      key=lambda qid: (order[statuses[qid]], SEV_ORDER[questions[qid]["severity"]]))
+        drill = ", ".join(todo[:2]) or "-"
+        print(f"{member:<{width}}{len(statuses):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {drill}")
+
+
+def print_coverage(map_ids, bank, questions):
+    asked = set()
+    for qid, q in questions.items():
+        if q["status"] in ("solid", "shaky", "failed") and qid in bank:
+            asked |= bank[qid]["map_ids"]
+    rows = [(name, map_ids[letter]) for letter, name in MAP_BLOCKS if map_ids[letter]]
+    if not rows:
+        return
+    print("\nMap coverage (items asked about at least once):")
+    width = max(len(name) for name, _ in rows) + 2
+    for name, ids in rows:
+        done = [i for i in ids if i in asked]
+        todo = [i for i in ids if i not in asked]
+        line = f"  {name:<{width}}{len(done):>3} of {len(ids):<4}"
+        print((line + f"not yet: {id_list(todo)}") if todo else line.rstrip())
+
+
+def main(path, map_path=None):
+    led = parse(path)
+    bank = led["bank"]
+    questions = build_questions(bank, led["attempts"])
+
+    if not questions and not led["chapters"]:
+        print("No questions yet. Readiness appears after intake registers the thesis map's weak spots, "
+              "or after the first mock panel, answer check or slide check.")
+        return
+
+    print_chapters(questions, led["chapters"])
 
     retired = [qid for qid, q in questions.items() if q["status"] == "retired"]
     if retired:
@@ -141,16 +304,20 @@ def main(path):
 
     # Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones.
     order = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3}
-    sev = {"high": 0, "med": 1, "low": 2}
     todo = [(qid, q) for qid, q in questions.items() if q["status"] in order]
-    todo.sort(key=lambda t: (order[t[1]["status"]], sev[t[1]["severity"]]))
+    todo.sort(key=lambda t: (order[t[1]["status"]], SEV_ORDER[t[1]["severity"]]))
     if todo:
         print("\nDrill next:")
         for qid, q in todo[:3]:
             print(f"  {qid} [{q['status']}, {q['severity']}] {q['topic']}")
 
+    print_patterns(led["attempts"])
+    print_members(led["attempts"], bank, questions)
+    if map_path:
+        print_coverage(parse_map(map_path), bank, questions)
+
     warnings = []
-    if not has_bank:
+    if not led["has_bank"]:
         warnings.append("No Questions table, so question IDs cannot be checked. Add one (see templates/ledger.md).")
     else:
         for qid in questions:
@@ -159,10 +326,19 @@ def main(path):
         groups = OrderedDict()
         for qid, b in bank.items():
             if b["map_ids"]:
-                groups.setdefault((b["chapter"], b["map_ids"]), []).append(qid)
+                groups.setdefault((chapter_key(b["chapter"]), b["map_ids"]), []).append(qid)
         for qids in groups.values():
             if len(qids) > 1:
                 warnings.append(f"Possible duplicate questions (same chapter and map IDs): {', '.join(qids)}. Keep using {qids[0]}.")
+    if not led["chapters"]:
+        warnings.append("No chapter list, so chapters nobody has practiced are not shown, and the thesis map's weak "
+                        "spots may not be in the question bank yet: a chapter can look READY too early. Register them "
+                        "and fill in the 'Chapters:' line (see panelready-ledger).")
+    if led["short_header"]:
+        warnings.append("Some Attempts rows have more cells than the table's header row. Add the missing columns "
+                        "(Labels, Member) to the header row and its separator.")
+    for label, n in led["unknown_labels"].items():
+        warnings.append(f"Line {n}: unknown label '{label}'. Use: {', '.join(LABELS)}, or '-' for none.")
     if warnings:
         print("\nWarnings:")
         for w in warnings:
@@ -170,10 +346,16 @@ def main(path):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        sys.exit("usage: readiness.py <ledger.md>")
+    parser = argparse.ArgumentParser(description="Readiness per chapter from a PanelReady ledger.")
+    parser.add_argument("ledger", help="the ledger, e.g. .defense/ledger.md")
+    parser.add_argument("--map", help="the thesis map, e.g. .defense/thesis-map.md, to report map coverage")
+    args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to a code page that lacks "→"
-    if not os.path.isfile(sys.argv[1]):
-        sys.exit(f"{sys.argv[1]}: file not found. A ledger starts after the first graded answer.")
-    main(sys.argv[1])
+    if not os.path.isfile(args.ledger):
+        sys.exit(f"{args.ledger}: file not found. A ledger starts after intake or the first graded answer.")
+    map_path = args.map
+    if map_path and not os.path.isfile(map_path):
+        warn(f"{map_path}: file not found, so map coverage is skipped")
+        map_path = None
+    main(args.ledger, map_path)

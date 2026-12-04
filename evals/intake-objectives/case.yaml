@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: intake-objectives
-description: A first intake traces every objective to the results, and flags the one the thesis never answers (O4, staff workload).
+description: A first intake traces every objective to the results, flags the one the thesis never answers (O4, staff workload), and registers it as a high-severity question in a new ledger with a chapter list.
 tags: [intake, objectives]
 context:
   scaffold_script: fixture.sh
@@ -32,6 +32,21 @@ graders:
     type: regex
     pattern: 'Exposure list[\s\S]*O4'
     target: { source: file, path: .defense/thesis-map.md }
+  # Readiness counts only registered questions, so the unanswered objective must be in the bank before practice.
+  - name: weak-spot-registered
+    type: regex
+    pattern: '\|\s*Q-[\w-]+\s*\|\s*Ch\d\s*\|\s*high\s*\|[^|\n]*\bO4\b'
+    target: { source: file, path: .defense/ledger.md }
+    weight: 2
+  - name: chapter-list-filled
+    type: regex
+    pattern: 'Chapters:\s*Ch1\b[^\n]*\bCh5\b'
+    target: { source: file, path: .defense/ledger.md }
+  - name: nothing-graded-yet
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: not_contains
+    target: { source: file, path: .defense/ledger.md }
   - name: tells-the-student
     type: llm
     criteria: |

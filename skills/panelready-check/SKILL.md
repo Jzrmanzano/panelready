@@ -38,7 +38,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
      | Q-C3-sample-size | Ch3 | high | M2, N1 | How many respondents did you have, and how did you get that number? |
      ```
      QID: `Q-` plus the chapter and a short slug, as in the example.
-   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade.
+   - Append the attempt to the Attempts table: QID, chapter, severity, topic, session, grade, labels (every label you gave other than `SUPPORTED`, comma-separated, e.g. `NUMBER-MISMATCH, OVERCLAIM`, or `-` if none) and member (in team mode, the member who answered; otherwise empty). If the table's header row ends at `Grade` (an older ledger), add the Labels and Member columns to it first (see `panelready-ledger`).
 6. End your reply with the feedback, so it is the last thing the student reads, in this order:
    - Grade and the one-line reason.
    - A table of flagged assertions with labels and locators (short quotes only). Use the label names exactly as written above.

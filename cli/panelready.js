@@ -261,7 +261,8 @@ function buildChatBundle() {
   const templates = [];
   for (const name of skillNames()) {
     const dir = path.join(SKILLS_DIR, name, 'templates');
-    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).sort()) templates.push(path.join(dir, f));
+    // A template shared by two skills (ledger.md) is listed once.
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).sort()) if (!templates.some((t) => path.basename(t) === f)) templates.push(path.join(dir, f));
   }
   out.push('');
   out.push('---');

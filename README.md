@@ -62,6 +62,8 @@ After each session, `/ledger` shows where you stand. This is real output for [`e
 
 ```
 Chapter    Questions  Solid  Shaky Failed  Stale  Unasked  Readiness
+Ch1                1      0      0      0      0        1  NOT READY
+Ch2                0      0      0      0      0        0  NOT STARTED
 Ch3                2      1      1      0      0        0  READY
 Ch4                2      0      0      1      1        0  NOT READY
 Ch5                1      0      1      0      0        0  NO HIGH-SEVERITY QUESTIONS YET
@@ -69,10 +71,13 @@ Ch5                1      0      1      0      0        0  NO HIGH-SEVERITY QUES
 Drill next:
   Q-C4-baseline [failed, high] choice of baseline
   Q-C4-accuracy [stale, high] accuracy figure 92%
-  Q-C3-instrument [shaky, med] survey instrument validity
+  Q-C1-objective-3 [unasked, high] Where in your results do you answer Objective 3?
+
+Patterns (labels flagged in two or more answers):
+  OVERCLAIM  2 answers in 2 sessions, last 2026-12-02-a (Ch3 1, Ch4 1)
 ```
 
-Chapter 3 is READY because the sample-size question, FAILED at first, was then answered SOLID in two later sessions. Chapter 4 is not: one high-severity question still fails, and the accuracy question went **stale** when a revised thesis changed that figure, so it has to be answered again.
+Chapter 3 is READY because the sample-size question, FAILED at first, was then answered SOLID in two later sessions. Chapter 4 is not: one high-severity question still fails, and the accuracy question went **stale** when a revised thesis changed that figure, so it has to be answered again. Chapter 1 is not ready either: intake found that Objective 3 is only partly answered, and nobody has asked about it yet. Nobody has asked about Chapter 2 at all. Across sessions, the student keeps claiming more than the evidence shows.
 
 ## How it works
 
@@ -90,7 +95,7 @@ flowchart LR
 1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
-4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED. A question in the bank that you have not been asked yet counts too: it keeps its chapter NOT READY until you answer it.
+4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet.
 
 <p align="center"><img src="assets/map-preview.png" alt="The first page of the Word copy of the thesis map for the sample capstone: a summary, the objectives with their status and page, a red 'Fix before the defense' list, and the first weak spot with its likely question" width="720"></p>
 <p align="center"><sub>The Word copy of the map for a sample capstone: objectives, fixes and weak spots first, each with its page.</sub></p>
@@ -250,7 +255,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
 | Ch4 accuracy (`N3`) | **2** | **2** | 1 | ✅ Covered |
 | Ch4 baseline (`M4`) | 1 | 1 | 0 | 🚨 Blind spot |
 
-You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part.
+You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part, and `/ledger` shows each member's own results next to the team's readiness.
 
 ## Slide check
 
