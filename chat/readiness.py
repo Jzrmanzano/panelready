@@ -8,6 +8,7 @@ and an Attempts table (QID | Chapter | Severity | Topic | Session | Grade).
 Tables are found by their header row, so a ledger with only an Attempts table
 (the older format) still works.
 """
+import os
 import re
 import sys
 from collections import OrderedDict
@@ -24,14 +25,16 @@ def warn(msg):
 
 
 def split_row(line):
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+    """Cells of a Markdown table row. An escaped pipe (\\|) stays inside its cell."""
+    cells = re.split(r"(?<!\\)\|", line.strip().strip("|"))
+    return [c.strip().replace("\\|", "|") for c in cells]
 
 
 def parse(path):
     """Return (questions, attempts, has_bank)."""
     questions, attempts = OrderedDict(), []
     header, has_bank = None, False
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
         for n, raw in enumerate(f, 1):
             line = raw.strip()
             if not line.startswith("|"):
@@ -105,8 +108,13 @@ def main(path):
         if q["status"] != "retired":
             chapters.setdefault(q["chapter"], []).append(q)
 
+    if not questions:
+        print("No graded answers yet. Readiness appears after the first mock panel or answer check.")
+        return
+
     statuses = ("solid", "shaky", "failed", "stale")
-    print(f"{'Chapter':<10}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Readiness")
+    width = max([10] + [len(c) + 2 for c in chapters])
+    print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Readiness")
     for chapter, items in chapters.items():
         c = {s: sum(1 for q in items if q["status"] == s) for s in statuses}
         highs = [q for q in items if q["severity"] == "high"]
@@ -116,7 +124,7 @@ def main(path):
             verdict = "READY"
         else:
             verdict = "NOT READY"
-        print(f"{chapter:<10}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {verdict}")
+        print(f"{chapter:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {verdict}")
 
     retired = [qid for qid, q in questions.items() if q["status"] == "retired"]
     if retired:
@@ -154,4 +162,8 @@ def main(path):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: readiness.py <ledger.md>")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to a code page that lacks "→"
+    if not os.path.isfile(sys.argv[1]):
+        sys.exit(f"{sys.argv[1]}: file not found. A ledger starts after the first graded answer.")
     main(sys.argv[1])

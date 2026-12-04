@@ -422,34 +422,132 @@ def convert_pptx(z):
 
 # ---------------------------------------------------------------- pdf (needs pypdf)
 
-PAGE_NUMBER = re.compile(r"^(?:page\s+)?(\d{1,4}|[ivxlcdm]{1,8})$", re.I)
+ROMAN = re.compile(r"m{0,3}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})", re.I)
+NUMBER_WORDS = {"one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"}
+# "CHAPTER III" or "APPENDIX B" alone on its line, with the title on the next line.
+LABEL = re.compile(r"^(chapter|appendix)\s+(\w{1,8})[.:]?$", re.I)
+# "CHAPTER 3: METHODOLOGY" or "Chapter 3 Research Methodology" on one line.
+CHAPTER_TITLE = re.compile(r"^chapter\s+(\w{1,8})\s*[.:–—-]?\s+(\S.*)$", re.I)
 APPENDIX = re.compile(r"^appendix\s+[A-Z0-9]{1,3}\b[.:]?\s*\S.*$", re.I)
+# A title that runs on to the next line ends in a comma or a word like "and".
+CONTINUES = re.compile(r"(,|\b(and|of|the|in|for|on|to|a|an|with|from|by|at|or)|&)$", re.I)
 SECTION_WORDS = (
-    "chapter", "abstract", "acknowledg", "introduction", "review of", "related literature",
+    "abstract", "acknowledg", "introduction", "review of", "related literature",
     "related studies", "theoretical framework", "conceptual framework", "research framework",
     "methodology", "research methodology", "methods", "materials and methods", "results",
     "discussion", "summary", "conclusion", "recommendation", "references", "bibliography",
     "literature cited", "appendices", "contents", "table of contents", "list of tables",
     "list of figures", "list of appendices", "definition of terms", "notations", "general notations",
 )
+# Sections that stand outside the chapters, so they stay top-level even when chapters are labelled.
+FRONT_BACK = (
+    "abstract", "acknowledg", "references", "bibliography", "literature cited", "appendices",
+    "contents", "table of contents", "list of tables", "list of figures", "list of appendices",
+    "notations", "general notations",
+)
 
 
-def pdf_heading_level(line):
-    """1 for chapter titles, 2 for appendices and title-case sub-sections, else 0."""
+def is_numeral(token):
+    """34, xii or IV: a page or chapter number, not a word that happens to use those letters ("mild")."""
+    return (token.isdigit() and len(token) <= 4) or (bool(token) and ROMAN.fullmatch(token) is not None)
+
+
+def page_label(line):
+    """The printed page number if the line holds nothing else ("34", "xii", "Page 34"), else None."""
+    m = re.match(r"^(?:page\s+)?(\w+)$", line, re.I)
+    return m.group(1) if m and is_numeral(m.group(1)) else None
+
+
+def toc_entry(line):
+    """A table-of-contents line: text, often dot leaders, then a page number."""
+    m = re.search(r"[\s.](\w+)$", line)
+    return bool(m) and is_numeral(m.group(1))
+
+
+def title_like(line):
+    """Short, no closing full stop, in capitals or Title Case: a heading's text rather than a sentence."""
+    s = line.strip()
+    words = re.findall(r"[^\W\d_]+", s)
+    if not words or len(s) > 80 or s.endswith((".", ";", ":")) or toc_entry(s) or page_label(s):
+        return False
+    return s.isupper() or all(w[0].isupper() for w in words if len(w) > 3)
+
+
+def bare_label(line):
+    """1 for "CHAPTER III" alone on a line, 2 for "APPENDIX B" alone, else 0."""
+    m = LABEL.match(line.strip())
+    if not m:
+        return 0
+    if m.group(1).lower() == "chapter":
+        return 1 if is_numeral(m.group(2)) or m.group(2).lower() in NUMBER_WORDS else 0
+    return 2 if len(m.group(2)) <= 3 else 0
+
+
+def chapter_heading(line):
+    """True for "CHAPTER 3: METHODOLOGY", not for a sentence such as "Chapter 3 describes the sample"."""
+    m = CHAPTER_TITLE.match(line.strip())
+    return bool(m) and (is_numeral(m.group(1)) or m.group(1).lower() in NUMBER_WORDS) and title_like(m.group(2))
+
+
+def pdf_heading_level(line, chapters=False):
+    """1 for chapter titles, 2 for appendices and sub-sections, else 0.
+
+    chapters: the document labels its chapters ("CHAPTER III"), so a section word in capitals
+    inside a chapter ("SUMMARY OF FINDINGS") is a sub-section, not a new chapter.
+    """
     s = line.strip()
     low = s.lower()
-    toc_line = re.search(r"\s(\d+|[ivxlcdm]+)$", s, re.I) and not low.startswith("chapter ")
-    if len(s) > 80 or s.endswith((".", ",", ";", ":")) or toc_line:
+    if bare_label(s):
+        return bare_label(s)
+    if chapter_heading(s):
+        return 1
+    if len(s) > 80 or s.endswith((".", ",", ";", ":")) or toc_entry(s):
         return 0  # sentences, and table-of-contents lines that end in a page number
     if APPENDIX.match(s):
         return 2
     if not low.startswith(SECTION_WORDS):
         return 0
-    if s.isupper() or low.startswith(("chapter ", "definition of terms", "notations", "general notations")):
+    top = s.isupper() or low.startswith(("definition of terms", "notations", "general notations"))
+    if top and (not chapters or low.startswith(FRONT_BACK)):
         return 1
-    if len(s.split()) <= 5 and s[0].isupper():
+    if len(s.split()) <= (8 if s.isupper() else 5) and s[0].isupper():
         return 2
     return 0
+
+
+def ranges(numbers):
+    """[1, 2, 3, 7] -> "1-3, 7"."""
+    out = []
+    for n in numbers:
+        if out and out[-1][1] == n - 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(str(a) if a == b else "%d-%d" % (a, b) for a, b in out)
+
+
+# pypdf errors that mean the whole file cannot be read (it is locked), not just one page.
+LOCKED = ("DependencyError", "FileNotDecryptedError", "WrongPasswordError")
+
+
+def pdf_error(path, e):
+    name = type(e).__name__
+    if name == "DependencyError":
+        return ("%s is encrypted, and reading it needs the cryptography package. Install it with:\n"
+                "python3 -m pip install cryptography   (Windows: py -3 -m pip install cryptography)" % path)
+    if name in LOCKED:
+        return "%s is password-protected. Save a copy without the password (or export it again from Word) and convert that." % path
+    return "%s could not be read as a PDF (%s: %s). Export it again, or read it directly." % (path, name, e)
+
+
+def page_lines(page):
+    try:
+        text = page.extract_text() or ""
+    except Exception as e:
+        if type(e).__name__ in LOCKED:
+            raise
+        return []  # a page pypdf cannot read is reported like a page with no text
+    return [l.strip() for l in text.splitlines() if l.strip()]
 
 
 def convert_pdf(path, slides=False):
@@ -458,28 +556,56 @@ def convert_pdf(path, slides=False):
     except ImportError:
         sys.exit("Reading PDFs needs the pypdf package. Install it with: python3 -m pip install pypdf\n"
                  "(Windows: py -3 -m pip install pypdf). Or read the PDF directly instead.")
-    reader = PdfReader(path)
-    pages = [[l.strip() for l in (p.extract_text() or "").splitlines() if l.strip()] for p in reader.pages]
+    try:
+        pages = [page_lines(p) for p in PdfReader(path).pages]
+    except Exception as e:
+        sys.exit(pdf_error(path, e))
     if sum(len(" ".join(p)) for p in pages) < 20 * max(len(pages), 1):
         sys.exit("%s has almost no text layer (it is probably scanned). Read it directly, or run OCR first." % path)
+    empty = [i for i, p in enumerate(pages, 1) if not p]
+    if empty:
+        print("warning: %d of %d pages have no text (PDF pages %s). They may be scanned or pictures: "
+              "check them in the PDF." % (len(empty), len(pages), ranges(empty)), file=sys.stderr)
     # Printed page numbers sit on the first or the last line of a page: use whichever edge has them more often.
-    top = sum(1 for p in pages if p and PAGE_NUMBER.match(p[0]))
-    bottom = sum(1 for p in pages if p and PAGE_NUMBER.match(p[-1]))
+    top = sum(1 for p in pages if p and page_label(p[0]))
+    bottom = sum(1 for p in pages if p and page_label(p[-1]))
     edge = 0 if top >= bottom else -1
     numbered = max(top, bottom) >= len(pages) / 2
-    lines = []
+    chapters = any(bare_label(l) == 1 or chapter_heading(l) for p in pages for l in p)
+    lines, last_chapter = [], None
     for i, page in enumerate(pages, 1):
-        label = None
-        if numbered and page and PAGE_NUMBER.match(page[edge]):
-            label = PAGE_NUMBER.match(page[edge]).group(1)
+        label = page_label(page[edge]) if numbered and page else None
+        if label:
             page = page[1:] if edge == 0 else page[:-1]
         if slides:
             title = page[0] if page else ""
             lines += ["", "## Slide %d%s" % (i, ": " + title if title else ""), ""] + ["- " + l for l in page[1:]]
+            if not page:
+                lines.append("[No text on this slide: check it by eye]")
             continue
         lines += ["", "[p. %s · PDF page %d]" % (label, i) if label else "[PDF page %d]" % i, ""]
-        for line in page:
-            level = pdf_heading_level(line)
+        if not page:
+            lines.append("(No text on this page. It may be scanned or a picture: check it in the PDF.)")
+        j = 0
+        while j < len(page):
+            line, level = page[j], pdf_heading_level(page[j], chapters)
+            j += 1
+            if bare_label(line):
+                if j < len(page) and toc_entry(page[j]):
+                    level = 0  # a contents page that lists the chapter on two lines
+                else:
+                    # Join the title lines that follow: "CHAPTER III" + "RESEARCH METHODOLOGY".
+                    title = []
+                    while j < len(page) and title_like(page[j]) and (not title or CONTINUES.search(title[-1])):
+                        title.append(page[j])
+                        j += 1
+                    if title:
+                        line = "%s: %s" % (line.rstrip(".:"), " ".join(title))
+            if level == 1:
+                # A running header repeats the chapter on every page: only its first line is a heading.
+                m = re.match(r"chapter\s+\w+", line, re.I)
+                key = (m.group(0) if m else line).lower()
+                level, last_chapter = (0, last_chapter) if key == last_chapter else (1, key)
             lines += ["", "#" * level + " " + line, ""] if level else [escape(line)]
     return lines
 
@@ -490,7 +616,7 @@ MARKER = re.compile(r"^\[(?:p\. (\S+) · )?PDF page (\d+)\]$")
 
 
 def slug(title):
-    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "section"
+    return re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40].rstrip("-") or "section"
 
 
 def split(text, out_dir, max_chars=40000):
@@ -515,33 +641,54 @@ def split(text, out_dir, max_chars=40000):
         current["lines"].append(line)
     sections.append(current)
 
+    # A long section is cut at a page marker. A Word file has none, so it is cut at a
+    # sub-heading, or failing that at a paragraph break.
+    paged = any(MARKER.match(l) for l in lines)
+
+    def cut_before(line, size):
+        if paged:
+            return bool(MARKER.match(line))
+        return line.startswith("#") or (not line.strip() and size > max_chars * 1.25)
+
     parts = []
     for sec in sections:
-        chunk, chunks = [], []
+        chunk, chunks, size = [], [], 0
         for line in sec["lines"]:
-            if MARKER.match(line) and chunk and len("\n".join(chunk)) > max_chars:
+            if chunk and size > max_chars and cut_before(line, size):
                 chunks.append(chunk)
-                chunk = []
+                chunk, size = [], 0
             chunk.append(line)
-        chunks.append(chunk)
+            size += len(line) + 1
+        if chunks and not any(l.strip() for l in chunk):
+            chunks[-1] += chunk  # never end on a part that holds only blank lines
+        else:
+            chunks.append(chunk)
         for k, chunk in enumerate(chunks, 1):
             title = sec["title"] + (" (part %d of %d)" % (k, len(chunks)) if len(chunks) > 1 else "")
             parts.append((title, "\n".join(chunk).strip() + "\n"))
 
     os.makedirs(out_dir, exist_ok=True)
+    # Remove the parts an earlier split listed, so a revised thesis with fewer sections leaves no stale files.
+    old_index = os.path.join(out_dir, "index.md")
+    if os.path.isfile(old_index):
+        with open(old_index, encoding="utf-8") as f:
+            for name in re.findall(r"^\| (\d{2,}-[a-z0-9-]*\.md) \|", f.read(), re.M):
+                if os.path.isfile(os.path.join(out_dir, name)):
+                    os.remove(os.path.join(out_dir, name))
     rows = []
     for n, (title, body) in enumerate(parts, 1):
         name = "%02d-%s.md" % (n, slug(title))
         with open(os.path.join(out_dir, name), "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
-        # A page with no printed number (e.g. a title page) is labelled by its PDF page, so
-        # "PDF 1-x" never reads as printed page 1.
-        pages = [m.group(1) or "PDF " + m.group(2) for m in (MARKER.match(l) for l in body.split("\n")) if m]
+        # Printed page numbers where the part has them. A part with none (e.g. a title page) is
+        # labelled by its PDF pages, so "PDF 1" never reads as printed page 1.
+        markers = [m for m in (MARKER.match(l) for l in body.split("\n")) if m]
+        pages = [m.group(1) for m in markers if m.group(1)] or ["PDF " + m.group(2) for m in markers]
         if not pages:
             span = "-"
         elif pages[0] == pages[-1]:
             span = pages[0]
-        elif pages[0].startswith("PDF ") and pages[-1].startswith("PDF "):
+        elif pages[0].startswith("PDF "):
             span = "PDF %s-%s" % (pages[0][4:], pages[-1][4:])
         else:
             span = "%s-%s" % (pages[0], pages[-1])
@@ -558,6 +705,8 @@ def split(text, out_dir, max_chars=40000):
 # ---------------------------------------------------------------- main
 
 def convert(path, slides=False):
+    if not os.path.isfile(path):
+        sys.exit("%s: file not found." % path)
     with open(path, "rb") as f:
         is_pdf = f.read(5) == b"%PDF-"
     if is_pdf:
@@ -585,6 +734,8 @@ def main(argv):
     ap.add_argument("--split", metavar="DIR", help="also write one file per chapter, plus index.md, to DIR")
     ap.add_argument("--slides", action="store_true", help="PDF only: treat each page as a slide")
     args = ap.parse_args(argv[1:])
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to a code page that lacks "·"
     text = convert(args.file, args.slides)
     if args.out:
         os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
@@ -595,8 +746,6 @@ def main(argv):
         rows = split(text, args.split)
         print("wrote %d parts and index.md to %s" % (len(rows), args.split))
     if not args.out and not args.split:
-        if hasattr(sys.stdout, "reconfigure"):
-            sys.stdout.reconfigure(encoding="utf-8")
         sys.stdout.write(text)
 
 

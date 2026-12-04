@@ -125,6 +125,20 @@ test('unknown agent fails with a pointer to npx skills', () => {
   assert.match(r.stderr, /npx skills add/);
 });
 
+test('install refuses a mistyped option or a missing value instead of installing somewhere else', () => {
+  const dir = tmp();
+  const typo = cli(['install', '-a', 'codex', '--globl', '--dir', dir]);
+  assert.strictEqual(typo.status, 1);
+  assert.match(typo.stderr, /Unknown option: --globl/);
+  const noValue = cli(['install', '--dir', dir, '-a']);
+  assert.strictEqual(noValue.status, 1);
+  assert.match(noValue.stderr, /-a needs a value/);
+  assert.ok(!fs.existsSync(path.join(dir, '.agents')), 'nothing installed');
+  const inline = cli(['install', '--agent=codex', `--dir=${dir}`]);
+  assert.strictEqual(inline.status, 0, inline.stderr);
+  assert.ok(fs.existsSync(path.join(dir, '.agents', 'skills', 'panelready-spar', 'SKILL.md')));
+});
+
 test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
@@ -192,6 +206,18 @@ test('readiness.py still reads an old one-table ledger', { skip: noPython }, () 
 test('readiness.py uses the bank severity over the attempt rows', { skip: noPython }, () => {
   const out = readiness(BANK + '| Q-x | Ch2 | low | N1 | q |\n\n' + LOG + '| Q-x | Ch2 | high | t | s1 | FAILED |\n');
   assert.match(out, /Q-x \[failed, low\]/);
+});
+
+test('readiness.py prints any characters on Windows, and reads an escaped pipe and a BOM', { skip: noPython }, () => {
+  // The output is piped, as when an agent runs it; on Windows a pipe defaults to a code page without "→".
+  const bank = '﻿' + BANK + '| Q-x | Ch4 | high | N4 | 120 \\| 118: which one? |\n\n';
+  const out = readiness(bank + LOG + '| Q-x | Ch4 | high | N4 changed 18 → 21 min | map-v2 | FAILED |\n');
+  assert.match(out, /Q-x \[failed, high\] N4 changed 18 → 21 min/);
+  assert.doesNotMatch(out, /Warnings:/);
+});
+
+test('readiness.py says when nothing has been graded yet', { skip: noPython }, () => {
+  assert.match(readiness(read('skills', 'panelready-ledger', 'templates', 'ledger.md')), /^No graded answers yet\./);
 });
 
 // ---- extract.py ----
@@ -304,6 +330,63 @@ test('extract.py --split also works on Word files', { skip: noPython }, () => {
   for (const title of ['1 Introduction', '2 Methodology', 'Appendix A. Survey Instrument']) assert.ok(index.includes(`| ${title} |`), index);
 });
 
+test('extract.py joins "CHAPTER II" with its title and ignores contents lines, running headers and sentences', { skip: noPython || noPypdf }, () => {
+  const dir = path.join(tmp(), 'split');
+  const r = extractArgs([path.join(office(), 'chapters.pdf'), '--split', dir]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(fs.readdirSync(dir).sort(), ['01-table-of-contents.md', '02-chapter-i-introduction.md',
+    '03-chapter-ii-methodology-and-design.md', '04-references.md', 'index.md']);
+  const index = fs.readFileSync(path.join(dir, 'index.md'), 'utf8');
+  assert.match(index, /\| CHAPTER II: METHODOLOGY AND DESIGN \| 2-3 \|/, 'a blank page with no number does not widen the range');
+  const lines = (f) => fs.readFileSync(path.join(dir, f), 'utf8').replace(/\r\n/g, '\n').split('\n');
+  assert.ok(lines('01-table-of-contents.md').includes('CHAPTER I INTRODUCTION 1'), 'contents line kept as text');
+  assert.ok(lines('02-chapter-i-introduction.md').includes('Chapter 2 describes the methods used in'), 'sentence kept as text');
+  const ch2 = lines('03-chapter-ii-methodology-and-design.md');
+  for (const line of ['# CHAPTER II: METHODOLOGY AND DESIGN', '## SUMMARY OF FINDINGS', 'Chapter II: Methodology and Design',
+    '(No text on this page. It may be scanned or a picture: check it in the PDF.)']) {
+    assert.ok(ch2.includes(line), `missing line: ${line}\n---\n${ch2.join('\n')}`);
+  }
+  assert.match(r.stderr, /1 of 6 pages have no text \(PDF pages 5\)/);
+});
+
+test('extract.py explains a password-protected or broken PDF instead of crashing', { skip: noPython || noPypdf }, () => {
+  const dir = office();
+  const locked = path.join(dir, 'locked.pdf');
+  const [cmd, args] = PY;
+  const lock = 'import sys\nfrom pypdf import PdfReader, PdfWriter\nw = PdfWriter(clone_from=PdfReader(sys.argv[1]))\n' +
+    'w.encrypt(user_password="secret", algorithm="RC4-128")\nw.write(sys.argv[2])';
+  assert.strictEqual(spawnSync(cmd, [...args, '-c', lock, path.join(dir, 'thesis.pdf'), locked]).status, 0);
+  const r = extractArgs([locked]);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /is password-protected\. Save a copy without the password/);
+  assert.doesNotMatch(r.stderr, /Traceback/);
+  const broken = path.join(dir, 'broken.pdf');
+  fs.writeFileSync(broken, '%PDF-1.4\nnot really a pdf\n');
+  assert.match(extractArgs([broken]).stderr, /could not be read as a PDF/);
+  assert.match(extractArgs([path.join(dir, 'missing.docx')]).stderr, /file not found/);
+});
+
+test('extract.py --split cuts a long Word chapter at a sub-heading, and clears an earlier split', { skip: noPython }, () => {
+  const dir = tmp();
+  const out = path.join(dir, 'split');
+  const [cmd, args] = PY;
+  const code = 'import sys\nsys.dont_write_bytecode = True\nsys.path.insert(0, sys.argv[1])\nimport extract\n' +
+    'extract.split(open(sys.argv[2], encoding="utf-8").read(), sys.argv[3], int(sys.argv[4]))';
+  const split = (text, maxChars) => {
+    fs.writeFileSync(path.join(dir, 'in.md'), text);
+    const r = spawnSync(cmd, [...args, '-c', code, path.dirname(EXTRACT), path.join(dir, 'in.md'), out, String(maxChars)], { encoding: 'utf8' });
+    assert.strictEqual(r.status, 0, r.stderr);
+    return fs.readdirSync(out).sort();
+  };
+  // About 270 characters a study, so the 500-character limit is passed at the heading of study 3.
+  const para = 'A long paragraph about one related study. '.repeat(6);
+  const studies = [1, 2, 3, 4].map((k) => `## 2.${k} Study ${k}\n\n${para}\n`).join('\n');
+  assert.deepStrictEqual(split(`# t.docx\n\n# 1 Introduction\n\nShort.\n\n# 2 Review\n\n${studies}`, 500), ['01-1-introduction.md',
+    '02-2-review-part-1-of-2.md', '03-2-review-part-2-of-2.md', 'index.md']);
+  assert.match(fs.readFileSync(path.join(out, '03-2-review-part-2-of-2.md'), 'utf8'), /^## 2\.3 Study 3/);
+  assert.deepStrictEqual(split('# t.docx\n\n# 1 Introduction\n\nShort.\n', 500), ['01-1-introduction.md', 'index.md']);
+});
+
 test('extract.py --slides turns PDF pages into slides', { skip: noPython || noPypdf }, () => {
   const r = extractArgs([path.join(office(), 'thesis.pdf'), '--slides']);
   assert.strictEqual(r.status, 0, r.stderr);
@@ -355,4 +438,15 @@ test('render.py shows fixes and severities, hides template rows, and escapes HTM
   assert.match(page, /<span class="sev high">High<\/span>/);
   assert.match(page, /Uses &lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; more/);
   assert.doesNotMatch(page, /<script>alert/);
+});
+
+test('render.py marks status only in the Status column, and keeps an escaped pipe in its cell', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const page = renderMap(template
+    .replace('| C1 | | | | |', '| C1 | Users enroll faster | p. 40 | Partially, Table 4.2 | suggests |')
+    .replace('| N1 | | | | |', '| N1 | 120 \\| 118 | respondents | sample size | §3.3 |'));
+  assert.match(page, /<td data-label="Evidence offered">Partially, Table 4\.2<\/td>/);
+  assert.doesNotMatch(page, /class="status/);
+  assert.match(page, /<td data-label="Value">120 \| 118<\/td>/);
+  assert.doesNotMatch(page, /<p>-<\/p>/, 'the empty Gaps item is not shown as a dash');
 });
