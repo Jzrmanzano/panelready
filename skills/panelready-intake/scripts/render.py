@@ -116,10 +116,10 @@ def inline(text):
     return out
 
 
-def cell_html(text):
+def cell_html(text, header=""):
     low = text.strip().lower()
-    for word, cls, label in STATUS:
-        if low.startswith(word):
+    for word, cls, label in STATUS if header.lower() == "status" else ():
+        if re.match(re.escape(word) + r"\b", low):
             rest = text.strip()[len(word):]
             return '<span class="status %s">%s</span>%s' % (cls, label, inline(rest))
     removed = re.match(r"^\[REMOVED v\d+\]", text.strip())
@@ -129,7 +129,9 @@ def cell_html(text):
 
 
 def split_row(line):
-    return [c.strip() for c in line.strip().strip("|").split("|")]
+    """Cells of a Markdown table row. An escaped pipe (\\|) stays inside its cell."""
+    cells = re.split(r"(?<!\\)\|", line.strip().strip("|"))
+    return [c.strip().replace("\\|", "|") for c in cells]
 
 
 def parse(md):
@@ -173,7 +175,7 @@ def table_html(lines):
     out = ["<table><thead><tr>"] + ["<th%s>%s</th>" % (cls(i), esc(head[i])) for i in order] + ["</tr></thead><tbody>"]
     for r in body:
         r = r + [""] * (len(head) - len(r))
-        out.append("<tr data-item>" + "".join('<td%s data-label="%s">%s</td>' % (cls(i), html.escape(head[i]), cell_html(r[i]))
+        out.append("<tr data-item>" + "".join('<td%s data-label="%s">%s</td>' % (cls(i), html.escape(head[i]), cell_html(r[i], head[i]))
                                               for i in order) + "</tr>")
     out.append("</tbody></table>")
     return "".join(out)
@@ -234,7 +236,7 @@ def body_html(lines, ranked=False):
                 i += 1
             out.append(list_html(block, ranked))
             continue
-        if line.strip():
+        if line.strip() and line.strip() != "-":  # a lone "-" is an empty list item in the template
             para.append(line.strip())
         else:
             flush_para()
@@ -339,7 +341,11 @@ def main(argv):
     ap.add_argument("map", help="the thesis map, usually .defense/thesis-map.md")
     ap.add_argument("-o", "--out", help="where to write the page (default: next to the map, .html)")
     args = ap.parse_args(argv[1:])
-    with open(args.map, encoding="utf-8") as f:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    if not os.path.isfile(args.map):
+        sys.exit("%s: file not found. Run the intake first." % args.map)
+    with open(args.map, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
         md = f.read()
     out = args.out or os.path.splitext(args.map)[0] + ".html"
     with open(out, "w", encoding="utf-8", newline="\n") as f:

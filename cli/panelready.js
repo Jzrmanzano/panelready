@@ -38,17 +38,30 @@ const AGENTS = {
 
 const home = (p) => (p.startsWith('~/') ? path.join(os.homedir(), p.slice(2)) : p);
 
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
 function parseArgs(argv) {
   const opts = { _: [] };
   for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
+    let a = argv[i];
+    let inline; // --agent=codex
+    if (a.startsWith('--') && a.includes('=')) [a, inline] = [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)];
+    const value = () => {
+      const v = inline !== undefined ? inline : argv[++i];
+      if (!v || (inline === undefined && v.startsWith('-'))) fail(`${a} needs a value. Run "panelready help" for examples.`);
+      return v;
+    };
     if (a === '--global' || a === '-g') opts.global = true;
     else if (a === '--force' || a === '-f') opts.force = true;
     else if (a === '--all') opts.all = true;
-    else if (a === '--agent' || a === '-a') opts.agent = (opts.agent || []).concat(String(argv[++i] || '').split(','));
-    else if (a === '--dir') opts.dir = argv[++i];
-    else if (a === '--out') opts.out = argv[++i];
+    else if (a === '--agent' || a === '-a') opts.agent = (opts.agent || []).concat(value().split(','));
+    else if (a === '--dir') opts.dir = value();
+    else if (a === '--out') opts.out = value();
     else if (a === '--help' || a === '-h') opts._.unshift('help');
+    else if (a.startsWith('-')) fail(`Unknown option: ${a}. Run "panelready help" for the options.`);
     else opts._.push(a);
   }
   return opts;
@@ -98,8 +111,10 @@ function removeLegacySkills(skillsTarget) {
 function install(opts) {
   let ids;
   if (opts.all) ids = Object.keys(AGENTS);
-  else if (opts.agent && opts.agent.length) ids = opts.agent.map((s) => s.trim()).filter(Boolean);
-  else {
+  else if (opts.agent) {
+    ids = opts.agent.map((s) => s.trim()).filter(Boolean);
+    if (!ids.length) fail('No agent given. Run "panelready agents" for the list.');
+  } else {
     ids = detectAgents();
     if (!ids.length) {
       ids = ['universal'];
@@ -110,9 +125,8 @@ function install(opts) {
   }
   const unknown = ids.filter((id) => !AGENTS[id]);
   if (unknown.length) {
-    console.error(`Unknown agent: ${unknown.join(', ')}. Run "panelready agents" for the list,`);
-    console.error('or use: npx skills add Jzrmanzano/panelready -a <agent>');
-    process.exit(1);
+    fail(`Unknown agent: ${unknown.join(', ')}. Run "panelready agents" for the list,\n` +
+      'or use: npx skills add Jzrmanzano/panelready -a <agent>');
   }
 
   const scope = opts.global ? 'global' : 'project';
@@ -151,8 +165,11 @@ function install(opts) {
 
   console.log('\nDone. Your thesis data will live in .defense/ in your project; add it to .gitignore if the repo is public.');
   console.log('Start with: /intake <thesis file> in Claude Code, or ask your agent to "run PanelReady intake on <thesis file>".');
-  if (!findPython()) console.log('Note: Python 3 was not found. /ledger will apply the readiness rules by hand until you install it.');
+  if (!findPython()) console.log(`Note: Python 3 was not found. ${WITHOUT_PYTHON}`);
 }
+
+const WITHOUT_PYTHON = 'PanelReady still works, but it reads Word and PDF files less precisely, ' +
+  'applies the /ledger rules by hand, and skips the readable map page. Install Python 3 for all three.';
 
 function findPython() {
   for (const [cmd, ...args] of [['python3'], ['python'], ['py', '-3']]) {
@@ -160,6 +177,11 @@ function findPython() {
     if (r.status === 0 && /Python 3/.test((r.stdout || '') + (r.stderr || ''))) return [cmd, ...args].join(' ');
   }
   return null;
+}
+
+function hasPypdf(python) {
+  const [cmd, ...args] = python.split(' ');
+  return spawnSync(cmd, [...args, '-c', 'import pypdf'], { encoding: 'utf8' }).status === 0;
 }
 
 // ---- chat bundle (ChatGPT, Gemini, Claude.ai Projects and any chat app) ----
@@ -278,7 +300,8 @@ function agents() {
 function doctor() {
   const py = findPython();
   console.log(`Node ${process.version}`);
-  console.log(py ? `Python: ${py}` : 'Python 3: not found (needed only for exact /ledger readiness)');
+  console.log(py ? `Python: ${py}` : `Python 3: not found. ${WITHOUT_PYTHON}`);
+  if (py) console.log(hasPypdf(py) ? 'pypdf: installed (reads PDF files)' : `pypdf: not installed. To read PDF files: ${py} -m pip install pypdf`);
   const detected = detectAgents();
   console.log('Agents detected: ' + (detected.length ? detected.map((id) => AGENTS[id].name).join(', ') : 'none'));
   const places = new Set();

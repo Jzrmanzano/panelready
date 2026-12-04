@@ -295,7 +295,7 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-Only for exact `/ledger` numbers. Without Python, the AI applies the same rules by hand and tells you it did. ChatGPT can run the script with its built-in Python tool.
+It helps, but PanelReady works without it. Python 3 runs three small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, and one makes the readable map page. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the page, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools.
 
 </details>
 

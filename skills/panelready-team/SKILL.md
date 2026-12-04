@@ -19,7 +19,7 @@ Group defenses often fail on one question: the panel asks a member about a part 
    - **Ownership matrix**: section x member, with owner and ratings.
    - **Single points of failure**: sections where only one member rates `2`. If that member is absent or blanks, nobody can cover.
    - **Blind spots**: sections where nobody rates `2`.
-4. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other sections to learn), who teaches them, and which questions (by map ID) they should drill.
+4. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other sections to learn), who teaches them (the member who rates `2`; a blind spot has none, so they learn it from the thesis text and check it with the adviser), and which questions (by map ID) they should drill.
 
 ## In a mock panel
 In team mode, `panelready-spar` should:

@@ -156,6 +156,19 @@ PDF_PAGES = [
 ]
 
 
+# The usual layout in many universities: "CHAPTER II" on its own line with the title below it
+# (here running on to a second line), a contents page that lists the chapters, a running
+# header that repeats the chapter, a sentence that starts with "Chapter 2", and a blank page.
+CHAPTER_PAGES = [
+    ["iii", "TABLE OF CONTENTS", "CHAPTER I INTRODUCTION 1", "CHAPTER II", "METHODOLOGY AND DESIGN ........ 2"],
+    ["1", "CHAPTER I", "INTRODUCTION", "Chapter 2 describes the methods used in", "the study."],
+    ["2", "CHAPTER II", "METHODOLOGY AND", "DESIGN", "SUMMARY OF FINDINGS", "We surveyed 118 students."],
+    ["3", "Chapter II: Methodology and Design", "The survey ran for two weeks."],
+    [],
+    ["5", "REFERENCES", "Smith, J. (2020). Enrollment systems."],
+]
+
+
 def pdf(path, pages):
     """Write a minimal text PDF (Helvetica, one line per entry); an empty list makes a page with no text."""
     objs = []
@@ -199,4 +212,5 @@ if __name__ == "__main__":
     pdf(os.path.join(out, "scanned.pdf"), [[], []])
     # A title page with no printed number, as in most thesis formats.
     pdf(os.path.join(out, "titled.pdf"), [["A WEB-BASED ENROLLMENT SYSTEM", "THESIS"]] + PDF_PAGES)
+    pdf(os.path.join(out, "chapters.pdf"), CHAPTER_PAGES)
     print("ok")
