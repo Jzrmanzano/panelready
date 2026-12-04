@@ -114,7 +114,7 @@ Pick the tool you already use:
 |---|---|---|
 | **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
 | **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
-| **ChatGPT, Gemini, Claude.ai** | Add two files from `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
+| **ChatGPT, Gemini, Claude.ai** | Add files from `chat/` to a Project (a skill in Gemini) | [Details](#chatgpt-gemini-or-claudeai) |
 
 Then run your first session:
 
@@ -170,19 +170,33 @@ npx skills add Jzrmanzano/panelready
 
 No install needed. Everything is in the [`chat/`](chat/) folder. To download a file, open it and click the download button (the arrow pointing down) at the top right.
 
-1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
+**ChatGPT or Claude.ai**
+
+1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files.
 4. Start a chat in the project, attach your thesis with [`chat/extract.py`](chat/extract.py) and [`chat/render.py`](chat/render.py), and type `intake`.
 5. Download `thesis-map.md` (and the Word copy, `thesis-map.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
 
+**Gemini**
+
+Gemini replaced Gems with skills in November 2026. It will not use a skill that contains `.py` files, so leave the scripts out. Set it up on the web or the Mac app.
+
+1. Create a **skill** and paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
+2. Add [`chat/panelready.md`](chat/panelready.md) to the skill, and no other file.
+3. Start a chat, type `@` and pick the skill, attach your thesis, and type `intake`.
+4. Copy the map Gemini gives you into a text file and save it as `thesis-map.md`.
+5. To practice, start a new chat, type `@` and pick the skill, attach `thesis-map.md`, and type `spar`.
+
+Without the scripts, Gemini reads your thesis directly, works out readiness by hand and makes no Word copy of the map.
+
 > [!TIP]
-> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` as downloads: keep the latest copies in the project files. Keep your thesis **out** of the project files. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
+> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
 
 <details>
 <summary>Your plan supports uploading skills directly?</summary>
 
-Some ChatGPT and Claude.ai plans accept `SKILL.md` skills. Zip each folder in [`skills/`](skills/) and upload the zips instead of using a Project.
+Some ChatGPT and Claude.ai plans accept `SKILL.md` skills. Zip each folder in [`skills/`](skills/) and upload the zips instead of using a Project. Not in Gemini: those folders contain scripts, so Gemini will not use them. Use the Gemini steps above.
 
 </details>
 
@@ -272,6 +286,8 @@ Then try these steps over a few days. Start a new chat in the project for every 
 6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes?
 7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
 
+In Gemini, start every chat by typing `@` and picking the skill, attach `thesis-map.md` and `ledger.md` instead of keeping them in project files, and skip step 2 (Gemini makes no Word copy).
+
 In Claude Code, type the commands with a slash (`/intake thesis.docx`, `/spar 6`) and run `/clear` instead of starting a new chat.
 
 If something goes wrong, note the step: that is useful feedback too.
@@ -280,9 +296,10 @@ If something goes wrong, note the step: that is useful feedback too.
 |---|---|
 | You hit your usage limit | Continue in the same chat once the limit resets. The app says when. |
 | It cannot read your thesis | Try the other format: Word instead of PDF, or PDF instead of Word. A scanned PDF reads poorly. |
-| You get no Word copy of the map | Some apps cannot run the script that makes it. The map is still in `thesis-map.md`. |
+| You get no Word copy of the map | Some apps cannot run the script that makes it, and Gemini never can. The map is still in `thesis-map.md`. |
+| Gemini says skills with scripts cannot run | Remove the `.py` files from the skill. It only needs `panelready.md`. |
 | ChatGPT Free says the project is full | Free projects hold 5 files, and PanelReady needs 4. Remove any extra files, including your thesis. |
-| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. |
+| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. In Gemini, type `@` and pick the skill before your message. |
 
 Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://forms.gle/FG4Lu8vwBmKmRojj7)**. Describe problems in your own words rather than pasting text from your thesis.
 
@@ -317,7 +334,7 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 | Where | On a free plan |
 |---|---|
 | **Claude.ai** | Works. Free includes Projects, Skills and in-chat code execution, so the scripts run too. Your best free option. |
-| **Gemini** (a Gem) | Works. Free accounts can create Gems with uploaded files. |
+| **Gemini** (a skill) | Works, without the scripts: no Word copy of the map, and readiness is worked out by hand. Gems were replaced by skills in November 2026. |
 | **ChatGPT** (a Project) | Works. Free Projects hold 5 files, and PanelReady needs 4 (5 with team mode). |
 | **Antigravity** (Google's free coding agent) | Works: `npx skills add Jzrmanzano/panelready -a antigravity`. |
 | **Claude Code** | Needs a paid Claude plan or an API key. |
@@ -335,7 +352,7 @@ To make your limit last:
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-It helps, but PanelReady works without it. Python 3 runs three small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, and one makes the Word copy of the map. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools.
+It helps, but PanelReady works without it. Python 3 runs three small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, and one makes the Word copy of the map. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
 
 </details>
 

@@ -4,7 +4,8 @@
 
 This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py` and
-`render.py` only in the chat where you run intake or slides, so later chats do not carry them.
+`render.py` only in the chat where you run intake or slides, so later chats do not carry them. In Gemini,
+add it to a skill on its own: Gemini will not use a skill that contains `.py` files.
 
 ## How the skills map to chat
 
@@ -121,9 +122,10 @@ Judge only from the text. If an objective is answered somewhere unexpected (e.g.
 ### Fix before the defense
 Check the thesis against itself. These are errors a panelist can catch on the spot, so they get their own list, separate from the Exposure list:
 - **Figures that do not add up**: recompute every derived figure from the values the thesis gives: means and grand means of table rows, totals, percentages, and metrics from confusion-matrix counts (accuracy, precision, recall, F1). Flag a stated figure that does not match its inputs, or counts that do not fit the stated sample size. Put the arithmetic in **Evidence**.
+- **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. If one fits, it is not an error. If the thesis does not say which one it used, note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
 - **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
 
-Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list.
+Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list. The Evidence must show the mismatch on its own; if it does not, drop the item.
 
 ### Exposure list
 Rank the other likely panel targets, highest risk first, in the template's format: a severity (`[high]`, `[med]` or `[low]`), the risk in one line with its map IDs and locator, then **Why** and a **Likely question** worded the way a panelist would ask it. Look for:
@@ -168,12 +170,14 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 - Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
 - Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
 - Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
-- In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with: "Download `thesis-map.md` and `thesis-map.docx`. Add `thesis-map.md` to this Project's files, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit."
+- In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
+  - Keeping the map: "Download `thesis-map.md` and `thesis-map.docx`." Name only the files you gave. If you gave the map as a code block, say instead: "Copy the map above into a text file named `thesis-map.md` and keep it."
+  - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` to this Project's files, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md`, and type `spar`."
 - **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
 
 ### Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map in full and give it once, at the end, as a download (or one code block if you cannot create files). Tell the user to keep it and add it to the Project's files. If you can run Python, also give them `thesis-map.docx` made with `render.py`.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map in full and give it once, at the end, as a download (or one code block if you cannot create files). Tell the user to keep it and add it to the Project's files (in Gemini, to attach it in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
 
 ### Rules
 - Never fabricate thesis content, numbers or locators.
