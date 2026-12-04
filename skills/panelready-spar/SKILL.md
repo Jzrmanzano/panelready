@@ -63,5 +63,6 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 ## Rules
 - Stay in character as a panel during the session. Step out only for setup, stopping, or the debrief.
 - Stop immediately if the user says stop.
-- Never invent thesis content. If the user's answer raises something not in the map, treat it as `OUTSIDE-THESIS` and ask where it comes from.
+- Never invent thesis content. If the user's answer raises something not in the map, and `panelready-check` cannot find it in the converted thesis either, treat it as `OUTSIDE-THESIS` and ask where it comes from.
+- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add.
 - Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.

@@ -87,13 +87,13 @@ flowchart LR
     F -->|yes| G["🎓 Defense day"]
 ```
 
-1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a readable page of the whole map (`.defense/thesis-map.html`) to open in your browser or print. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
 4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED. A question in the bank that you have not been asked yet counts too: it keeps its chapter NOT READY until you answer it.
 
-<p align="center"><img src="assets/map-preview.png" alt="The readable thesis map for the sample capstone: a summary, the objectives with their status and page, and a red 'Fix before the defense' list" width="720"></p>
-<p align="center"><sub>The readable map for the sample capstone: objectives, fixes and weak spots first, each with its page in the margin.</sub></p>
+<p align="center"><img src="assets/map-preview.png" alt="The first page of the Word copy of the thesis map for the sample capstone: a summary, the objectives with their status and page, a red 'Fix before the defense' list, and the first weak spot with its likely question" width="720"></p>
+<p align="center"><sub>The Word copy of the map for a sample capstone: objectives, fixes and weak spots first, each with its page.</sub></p>
 
 ### Meet the panel
 
@@ -114,7 +114,7 @@ Pick the tool you already use:
 |---|---|---|
 | **Claude Code** | `/plugin install panelready --marketplace Jzrmanzano/panelready` | [Details](#claude-code) |
 | **Codex, Cursor, Gemini CLI, Copilot, OpenCode, Windsurf, Kiro** | `npx panelready install` | [Details](#codex-cursor-gemini-cli-copilot-and-more) |
-| **ChatGPT, Gemini, Claude.ai** | Add the files in `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
+| **ChatGPT, Gemini, Claude.ai** | Add two files from `chat/` to a Project | [Details](#chatgpt-gemini-or-claudeai) |
 
 Then run your first session:
 
@@ -172,11 +172,12 @@ No install needed. Everything is in the [`chat/`](chat/) folder.
 
 1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
-3. Upload [`chat/panelready.md`](chat/panelready.md), [`chat/readiness.py`](chat/readiness.py), [`chat/extract.py`](chat/extract.py) and [`chat/render.py`](chat/render.py) as project files.
-4. Upload your thesis and type `intake`.
+3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files.
+4. Start a chat in the project, attach your thesis with [`chat/extract.py`](chat/extract.py) and [`chat/render.py`](chat/render.py), and type `intake`.
+5. Download `thesis-map.md` (and the Word copy, `thesis-map.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
 
 > [!TIP]
-> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` as downloads. Keep them, and upload the latest copies when you start a new session.
+> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` as downloads: keep the latest copies in the project files. Keep your thesis **out** of the project files. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
 
 <details>
 <summary>Your plan supports uploading skills directly?</summary>
@@ -281,21 +282,24 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 |---|---|
 | **Claude.ai** | Works. Free includes Projects, Skills and in-chat code execution, so the scripts run too. Your best free option. |
 | **Gemini** (a Gem) | Works. Free accounts can create Gems with uploaded files. |
-| **ChatGPT** (a Project) | Works, with fewer files: free Projects hold 5 files. Use the lighter setup below. |
+| **ChatGPT** (a Project) | Works. Free Projects hold 5 files, and PanelReady needs 4 (5 with team mode). |
 | **Antigravity** (Google's free coding agent) | Works: `npx skills add Jzrmanzano/panelready -a antigravity`. |
 | **Claude Code** | Needs a paid Claude plan or an API key. |
 | **Cursor, Copilot, Codex** | Some offer small free tiers; check each plan. |
 
-**Lighter setup for ChatGPT Free:** paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into the project instructions and upload only [`chat/panelready.md`](chat/panelready.md) and your thesis. That leaves room for your `thesis-map.md` and `ledger.md`. Without the scripts, PanelReady applies the readiness rules by hand and skips the HTML page, and it tells you when it does.
-
 **Usage limits:** free plans cap how much you can do in a few hours. Reading a long thesis takes a good share of that, so intake may need two sittings. In a chat app, continue in the same chat once the limit resets. In a coding agent, intake saves the map after every chapter and marks it as in progress, so run `/intake` again later and it carries on from the next chapter.
+
+To make your limit last:
+- **Practice in a new chat** after intake (`/clear` in Claude Code), so the thesis you just read is not carried along with every question.
+- **Keep your thesis out of a chat app's project files.** Attach it only in the intake chat. The map replaces it for practice.
+- The Word copy of the map is made by a script, so it costs nothing extra.
 
 </details>
 
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-It helps, but PanelReady works without it. Python 3 runs three small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, and one makes the readable map page. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the page, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools.
+It helps, but PanelReady works without it. Python 3 runs three small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, and one makes the Word copy of the map. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools.
 
 </details>
 

@@ -19,7 +19,7 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
 | `intake-objectives` | A first intake traces each objective to its results and flags the one never answered |
 | `intake-resume` | An intake that stopped part way carries on from the next part, keeps what was already mapped, and finishes the map |
-| `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the readable map (needs Bash, see below) |
+| `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the Word copy of the map (needs Bash, see below) |
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
 | `ledger-readiness` | A chapter with a FAILED question is NOT READY, one with every high question SOLID twice is READY, and the FAILED question is drilled first |
 | `team-gaps` | Team mode finds the single points of failure and the blind spot from the members' ratings, and writes `team.md` |

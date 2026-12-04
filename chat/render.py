@@ -1,132 +1,41 @@
 #!/usr/bin/env python3
-"""Render a PanelReady thesis map as one readable, printable HTML page.
+"""Turn a PanelReady thesis map into a Word document the student can open, print and share.
 
-Usage: python3 render.py .defense/thesis-map.md [-o .defense/thesis-map.html]   (Windows: py -3 render.py ...)
+Usage: python3 render.py .defense/thesis-map.md [-o .defense/thesis-map.docx]   (Windows: py -3 render.py ...)
 
-Standard library only. The page puts objectives, fixes and weak spots first, sets every
-item's page locator in the margin, folds the reference tables away, and has a search box.
-It needs no internet: fonts, styles and script are all inside the file.
+Standard library only. The document puts objectives, fixes and weak spots first, gives every
+item its page, and uses Word headings, so the navigation pane lists every section. It opens in
+Word, Google Docs, WPS and LibreOffice, on a computer or a phone. A script writes it, so it
+costs the AI no tokens beyond running this command.
 """
 import argparse
-import html
 import os
 import re
 import sys
+import zipfile
+from xml.sax.saxutils import escape
 
 OPEN_SECTIONS = ("objectives", "fix before the defense", "exposure list")
 STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"))
 LOCATOR_HEADERS = ("locator", "where answered")
 SEVERITY = {"high": "High", "med": "Medium", "low": "Low"}
 
-CSS = """
-:root{--ink:#0E1525;--paper:#FCFCFD;--muted:#5B6472;--rule:#D7DCE3;--ok:#15803D;--ok-wash:#EEF8F1;
---warn:#B45309;--warn-wash:#FDF4E7;--pen:#B91C1C;--pen-wash:#FCEFEF;--focus:#2563EB}
-@media (prefers-color-scheme:dark){:root{--ink:#E6E9EF;--paper:#0E1525;--muted:#9AA3B2;--rule:#2A3446;
---ok:#4ADE80;--ok-wash:#11261A;--warn:#FBBF24;--warn-wash:#2A2110;--pen:#F87171;--pen-wash:#2B1518;--focus:#93C5FD}}
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);
-font-family:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;font-size:17px;line-height:1.6;
-font-variant-numeric:tabular-nums}
-main{max-width:62rem;margin:0 auto;padding:2.5rem 1.5rem 4rem}
-.bar{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--rule)}
-.bar div{max-width:62rem;margin:0 auto;padding:.6rem 1.5rem;display:flex;gap:1rem;align-items:center;
-font-family:system-ui,"Segoe UI",sans-serif;font-size:.9rem;color:var(--muted)}
-.bar strong{color:var(--ink);font-weight:600}
-.bar input{width:min(18rem,50vw);font:inherit;color:var(--ink);background:var(--paper);
-border:1px solid var(--rule);border-radius:4px;padding:.35rem .6rem}
-.bar output{margin-left:auto;text-align:right}
-header{margin:1rem 0 2rem}
-header h1{font-size:2.1rem;line-height:1.2;font-weight:600;margin:0 0 .6rem;max-width:34ch;letter-spacing:-.01em}
-header p{margin:.2rem 0;color:var(--muted);max-width:70ch}
-.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.4rem 2rem;margin:1.5rem 0 0;
-padding:1rem 0 0;border-top:1px solid var(--rule);list-style:none}
-.glance li{padding-left:1rem;position:relative}
-.glance li::before{content:"";position:absolute;left:0;top:.65em;width:.45rem;height:.45rem;border-radius:50%;background:var(--rule)}
-.glance li.wide{grid-column:1/-1;color:var(--muted)}
-.glance li.ok::before{background:var(--ok)}.glance li.warn::before{background:var(--warn)}.glance li.no::before{background:var(--pen)}
-h2{font-size:1.3rem;line-height:1.3;font-weight:600;margin:2.75rem 0 .9rem;padding-top:.9rem;border-top:2px solid var(--ink)}
-section>p{max-width:70ch}
-table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}
-th,td{text-align:left;vertical-align:top;padding:.5rem .65rem;border-bottom:1px solid var(--rule)}
-th{font-weight:600;font-size:.85rem;color:var(--muted)}
-td.loc,th.loc{width:9.5rem;text-align:right;color:var(--muted);font-size:.9rem;border-right:1px solid var(--rule);padding:.5rem .9rem .5rem 0}
-td.id{width:3.2rem;color:var(--muted);font-size:.88rem;white-space:nowrap}
-.status{display:inline-block;font-weight:600;font-size:.92rem;padding:0 .45rem;border-radius:3px;white-space:nowrap}
-.status.ok{color:var(--ok);background:var(--ok-wash)}.status.partial{color:var(--warn);background:var(--warn-wash)}
-.status.no{color:var(--pen);background:var(--pen-wash)}
-.flag{color:var(--pen);font-weight:600}
-.removed{text-decoration:line-through;color:var(--muted)}
-section.fix{border-left:4px solid var(--pen);background:var(--pen-wash);padding:0 1.25rem .5rem;margin-top:2.75rem}
-section.fix h2{border-top:0;color:var(--pen);margin-top:0;padding-top:1.1rem}
-section.fix td,section.fix th{border-bottom-color:color-mix(in srgb,var(--pen) 25%,transparent)}
-section.fix td.loc{border-right-color:color-mix(in srgb,var(--pen) 25%,transparent)}
-ol.ranked{padding-left:1.6rem;max-width:72ch}
-ol.ranked>li{margin:0 0 1.1rem;padding-left:.3rem}
-ol.ranked>li::marker{font-weight:600}
-ol.ranked ul{margin:.3rem 0 0;padding-left:1.1rem;color:var(--muted)}
-.sev{display:inline-block;font-weight:600;font-size:.85rem;padding:0 .45rem;margin-right:.4rem;border-radius:3px;vertical-align:.05em}
-.sev.high{color:var(--pen);background:var(--pen-wash)}.sev.med{color:var(--warn);background:var(--warn-wash)}
-.sev.low{color:var(--muted);background:color-mix(in srgb,var(--rule) 45%,transparent)}
-details{border-top:1px solid var(--rule)}
-details:last-of-type{border-bottom:1px solid var(--rule)}
-summary{cursor:pointer;padding:.85rem 0;font-weight:600;font-size:1.08rem}
-summary span{font-weight:400;color:var(--muted);margin-left:.4rem}
-details[open] summary{padding-bottom:.4rem}
-.reference h2{margin-bottom:.4rem}
-code{font-size:.9em}
-[hidden]{display:none!important}
-mark{background:color-mix(in srgb,var(--warn) 30%,transparent);color:inherit}
-:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-footer{margin-top:3rem;color:var(--muted);font-size:.9rem;max-width:70ch}
-@media (max-width:40rem){body{font-size:16px}main{padding:1.5rem 1rem 3rem}header h1{font-size:1.6rem}
-.bar div{padding:.5rem 1rem}.bar span,.bar output{display:none}.bar input{width:auto;flex:1;margin-left:.5rem}
-table,tbody,tr,td{display:block;width:100%}thead{display:none}
-tr{padding:.6rem 0;border-bottom:1px solid var(--rule)}td{border:0;padding:.15rem 0}
-td.loc,td.id{width:auto;text-align:left;border:0;padding:0;display:inline-block;margin-right:.6rem}
-td:not(.loc):not(.id)::before{content:attr(data-label);display:block;font-size:.8rem;color:var(--muted)}
-section.fix{padding:0 .9rem .5rem}}
-@media print{.bar{display:none}body{background:#fff;color:#000;font-size:11pt}main{padding:0;max-width:none}
-section.fix{background:none}h2{break-after:avoid}tr,li{break-inside:avoid}summary span{display:none}}
-"""
+INK, MUTED, RULE = "0E1525", "5B6472", "D7DCE3"
+COLOR = {"ok": "15803D", "partial": "B45309", "no": "B91C1C", "high": "B91C1C", "med": "B45309", "low": MUTED}
+WASH = {"ok": "EEF8F1", "partial": "FDF4E7", "no": "FCEFEF", "high": "FCEFEF", "med": "FDF4E7", "low": "F1F3F6"}
+HEAD_FILL, FIX_FILL = "F1F3F6", "FCEFEF"
+PAGE_W, MARGIN = 11906, 1134  # A4 in twentieths of a point, 2 cm margins
+TEXT_W = PAGE_W - 2 * MARGIN
+SMALL = 18  # table text, in half-points (9 pt)
 
-SCRIPT = """
-const q=document.getElementById('q'),out=document.getElementById('n');
-q.addEventListener('input',()=>{const t=q.value.trim().toLowerCase();let n=0;
-document.querySelectorAll('[data-item]').forEach(el=>{const hit=!t||el.textContent.toLowerCase().includes(t);
-el.hidden=!hit;if(hit&&t){n++;const d=el.closest('details');if(d)d.open=true;}});
-out.textContent=t?(n+(n===1?' match':' matches')):'';});
-window.addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>d.open=true));
-"""
+W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+PKG_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
+DOC_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+WML = "application/vnd.openxmlformats-officedocument.wordprocessingml"
 
 
-def esc(text):
-    return html.escape(text, quote=False)
-
-
-def inline(text):
-    """Escape, then apply the little Markdown the map uses: **bold**, `code` and severity tags."""
-    out = esc(text.strip())
-    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
-    out = re.sub(r"\*\*\[(high|med|low)\]\*\*|\[(high|med|low)\]",
-                 lambda m: '<span class="sev {0}">{1}</span>'.format(
-                     m.group(1) or m.group(2), SEVERITY[m.group(1) or m.group(2)]), out)
-    out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
-    out = out.replace("NO JUSTIFICATION IN TEXT", '<span class="flag">NO JUSTIFICATION IN TEXT</span>')
-    return out
-
-
-def cell_html(text, header=""):
-    low = text.strip().lower()
-    for word, cls, label in STATUS if header.lower() == "status" else ():
-        if re.match(re.escape(word) + r"\b", low):
-            rest = text.strip()[len(word):]
-            return '<span class="status %s">%s</span>%s' % (cls, label, inline(rest))
-    removed = re.match(r"^\[REMOVED v\d+\]", text.strip())
-    if removed:
-        return '<span class="removed">%s</span>' % inline(text)
-    return inline(text)
-
+# ---------------------------------------------------------------- reading the map
 
 def split_row(line):
     """Cells of a Markdown table row. An escaped pipe (\\|) stays inside its cell."""
@@ -148,40 +57,32 @@ def parse(md):
     return title, sections
 
 
-def table_html(lines):
+def meta_dict(lines):
+    meta = {}
+    for line in lines:
+        m = re.match(r"^-\s*([^:]+):\s*(.*)$", line.strip())
+        if m and m.group(2).strip() and not m.group(2).strip().startswith("("):
+            meta[m.group(1).strip().lower()] = m.group(2).strip()
+    return meta
+
+
+def table_rows(lines):
+    """(header, body rows) of a Markdown table, without the template's example rows."""
     rows = [split_row(l) for l in lines if l.strip().startswith("|")]
     rows = [r for r in rows if not all(c and set(c) <= set("-: ") for c in r)]
     if not rows:
-        return ""
+        return None, []
     head = rows[0]
-    # Drop the template's example rows: an ID row with no main text, or any row with nothing in it.
+    # An ID row with no main text, or any row with nothing in it, is the template's example.
     if head[0].lower() in ("id", ""):
         body = [r for r in rows[1:] if len(r) > 1 and r[1]]
     else:
         body = [r for r in rows[1:] if any(r)]
-    if not body:
-        return '<p class="empty">Nothing listed.</p>'
-    order = list(range(len(head)))
-    loc = next((i for i, h in enumerate(head) if h.lower() in LOCATOR_HEADERS), None)
-    if loc is not None:  # the page goes in the left margin, then the ID
-        order = [loc] + [i for i in order if i != loc]
-
-    def cls(i):
-        if i == loc:
-            return ' class="loc"'
-        if i == 0 and head[0].lower() == "id":
-            return ' class="id"'
-        return ""
-    out = ["<table><thead><tr>"] + ["<th%s>%s</th>" % (cls(i), esc(head[i])) for i in order] + ["</tr></thead><tbody>"]
-    for r in body:
-        r = r + [""] * (len(head) - len(r))
-        out.append("<tr data-item>" + "".join('<td%s data-label="%s">%s</td>' % (cls(i), html.escape(head[i]), cell_html(r[i], head[i]))
-                                              for i in order) + "</tr>")
-    out.append("</tbody></table>")
-    return "".join(out)
+    return head, [r + [""] * (len(head) - len(r)) for r in body]
 
 
-def list_html(lines, ranked):
+def list_items(lines):
+    """[(text, [sub-items])] from a numbered or bulleted Markdown list."""
     items, current = [], None
     for line in lines:
         m = re.match(r"^(\d+)\.\s+(.*)$", line.strip()) if not line.startswith((" ", "\t")) else None
@@ -195,116 +96,243 @@ def list_html(lines, ranked):
             items.append(current)
         elif line.strip() and current is not None:
             current[0] += " " + line.strip()
-    items = [i for i in items if i[0].strip() and not i[0].strip().startswith("[IDs]")]
-    if not items:
-        return '<p class="empty">Nothing listed.</p>'
-    tag = "ol" if ranked else "ul"
-    out = ['<%s class="%s">' % (tag, "ranked" if ranked else "plain")]
-    for text, subs in items:
-        out.append("<li data-item>" + inline(text))
-        if subs:
-            out.append("<ul>" + "".join("<li>%s</li>" % inline(s) for s in subs) + "</ul>")
-        out.append("</li>")
-    out.append("</%s>" % tag)
+    return [i for i in items if i[0].strip() and not i[0].strip().startswith("[IDs]")]
+
+
+# ---------------------------------------------------------------- writing Word XML
+# Element order inside w:rPr, w:pPr, w:tcPr and w:tblPr follows the schema: Word rejects some files otherwise.
+
+def clean(text):
+    """Drop control characters, which XML (and so Word) cannot hold."""
+    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+
+
+def run(text, bold=False, italic=False, strike=False, color=None, size=None, shade=None, mono=False):
+    text = clean(text)
+    if not text:
+        return ""
+    props = []
+    if mono:
+        props.append('<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>')
+    if bold:
+        props.append("<w:b/>")
+    if italic:
+        props.append("<w:i/>")
+    if strike:
+        props.append("<w:strike/>")
+    if color:
+        props.append('<w:color w:val="%s"/>' % color)
+    if size:
+        props.append('<w:sz w:val="%d"/><w:szCs w:val="%d"/>' % (size, size))
+    if shade:
+        props.append('<w:shd w:val="clear" w:color="auto" w:fill="%s"/>' % shade)
+    rpr = "<w:rPr>%s</w:rPr>" % "".join(props) if props else ""
+    return '<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>' % (rpr, escape(text))
+
+
+TAB = "<w:r><w:tab/></w:r>"
+INLINE = re.compile(r"`(?P<code>[^`]+)`|\*\*\[(?P<sev1>high|med|low)\]\*\*|\[(?P<sev2>high|med|low)\]"
+                    r"|\*\*(?P<bold>[^*]+)\*\*|(?P<flag>NO JUSTIFICATION IN TEXT)")
+
+
+def severity_run(sev, **base):
+    return run(" %s " % SEVERITY[sev], **dict(base, bold=True, color=COLOR[sev], shade=WASH[sev])) + run(" ", **base)
+
+
+def runs(text, **base):
+    """Runs for one piece of map text: **bold**, `code`, severity tags and the no-justification flag."""
+    out, pos = [], 0
+    text = text.strip()
+    for m in INLINE.finditer(text):
+        out.append(run(text[pos:m.start()], **base))
+        if m.group("code") == "NO JUSTIFICATION IN TEXT":
+            out.append(run(m.group("code"), **dict(base, bold=True, color=COLOR["no"])))
+        elif m.group("code"):
+            out.append(run(m.group("code"), **dict(base, mono=True)))
+        elif m.group("sev1") or m.group("sev2"):
+            out.append(severity_run(m.group("sev1") or m.group("sev2"), **base))
+        elif m.group("bold"):
+            out.append(run(m.group("bold"), **dict(base, bold=True)))
+        else:
+            out.append(run(m.group("flag"), **dict(base, bold=True, color=COLOR["no"])))
+        pos = m.end()
+    out.append(run(text[pos:], **base))
     return "".join(out)
 
 
-def body_html(lines, ranked=False):
-    """Paragraphs, then a table or a list, in the order they appear."""
-    out, para, block = [], [], []
+def para(content, style=None, keep_next=False, page_break=False, before=None, after=None, left=None, hanging=None,
+         jc=None):
+    props = []
+    if style:
+        props.append('<w:pStyle w:val="%s"/>' % style)
+    if keep_next:
+        props.append("<w:keepNext/>")
+    if page_break:
+        props.append("<w:pageBreakBefore/>")
+    if before is not None or after is not None:
+        props.append("<w:spacing%s%s/>" % (' w:before="%d"' % before if before is not None else "",
+                                           ' w:after="%d"' % after if after is not None else ""))
+    if left is not None:
+        props.append('<w:ind w:left="%d"%s/>' % (left, ' w:hanging="%d"' % hanging if hanging else ""))
+    if jc:
+        props.append('<w:jc w:val="%s"/>' % jc)
+    ppr = "<w:pPr>%s</w:pPr>" % "".join(props) if props else ""
+    return "<w:p>%s%s</w:p>" % (ppr, content)
 
-    def flush_para():
-        if para:
-            out.append("<p>%s</p>" % inline(" ".join(para)))
-            para.clear()
-    i = 0
+
+def cell_runs(text, header):
+    """A table cell: status words become a coloured label, a removed item is struck through."""
+    base = {"size": SMALL}
+    low = text.strip().lower()
+    if header.lower() == "status":
+        for word, key, label in STATUS:
+            if re.match(re.escape(word) + r"\b", low):
+                return run(label, **dict(base, bold=True, color=COLOR[key], shade=WASH[key])) + runs(text.strip()[len(word):], **base)
+    if re.match(r"^\[REMOVED v\d+\]", text.strip()):
+        return runs(text, **dict(base, strike=True, color=MUTED))
+    if header.lower() in LOCATOR_HEADERS or header.lower() == "id":
+        return runs(text, **dict(base, color=MUTED))
+    return runs(text, **base)
+
+
+def column_widths(head, body, order):
+    """Fixed widths for IDs, pages and status; the rest shares the line by how much text it holds."""
+    fixed = {"id": 620, "locator": 1300, "status": 1350, "map ids": 1000, "answered by": 1000}
+    widths, weights = {}, {}
+    for i in order:
+        name = head[i].lower()
+        if name in fixed:
+            widths[i] = fixed[name]
+        else:
+            avg = sum(len(r[i]) for r in body) / max(len(body), 1)
+            weights[i] = min(max(avg, len(head[i]), 8), 80)
+    rest = TEXT_W - sum(widths.values())
+    for i, w in weights.items():
+        widths[i] = int(rest * w / sum(weights.values()))
+    return [widths[i] for i in order]
+
+
+def table(lines, head_fill=HEAD_FILL):
+    head, body = table_rows(lines)
+    if head is None:
+        return ""
+    if not body:
+        return para(run("Nothing listed.", italic=True, color=MUTED))
+    order = list(range(len(head)))
+    loc = next((i for i, h in enumerate(head) if h.lower() in LOCATOR_HEADERS), None)
+    if loc is not None:  # the page comes first, then the ID, so a printed copy reads like an index
+        order = [loc] + [i for i in order if i != loc]
+    widths = column_widths(head, body, order)
+    border = '<w:%s w:val="single" w:sz="4" w:space="0" w:color="%s"/>'
+    out = ['<w:tbl><w:tblPr><w:tblW w:w="%d" w:type="dxa"/><w:tblBorders>%s%s%s</w:tblBorders>'
+           '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="50" w:type="dxa"/><w:left w:w="90" w:type="dxa"/>'
+           '<w:bottom w:w="50" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+           % (TEXT_W, border % ("top", RULE), border % ("bottom", RULE), border % ("insideH", RULE)),
+           "<w:tblGrid>%s</w:tblGrid>" % "".join('<w:gridCol w:w="%d"/>' % w for w in widths)]
+
+    def cell(width, content, fill=None, jc=None):
+        shade = '<w:shd w:val="clear" w:color="auto" w:fill="%s"/>' % fill if fill else ""
+        return '<w:tc><w:tcPr><w:tcW w:w="%d" w:type="dxa"/>%s</w:tcPr>%s</w:tc>' % (
+            width, shade, para(content, after=0, jc=jc))
+
+    out.append('<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>%s</w:tr>' % "".join(
+        cell(w, run(head[i], bold=True, color=MUTED, size=SMALL), head_fill, "right" if i == loc else None)
+        for i, w in zip(order, widths)))
+    for r in body:
+        out.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>%s</w:tr>" % "".join(
+            cell(w, cell_runs(r[i], head[i]), None, "right" if i == loc else None) for i, w in zip(order, widths)))
+    out.append("</w:tbl>")
+    return "".join(out) + para("", after=0)  # Word needs a paragraph between two tables
+
+
+def item_list(lines, ranked):
+    items = list_items(lines)
+    if not items:
+        return para(run("Nothing listed.", italic=True, color=MUTED))
+    out = []
+    for n, (text, subs) in enumerate(items, 1):
+        mark = run("%d." % n, bold=True) if ranked else run("•")
+        # keep_next holds an item and its "Why" and "Likely question" lines on one page.
+        out.append(para(mark + TAB + runs(text), keep_next=bool(subs), left=360, hanging=360, after=40 if subs else 120))
+        for k, sub in enumerate(subs):
+            last = k == len(subs) - 1
+            label = re.match(r"^([A-Z][\w ]{0,24}):\s*(.*)$", sub)
+            body = run(label.group(1) + ": ", bold=True, color=MUTED) + runs(label.group(2)) if label else runs(sub)
+            out.append(para(body, keep_next=not last, left=360, after=120 if last else 40))
+    return "".join(out)
+
+
+def body(lines, ranked=False, head_fill=HEAD_FILL):
+    """Paragraphs, tables and lists, in the order they appear."""
+    out, text, i = [], [], 0
+
+    def flush():
+        if text:
+            out.append(para(runs(" ".join(text))))
+            text.clear()
     while i < len(lines):
         line = lines[i]
         if line.strip().startswith("|"):
-            flush_para()
+            flush()
             block = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 block.append(lines[i])
                 i += 1
-            out.append(table_html(block))
+            out.append(table(block, head_fill))
             continue
         if re.match(r"^(\d+\.|-)\s", line.strip()):
-            flush_para()
+            flush()
             block = []
             while i < len(lines) and (re.match(r"^(\d+\.|-)\s", lines[i].strip()) or lines[i].startswith((" ", "\t"))):
                 block.append(lines[i])
                 i += 1
-            out.append(list_html(block, ranked))
+            out.append(item_list(block, ranked))
             continue
-        if line.strip() and line.strip() != "-":  # a lone "-" is an empty list item in the template
-            para.append(line.strip())
+        if line.strip() and line.strip() != "-":  # a lone "-" is the template's empty list item
+            text.append(line.strip())
         else:
-            flush_para()
+            flush()
         i += 1
-    flush_para()
+    flush()
     return "".join(out)
 
 
-def meta_dict(lines):
-    meta = {}
-    for line in lines:
-        m = re.match(r"^-\s*([^:]+):\s*(.*)$", line.strip())
-        if m and m.group(2).strip() and not m.group(2).strip().startswith("("):
-            meta[m.group(1).strip().lower()] = m.group(2).strip()
-    return meta
-
-
-def glance_html(lines):
-    items = []
+def glance(lines):
+    out = []
     for line in lines:
         text = line.strip()[2:].strip() if line.strip().startswith("- ") else ""
         if not text:
             continue
         low = text.lower()
-        tone = ""
+        tone = None
         if low.startswith("objectives"):
-            tone = "no" if re.search(r"[1-9]\d* not answered", low) else "warn" if re.search(r"[1-9]\d* partial", low) else "ok"
+            tone = "no" if re.search(r"[1-9]\d* not answered", low) else "partial" if re.search(r"[1-9]\d* partial", low) else "ok"
         elif low.startswith("fix before"):
             tone = "no" if re.search(r":\s*[1-9]", low) else "ok"
         elif low.startswith("weak spots"):
-            tone = "warn"
-        elif low.startswith("mapped"):
-            tone = "wide"
-        items.append('<li class="%s">%s</li>' % (tone, inline(text)))
-    return '<ul class="glance">%s</ul>' % "".join(items) if items else ""
+            tone = "partial"
+        dot = run("●", color=COLOR[tone]) if tone else run("●", color=RULE)
+        out.append(para(dot + TAB + runs(text, color=None if tone else MUTED), left=280, hanging=280, after=40))
+    return "".join(out)
 
 
-def render(md, source_name="thesis-map.md"):
+def document(md, source_name):
     _, sections = parse(md)
     by_name = {t.lower(): (t, lines) for t, lines in sections}
     meta = meta_dict(by_name.get("meta", ("", []))[1])
     title = meta.get("title", "Thesis map")
-    facts = [meta.get("level", ""), meta.get("discipline", "")]
-    subtitle = " in ".join(f for f in facts if f and "|" not in f)
-    detail = []
+    facts = [f for f in (meta.get("level", ""), meta.get("discipline", "")) if f and "|" not in f]
+    detail = " in ".join(facts)
+    detail = detail[:1].upper() + detail[1:] + "." if detail else ""
     if meta.get("version"):
-        detail.append("Map %s" % meta["version"])
-    if meta.get("source file"):
-        detail.append("from %s" % meta["source file"])
-    lines = [
-        "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
-        "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
-        "<title>%s: thesis map</title><style>%s</style></head><body>" % (esc(title), CSS),
-        '<div class="bar"><div><strong>PanelReady</strong><span>Thesis map</span>'
-        '<output id="n" aria-live="polite"></output>'
-        '<input id="q" type="search" placeholder="Find a number, page or word" aria-label="Find in the map">'
-        '</div></div><main>',
-        "<header><h1>%s</h1>" % esc(title),
-    ]
-    if subtitle:
-        lines.append("<p>%s.</p>" % esc(subtitle[0].upper() + subtitle[1:]))
-    if detail:
-        lines.append("<p>%s.</p>" % esc(" ".join(detail)))
+        detail += " Map %s%s." % (meta["version"], " from " + meta["source file"] if meta.get("source file") else "")
+    out = [para(run(title), style="Title")]
+    if detail.strip():
+        out.append(para(run(detail.strip(), color=MUTED), after=40))
     if meta.get("read"):
-        lines.append("<p>Read: %s</p>" % inline(meta["read"]))
+        out.append(para(run("Read: ", color=MUTED) + runs(meta["read"], color=MUTED), after=40))
     if "at a glance" in by_name:
-        lines.append(glance_html(by_name["at a glance"][1]))
-    lines.append("</header>")
+        out.append(para("", after=60) + glance(by_name["at a glance"][1]))
 
     shown = {"meta", "at a glance"}
     for key in OPEN_SECTIONS:
@@ -312,34 +340,102 @@ def render(md, source_name="thesis-map.md"):
         if not match:
             continue
         shown.add(match)
-        name, body = by_name[match]
-        cls = ' class="fix"' if key == "fix before the defense" else ""
+        name, lines = by_name[match]
+        fix = key == "fix before the defense"
         heading = "Weak spots the panel is likely to probe" if key == "exposure list" else name
-        lines.append("<section%s><h2>%s</h2>%s</section>" % (cls, esc(heading), body_html(body, ranked=(key == "exposure list"))))
+        out.append(para(run(heading, color=COLOR["no"] if fix else None), style="Heading1"))
+        out.append(body(lines, ranked=key == "exposure list", head_fill=FIX_FILL if fix else HEAD_FILL))
 
     rest = [(t, b) for t, b in sections if t.lower() not in shown]
     if rest:
-        lines.append('<section class="reference"><h2>The rest of the map</h2>')
-        for name, body in rest:
-            count = sum(1 for l in body if l.strip().startswith("|") and re.match(r"^\|\s*[A-Z]\d+\s*\|", l.strip())
-                        and any(c for c in split_row(l)[1:]))
-            label = esc(re.sub(r"\s*\(.*\)$", "", name))
-            lines.append("<details><summary>%s%s</summary>%s</details>" % (
-                label, "<span>%d</span>" % count if count else "", body_html(body)))
+        # The reference tables start on a new page, so the first pages are what to fix and practise.
+        out.append(para(run("The rest of the map"), style="Heading1", page_break=True))
+        for name, lines in rest:
+            count = sum(1 for l in lines if re.match(r"^\|\s*[A-Z]\d+\s*\|", l.strip()) and any(split_row(l)[1:]))
+            label = re.sub(r"\s*\(.*\)$", "", name) + (" (%d)" % count if count else "")
+            out.append(para(run(label), style="Heading2"))
+            out.append(body(lines))
         if meta.get("appendices"):
-            lines.append("<details><summary>Appendices</summary><p>%s</p></details>" % inline(meta["appendices"]))
-        lines.append("</section>")
+            out.append(para(run("Appendices"), style="Heading2") + para(runs(meta["appendices"])))
 
-    lines.append("<footer>Made by PanelReady from %s. The map records what the thesis says, with the page "
-                 "for each item. It is practice material, not a verdict on the thesis.</footer>" % esc(source_name))
-    lines.append("</main><script>%s</script></body></html>" % SCRIPT)
-    return "\n".join(lines) + "\n"
+    out.append(para(run("Made by PanelReady from %s. The map records what the thesis says, with the page for each "
+                        "item. It is practice material, not a verdict on the thesis." % source_name,
+                        italic=True, color=MUTED), before=360))
+    section = ('<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="%d" w:h="16838"/>'
+               '<w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="567" w:footer="567" w:gutter="0"/>'
+               "</w:sectPr>" % (PAGE_W, MARGIN, MARGIN, MARGIN, MARGIN))
+    return title, ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="%s" xmlns:r="%s">'
+                   "<w:body>%s%s</w:body></w:document>" % (W_NS, R_NS, "".join(out), section))
+
+
+STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="{w}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/>
+<w:color w:val="{ink}"/><w:sz w:val="21"/><w:szCs w:val="21"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault>
+<w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
+<w:pPr><w:spacing w:after="120" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:b/><w:sz w:val="40"/><w:szCs w:val="40"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
+<w:pPr><w:keepNext/><w:pBdr><w:top w:val="single" w:sz="12" w:space="6" w:color="{ink}"/></w:pBdr><w:spacing w:before="400" w:after="160"/>
+<w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>
+<w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Footer"><w:name w:val="footer"/><w:basedOn w:val="Normal"/>
+<w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:rPr><w:color w:val="{muted}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>
+</w:styles>""".format(w=W_NS, ink=INK, muted=MUTED)
+
+FOOTER = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="%s"><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
+          '<w:r><w:t xml:space="preserve">PanelReady thesis map · page </w:t></w:r>'
+          '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>' % W_NS)
+
+SETTINGS = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="%s"><w:compat>'
+            '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>'
+            "</w:compat></w:settings>" % W_NS)  # without it, Word opens the file in "Compatibility Mode"
+
+
+def write_docx(path, title, document_xml):
+    parts = {
+        "[Content_Types].xml": (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/word/document.xml" ContentType="%s.document.main+xml"/>'
+            '<Override PartName="/word/styles.xml" ContentType="%s.styles+xml"/>'
+            '<Override PartName="/word/settings.xml" ContentType="%s.settings+xml"/>'
+            '<Override PartName="/word/footer1.xml" ContentType="%s.footer+xml"/>'
+            '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+            "</Types>" % (WML, WML, WML, WML)),
+        "_rels/.rels": (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="%s">'
+            '<Relationship Id="rId1" Type="%s/officeDocument" Target="word/document.xml"/>'
+            '<Relationship Id="rId2" Type="%s/metadata/core-properties" Target="docProps/core.xml"/>'
+            "</Relationships>" % (PKG_REL, DOC_REL, PKG_REL)),
+        "docProps/core.xml": (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
+            'xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>%s</dc:title><dc:creator>PanelReady</dc:creator>'
+            "</cp:coreProperties>" % escape(clean(title + ": thesis map"))),
+        "word/_rels/document.xml.rels": (
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="%s">'
+            '<Relationship Id="rId1" Type="%s/styles" Target="styles.xml"/>'
+            '<Relationship Id="rId2" Type="%s/footer" Target="footer1.xml"/>'
+            '<Relationship Id="rId3" Type="%s/settings" Target="settings.xml"/>'
+            "</Relationships>" % (PKG_REL, DOC_REL, DOC_REL, DOC_REL)),
+        "word/document.xml": document_xml,
+        "word/styles.xml": STYLES,
+        "word/settings.xml": SETTINGS,
+        "word/footer1.xml": FOOTER,
+    }
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for name, data in parts.items():
+            z.writestr(name, data.encode("utf-8"))
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(prog="render.py", description="Render a PanelReady thesis map as an HTML page.")
+    ap = argparse.ArgumentParser(prog="render.py", description="Turn a PanelReady thesis map into a Word document.")
     ap.add_argument("map", help="the thesis map, usually .defense/thesis-map.md")
-    ap.add_argument("-o", "--out", help="where to write the page (default: next to the map, .html)")
+    ap.add_argument("-o", "--out", help="where to write it (default: next to the map, .docx)")
     args = ap.parse_args(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -347,10 +443,21 @@ def main(argv):
         sys.exit("%s: file not found. Run the intake first." % args.map)
     with open(args.map, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
         md = f.read()
-    out = args.out or os.path.splitext(args.map)[0] + ".html"
-    with open(out, "w", encoding="utf-8", newline="\n") as f:
-        f.write(render(md, os.path.basename(args.map)))
+    out = args.out or os.path.splitext(args.map)[0] + ".docx"
+    title, document_xml = document(md, os.path.basename(args.map))
+    try:
+        write_docx(out, title, document_xml)
+    except PermissionError:
+        sys.exit("Could not write %s: it is probably open in Word. Close it and run this again." % out)
     print("wrote %s" % out)
+    # Earlier versions wrote an HTML page; remove it so an outdated copy is not opened by mistake.
+    old = os.path.splitext(out)[0] + ".html"
+    if os.path.isfile(old):
+        with open(old, encoding="utf-8", errors="replace") as f:
+            ours = "<strong>PanelReady</strong>" in f.read()
+        if ours:
+            os.remove(old)
+            print("removed %s (an older HTML copy of the map)" % old)
 
 
 if __name__ == "__main__":

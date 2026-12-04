@@ -25,7 +25,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 ### Long theses
 `--split` writes one file per chapter (long sections in parts) to `.defense/thesis/`, and an `index.md` listing each part's pages and size. Read `index.md` first, then work through the parts in order:
-- **Chapters**: read each one in full. Save the map after every chapter, so a long session never loses work. Until the last part is done, keep Meta's `Read:` line as `in progress: <parts read so far>`, so a stopped intake can be resumed; replace it with what was read once the map is finished.
+- **Chapters**: read each one in full. After each chapter, add its items to the map file (see **Writing the map**), so a long session never loses work. Until the last part is done, keep Meta's `Read:` line as `in progress: <parts read so far>`, so a stopped intake can be resumed; replace it with what was read once the map is finished.
 - **Front matter**: read the abstract, the definition of terms and the notations (they feed Terms). Skim the rest.
 - **Appendices**: read closely the ones that hold instruments, results, statistical tables, or anything the body cites. For source code, raw data, letters, certificates and screenshots, note what they are and where they start (list them under Appendices in Meta) without mapping them line by line.
 - **References**: skip them, except to check that a source the body relies on is listed.
@@ -37,13 +37,13 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 ## First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
-2. Fill `templates/thesis-map.md` (in this skill's folder), set `Version: v1`, and save it to `.defense/thesis-map.md` in the user's project (create the folder if needed).
+2. Copy `templates/thesis-map.md` (in this skill's folder) to `.defense/thesis-map.md` in the user's project (create the folder if needed), set `Version: v1`, and fill it as you read (see **Writing the map**).
 3. Give every item an ID and a **locator** (chapter, section, page, table or figure). If the source has no page numbers, use chapter and section. If you cannot tell, write `locator unknown`. Never invent one.
 4. Record only what the text says. Quote or tightly paraphrase. Do not add what the thesis "should" say.
 5. **Trace every objective** (see below) once the other blocks are filled.
 6. **Check the thesis against itself** and fill **Fix before the defense** (see below).
 7. Build the **Exposure list** (below), then fill **At a glance** with the real counts.
-8. Render the readable view and reply to the student as set out in **Presenting the map**.
+8. Make the Word copy and reply to the student as set out in **Presenting the map**.
 
 ## Update mode (revised thesis)
 1. Read the revised thesis in full, then compare it with the existing map item by item.
@@ -63,11 +63,19 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
 | Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
-| Numbers | N1.. | Every sample size, percentage, metric, date, count, with units, meaning and locator |
+| Numbers | N1.. | Sample sizes and counts, headline results and metrics, dates, and every figure an objective, claim, conclusion or the abstract uses, with units, meaning and locator. For a large data table (item-by-item survey results, raw scores), record its key figures (totals, means, the highest and lowest rows, any the text discusses) and the table's locator, not every cell |
 | Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
 | Limitations | L1.. | Limitations and delimitations the thesis admits |
 | Scope exclusions | S1.. | Things the thesis says it does not cover |
 | Terms | T1.. | Key terms and how the thesis defines them |
+
+Keep every cell short: a tight paraphrase or a quote of at most about 15 words. The locator points to the full text, and every later session reads the whole map, so a lean map saves the student's usage limit each time.
+
+## Writing the map
+Writing is the most expensive part of an intake, so write each item once:
+- Add rows with small edits: after each chapter, append its new rows to the tables they belong in. Never rewrite the whole file, which costs the full map again every time.
+- Do not read the map back to check what you wrote: the edit already confirms it.
+- Fill **At a glance**, **Fix before the defense** and the **Exposure list** at the end, when every chapter is in.
 
 ## Tracing objectives
 "Where did you answer Objective 3?" is one of the most common panel questions. For each objective, find the results (`C`, `N` items) that answer it and where the conclusion states the answer. Fill **Answered by** with those map IDs and **Where answered** with their locators, then set **Status**:
@@ -95,11 +103,11 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 Do not repeat Fix items here.
 
 ## Presenting the map
-The map file is written for the other PanelReady skills. The student reads your reply and a rendered view. Render the view with the script bundled in this skill's folder:
+The map file is written for the other PanelReady skills. The student reads your reply and a Word copy of the map. Make the Word copy with the script bundled in this skill's folder:
 ```
 python3 <this skill's folder>/scripts/render.py .defense/thesis-map.md
 ```
-It writes `.defense/thesis-map.html`, a page the student can open in a browser and print: objectives, fixes and weak spots first, every item with its page in the margin, and the reference tables folded away. If Python is not available, skip it and say so.
+It writes `.defense/thesis-map.docx`, which opens in Word, Google Docs or WPS, on a computer or a phone: objectives, fixes and weak spots first, every item with its page, and the reference tables after them. The script writes the file, so it costs no tokens: never write the document yourself. If Python is not available, skip it and say so.
 
 Then reply in this shape. Use real counts and page numbers, short sentences, and leave out any part that is empty:
 
@@ -122,17 +130,17 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 **Please check**
 - <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read.>
 
-Open `.defense/thesis-map.html` to see the whole map. Next: `/spar` for a mock defense, or `/check` to test one answer.
+Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````
 - Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
 - Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
 - Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
-- In a chat app, write the commands without the slash (`spar`, `check`).
+- In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with: "Download `thesis-map.md` and `thesis-map.docx`. Add `thesis-map.md` to this Project's files, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit."
 - **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset or retired, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
 
 ## Storage
-- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the readable view at `.defense/thesis-map.html`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. Give them each file you create or change as a download (or one code block if you cannot create files), and tell them to keep it and upload it at the start of every later session. If you can run Python, also give them `thesis-map.html` made with the uploaded `render.py`.
+- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map in full and give it once, at the end, as a download (or one code block if you cannot create files). Tell the user to keep it and add it to the Project's files. If you can run Python, also give them `thesis-map.docx` made with `render.py`.
 
 ## Rules
 - Never fabricate thesis content, numbers or locators.

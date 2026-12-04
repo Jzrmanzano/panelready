@@ -417,50 +417,70 @@ test('extract.py says when a PDF has no text layer', { skip: noPython || noPypdf
 
 const RENDER = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'render.py');
 
-function renderMap(mapText) {
+// Every part must be well-formed XML: Word refuses a file with one bad part.
+const DUMP_DOCX = 'import sys, zipfile, xml.dom.minidom\nz = zipfile.ZipFile(sys.argv[1])\n' +
+  'for n in z.namelist():\n    xml.dom.minidom.parseString(z.read(n))\n' +
+  'sys.stdout.reconfigure(encoding="utf-8")\nsys.stdout.write(z.read("word/document.xml").decode("utf-8"))';
+
+function renderMap(mapText, before = () => {}) {
   const dir = tmp();
   const mapFile = path.join(dir, 'thesis-map.md');
   fs.writeFileSync(mapFile, mapText);
+  before(dir);
   const [cmd, args] = PY;
   const r = spawnSync(cmd, [...args, RENDER, mapFile], { encoding: 'utf8' });
   assert.strictEqual(r.status, 0, r.stderr);
-  return fs.readFileSync(path.join(dir, 'thesis-map.html'), 'utf8');
+  const docx = path.join(dir, 'thesis-map.docx');
+  const dump = spawnSync(cmd, [...args, '-c', DUMP_DOCX, docx], { encoding: 'utf8' });
+  assert.strictEqual(dump.status, 0, dump.stderr);
+  return { xml: dump.stdout, docx, dir, stdout: r.stdout };
 }
 
-test('render.py turns a thesis map into one self-contained page, key sections first', { skip: noPython }, () => {
-  const page = renderMap(read('evals', 'fixtures', 'thesis-map.md'));
-  assert.match(page, /^<!doctype html>/);
-  assert.match(page, /<h1>EnrollEase: A Web-Based Enrollment System for Northfield State College<\/h1>/);
-  assert.match(page, /<span class="status partial">Partial<\/span>/);
-  assert.match(page, /<span class="status no">Not answered<\/span>/);
-  assert.ok(page.indexOf('<h2>Objectives</h2>') < page.indexOf('Weak spots the panel'), 'objectives come before weak spots');
-  assert.ok(page.indexOf('Weak spots the panel') < page.indexOf('<summary>Claims'), 'reference tables come last');
-  assert.match(page, /<td class="loc" data-label="Locator">§1\.2<\/td>/, 'page locator sits in the margin column');
-  assert.doesNotMatch(page, /<link|<script src|@import|https?:\/\//, 'no external resources');
+// A run's text with its formatting: `<w:r><w:rPr>...</w:rPr><w:t>text</w:t></w:r>`.
+const styledRun = (color, text) => new RegExp(`<w:color w:val="${color}"/>(?:(?!</w:r>).)*>${text}</w:t>`);
+
+test('render.py writes a Word copy of the map: key sections first, as Word headings', { skip: noPython }, () => {
+  const { xml, docx, stdout } = renderMap(read('evals', 'fixtures', 'thesis-map.md'));
+  assert.match(stdout, /wrote .*thesis-map\.docx/);
+  assert.match(xml, /<w:pStyle w:val="Heading1"\/>/, 'sections are headings, so Word lists them in the navigation pane');
+  assert.match(xml, styledRun('B45309', 'Partial'), 'a partial objective is marked in amber');
+  assert.match(xml, styledRun('B91C1C', 'Not answered'), 'an unanswered objective is marked in red');
+  // Read it back with PanelReady's own converter: the structure survives.
+  const lines = extract(docx).stdout.split('\n');
+  for (const line of ['# EnrollEase: A Web-Based Enrollment System for Northfield State College', '# Objectives',
+    '# Weak spots the panel is likely to probe', '## Claims (3)',
+    '| §1.5 | S1 | Satellite campuses; the system covers the main campus only |']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  const at = (l) => lines.indexOf(l);
+  assert.ok(at('# Objectives') < at('# Weak spots the panel is likely to probe'), 'objectives come before weak spots');
+  assert.ok(at('# Weak spots the panel is likely to probe') < at('## Claims (3)'), 'reference tables come last');
 });
 
-test('render.py shows fixes and severities, hides template rows, and escapes HTML', { skip: noPython }, () => {
+test('render.py shows fixes and severities, hides template rows, and escapes XML', { skip: noPython }, () => {
   const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
-  const blank = renderMap(template);
-  assert.doesNotMatch(blank, /the arithmetic, or both statements/, 'template example rows are hidden');
-  const filled = template
+  assert.doesNotMatch(renderMap(template).xml, /the arithmetic, or both statements/, 'template example rows are hidden');
+  const { xml } = renderMap(template
     .replace('| F1 | | (the arithmetic, or both statements) | | |', '| F1 | Grand mean misstated | 20.48 / 5 = 4.10, not 4.26 | p. 43 | N10 |')
-    .replace('| C1 | | | | |', '| C1 | Uses <script>alert(1)</script> & more | p. 2 | x | "shows" |');
-  const page = renderMap(filled);
-  assert.match(page, /<section class="fix"><h2>Fix before the defense<\/h2>/);
-  assert.match(page, /Grand mean misstated/);
-  assert.match(page, /<span class="sev high">High<\/span>/);
-  assert.match(page, /Uses &lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; more/);
-  assert.doesNotMatch(page, /<script>alert/);
+    .replace('| C1 | | | | |', '| C1 | Uses <script>alert(1)</script> & more\f | p. 2 | x | "shows" |'));
+  assert.match(xml, styledRun('B91C1C', 'Fix before the defense'), 'the Fix heading is red');
+  assert.match(xml, /Grand mean misstated/);
+  assert.match(xml, styledRun('B91C1C', ' High '), 'a [high] tag becomes a red label');
+  assert.match(xml, /Uses &lt;script&gt;alert\(1\)&lt;\/script&gt; &amp; more/, 'escaped, and the form feed is dropped');
 });
 
-test('render.py marks status only in the Status column, and keeps an escaped pipe in its cell', { skip: noPython }, () => {
+test('render.py marks status only in the Status column, keeps an escaped pipe, and replaces an old HTML copy', { skip: noPython }, () => {
   const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
-  const page = renderMap(template
+  const { xml, dir, stdout } = renderMap(template
     .replace('| C1 | | | | |', '| C1 | Users enroll faster | p. 40 | Partially, Table 4.2 | suggests |')
-    .replace('| N1 | | | | |', '| N1 | 120 \\| 118 | respondents | sample size | §3.3 |'));
-  assert.match(page, /<td data-label="Evidence offered">Partially, Table 4\.2<\/td>/);
-  assert.doesNotMatch(page, /class="status/);
-  assert.match(page, /<td data-label="Value">120 \| 118<\/td>/);
-  assert.doesNotMatch(page, /<p>-<\/p>/, 'the empty Gaps item is not shown as a dash');
+    .replace('| N1 | | | | |', '| N1 | 120 \\| 118 | respondents | sample size | §3.3 |'),
+  (d) => fs.writeFileSync(path.join(d, 'thesis-map.html'), '<div class="bar"><div><strong>PanelReady</strong></div></div>'));
+  assert.match(xml, />Partially, Table 4\.2<\/w:t>/);
+  assert.doesNotMatch(xml, />Partial<\/w:t>/, 'no status label outside the Status column');
+  assert.match(xml, />120 \| 118<\/w:t>/);
+  assert.ok(!fs.existsSync(path.join(dir, 'thesis-map.html')), 'the outdated HTML copy is removed');
+  assert.match(stdout, /removed .*thesis-map\.html/);
+  // Someone else's file with that name is left alone.
+  const kept = renderMap(template, (d) => fs.writeFileSync(path.join(d, 'thesis-map.html'), '<p>my notes</p>'));
+  assert.ok(fs.existsSync(path.join(kept.dir, 'thesis-map.html')));
 });

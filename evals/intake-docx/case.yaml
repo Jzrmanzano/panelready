@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: intake-docx
-description: A first intake from a Word file runs the bundled converter, keeps the section numbers as locators, and renders the readable map. Needs Bash (see evals/README.md).
+description: A first intake from a Word file runs the bundled converter, keeps the section numbers as locators, and makes the Word copy of the map. Needs Bash (see evals/README.md).
 # Tagged only "bash", so `--tag check intake ...` on native Windows (no Bash sandbox) leaves it out.
 tags: [bash]
 context:
@@ -39,4 +39,4 @@ graders:
     target: { source: file, path: .defense/thesis-map.md }
   - name: rendered-view
     type: file_exists
-    path: ".defense/thesis-map.html"
+    path: ".defense/thesis-map.docx"
