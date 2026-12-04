@@ -324,6 +324,9 @@ def document(md, source_name):
     facts = [f for f in (meta.get("level", ""), meta.get("discipline", "")) if f and "|" not in f]
     detail = " in ".join(facts)
     detail = detail[:1].upper() + detail[1:] + "." if detail else ""
+    approach = meta.get("approach", "")
+    if approach and "|" not in approach:
+        detail += " %s study." % (approach[:1].upper() + approach[1:])
     if meta.get("version"):
         detail += " Map %s%s." % (meta["version"], " from " + meta["source file"] if meta.get("source file") else "")
     out = [para(run(title), style="Title")]

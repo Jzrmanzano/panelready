@@ -54,6 +54,9 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
+## Qualitative studies
+In a qualitative study, the evidence is the participants' accounts the thesis reports. Describing a theme as true of a whole group ("teachers feel...") when the thesis draws it from its participants is `OVERCLAIM`. Giving a count that differs from the thesis ("all twelve" when it reports 8 of 12) is `NUMBER-MISMATCH`. A quote or participant story the thesis does not report, appendices included, is `OUTSIDE-THESIS`, even if the student remembers it from the interviews.
+
 ## Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
 - If the map has no entry for something the answer relies on (often a figure from a large table, which the map summarizes), search the converted thesis for it before judging: `.defense/thesis/` or `.defense/thesis.md`, or the thesis file itself if it was Markdown or text. Use Grep for the figure or a key phrase rather than reading whole files. If you find it, judge it from the matching text, cite the nearest page marker above the match, and add it to the map as a new item (next free ID) so it is found directly next time. If there is no converted thesis (as in a chat app), or the search finds nothing, say "not found in the thesis map" rather than guessing.

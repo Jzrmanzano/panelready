@@ -66,6 +66,7 @@ test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
+  assert.strictEqual(read('chat', 'stats.py'), read('skills', 'panelready-intake', 'scripts', 'stats.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -143,7 +144,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'render.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----
@@ -483,4 +484,46 @@ test('render.py marks status only in the Status column, keeps an escaped pipe, a
   // Someone else's file with that name is left alone.
   const kept = renderMap(template, (d) => fs.writeFileSync(path.join(d, 'thesis-map.html'), '<p>my notes</p>'));
   assert.ok(fs.existsSync(path.join(kept.dir, 'thesis-map.html')));
+});
+
+// ---- stats.py ----
+
+const STATS = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'stats.py');
+
+function stats(args) {
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, STATS, ...args], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  return r.stdout.replace(/\r\n/g, '\n');
+}
+
+test('stats.py recomputes p for t, F, r, chi-square and z, allowing for rounding', { skip: noPython }, () => {
+  // Reference values from scipy: t(28) = 2.10 gives p = .0449, F(2, 57) = 3.40 gives .0403.
+  const out = stats(['Table 4.3: t(28) = 2.10, p = .045', 'F(2, 57) = 3.40, p = .040', 'p. 41: χ²(3, N = 120) = 9.10, p = .028',
+    'r(48) = .32, p = .023', 'z = 1.96, p = .05', 'Table 4.5: t = 2.10, df = 58, p-value = .040', 'F(1, 98) = 0.85, p > .05']);
+  assert.match(out, /^OK +Table 4\.3: t\(28\) = 2\.10, p = \.045 +\[recomputed p = \.0444 to \.0453 \(two-tailed\)\]$/m);
+  assert.match(out, /^OK +F\(2, 57\) = 3\.40, p = \.040 +\[recomputed p = \.0401 to \.0405 \(upper tail\)\]$/m);
+  assert.match(out, /^OK +p\. 41: χ²\(3, N = 120\)/m, 'reads chi-square with N, and prints any characters');
+  assert.match(out, /^OK +Table 4\.5: t = 2\.10, df = 58/m, 'reads a separate df');
+  assert.match(out, /Checked 7: 7 OK$/m);
+});
+
+test('stats.py flags results that do not fit, and says why', { skip: noPython }, () => {
+  const out = stats(['t(58) = 1.20, p = .03', 't(30) = 1.80, p < .05', 't(40) = 2.10, p = .032', 'r(30) = 1.20, p = .01',
+    'chi-square(2) = 4.20, p < .05', 't(28) = −3.50, p = .000', 't = 2.1, p = .04', 'M = 3.45, SD = 0.5']);
+  assert.match(out, /^DECISION FLIPS +t\(58\) = 1\.20, p = \.03 +\[recomputed p = \.2331 to \.2370 \(two-tailed\); reported as significant at alpha 0\.05, but it is not\]$/m);
+  assert.match(out, /^ONE-TAILED\? +t\(30\) = 1\.80, p < \.05 .*fits a one-tailed test/m);
+  assert.match(out, /^INCONSISTENT +t\(40\) = 2\.10, p = \.032 +\[recomputed p = \.0416 to \.0425/m, 'same side of .05, but the wrong p');
+  assert.match(out, /^IMPOSSIBLE +r\(30\) = 1\.20.*r cannot be beyond -1 or 1/m);
+  assert.match(out, /^DECISION FLIPS +chi-square\(2\) = 4\.20/m);
+  assert.match(out, /^INCONSISTENT +t\(28\) = −3\.50, p = \.000 +\[recomputed p = \.0016/m, 'SPSS .000 means below .0005');
+  assert.match(out, /^UNREADABLE +t = 2\.1, p = \.04 +\[give the degrees of freedom/m);
+  assert.match(out, /^UNREADABLE +M = 3\.45, SD = 0\.5 +\[no test result/m);
+});
+
+test('stats.py reads a file of results and uses the alpha it is given', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'results.txt');
+  fs.writeFileSync(file, '﻿p. 44: t(28) = 2.10, p = .008\n\n');
+  assert.match(stats(['-f', file]), /^INCONSISTENT +p\. 44/m, 'both significant at .05');
+  assert.match(stats(['-f', file, '--alpha', '.01']), /^DECISION FLIPS +p\. 44.*at alpha 0\.01, but it is not/m);
 });
