@@ -38,15 +38,16 @@ Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file
 ## Readiness rules
 Per question, counting only attempts after its latest `RESET` or `RETIRED` event:
 - `retired`: the latest event is `RETIRED` and there is no attempt after it. Ignored for readiness.
+- `unasked`: registered in the Questions table but never attempted (e.g. a question `panelready-slides` added).
 - `stale`: reset, with no attempt since.
 - `failed`: the latest attempt is `FAILED`.
 - `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
 - `shaky`: anything else.
 
 Per chapter, ignoring retired questions:
-- `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`.
+- `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`. A registered `high` question that was never asked is not `solid`, so it keeps the chapter `NOT READY`.
 - `NOT READY`: otherwise.
-- `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions logged, so readiness cannot be judged.
+- `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions, so readiness cannot be judged.
 
 ## Running
 Run the script bundled in this skill's folder:
@@ -55,7 +56,7 @@ python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md
 ```
 On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so.
 
-Present the readiness table, then the "Drill next" list (failed first, then stale, then shaky; higher severity first). If the script prints **Warnings**, act on them:
+Present the readiness table, then the "Drill next" list (failed first, then stale, then unasked, then shaky; higher severity first). If the script prints **Warnings**, act on them:
 - A graded QID that is not registered: add its row to the Questions table.
 - Possible duplicate questions (same chapter and Map IDs): tell the user, and use the older QID from now on.
 

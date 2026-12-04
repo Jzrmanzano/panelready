@@ -7,7 +7,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
-- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale or shaky.
+- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ## Setup (ask once, with defaults)
@@ -32,7 +32,7 @@ Order of priority:
 2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
-5. Questions that `panelready-slides` registered from the student's deck, if any.
+5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
 6. Remaining high-severity claims, methods and numbers.
 7. Low-severity items, only if time remains.
 

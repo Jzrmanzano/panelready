@@ -61,10 +61,10 @@ PanelReady is built for that moment.
 After each session, `/ledger` shows where you stand. This is real output for [`examples/ledger.sample.md`](examples/ledger.sample.md):
 
 ```
-Chapter    Questions  Solid  Shaky Failed  Stale  Readiness
-Ch3                2      1      1      0      0  READY
-Ch4                2      0      0      1      1  NOT READY
-Ch5                1      0      1      0      0  NO HIGH-SEVERITY QUESTIONS YET
+Chapter    Questions  Solid  Shaky Failed  Stale  Unasked  Readiness
+Ch3                2      1      1      0      0        0  READY
+Ch4                2      0      0      1      1        0  NOT READY
+Ch5                1      0      1      0      0        0  NO HIGH-SEVERITY QUESTIONS YET
 
 Drill next:
   Q-C4-baseline [failed, high] choice of baseline
@@ -90,7 +90,7 @@ flowchart LR
 1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a readable page of the whole map (`.defense/thesis-map.html`) to open in your browser or print. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
-4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED.
+4. **Ledger.** Every grade is appended to your ledger. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED. A question in the bank that you have not been asked yet counts too: it keeps its chapter NOT READY until you answer it.
 
 <p align="center"><img src="assets/map-preview.png" alt="The readable thesis map for the sample capstone: a summary, the objectives with their status and page, and a red 'Fix before the defense' list" width="720"></p>
 <p align="center"><sub>The readable map for the sample capstone: objectives, fixes and weak spots first, each with its page in the margin.</sub></p>
@@ -247,7 +247,7 @@ Your presentation is the first thing the panel questions. `/slides deck.pptx` re
 | 4 | "62% faster" | `SUPPORTED` | 47 to 18 minutes is 61.7% faster (Table 4.2) |
 | 5 | "proven ... on all campuses" | `CONTRADICTS` | Main campus only (§1.5) |
 
-It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them.
+It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones.
 
 ## FAQ
 

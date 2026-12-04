@@ -181,7 +181,7 @@ Open `.defense/thesis-map.html` to see the whole map. Next: `/spar` for a mock d
 
 ### Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
-- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale or shaky.
+- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ### Setup (ask once, with defaults)
@@ -206,7 +206,7 @@ Order of priority:
 2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
-5. Questions that `panelready-slides` registered from the student's deck, if any.
+5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
 6. Remaining high-severity claims, methods and numbers.
 7. Low-severity items, only if time remains.
 
@@ -397,15 +397,16 @@ Readiness is computed by `scripts/readiness.py`, not by opinion. Create the file
 ### Readiness rules
 Per question, counting only attempts after its latest `RESET` or `RETIRED` event:
 - `retired`: the latest event is `RETIRED` and there is no attempt after it. Ignored for readiness.
+- `unasked`: registered in the Questions table but never attempted (e.g. a question `panelready-slides` added).
 - `stale`: reset, with no attempt since.
 - `failed`: the latest attempt is `FAILED`.
 - `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
 - `shaky`: anything else.
 
 Per chapter, ignoring retired questions:
-- `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`.
+- `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`. A registered `high` question that was never asked is not `solid`, so it keeps the chapter `NOT READY`.
 - `NOT READY`: otherwise.
-- `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions logged, so readiness cannot be judged.
+- `NO HIGH-SEVERITY QUESTIONS YET`: the chapter has only `med` or `low` questions, so readiness cannot be judged.
 
 ### Running
 Run the script bundled in this skill's folder:
@@ -414,7 +415,7 @@ python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md
 ```
 On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger. If Python is not available at all, apply the rules by hand and say so.
 
-Present the readiness table, then the "Drill next" list (failed first, then stale, then shaky; higher severity first). If the script prints **Warnings**, act on them:
+Present the readiness table, then the "Drill next" list (failed first, then stale, then unasked, then shaky; higher severity first). If the script prints **Warnings**, act on them:
 - A graded QID that is not registered: add its row to the Questions table.
 - Possible duplicate questions (same chapter and Map IDs): tell the user, and use the older QID from now on.
 

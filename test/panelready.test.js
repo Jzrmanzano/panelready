@@ -173,7 +173,7 @@ const LOG = '| QID | Chapter | Severity | Topic | Session | Grade |\n|-----|----
 test('readiness.py grades the sample ledger, including a reset question', { skip: noPython }, () => {
   const out = readiness(read('examples', 'ledger.sample.md'));
   assert.match(out, /Ch3 .* READY\n/);
-  assert.match(out, /Ch4 +2 +0 +0 +1 +1  NOT READY/);
+  assert.match(out, /Ch4 +2 +0 +0 +1 +1 +0  NOT READY/);
   assert.match(out, /Ch5 .* NO HIGH-SEVERITY QUESTIONS YET/);
   assert.match(out, /Drill next:\n {2}Q-C4-baseline \[failed, high\].*\n {2}Q-C4-accuracy \[stale, high\]/);
   assert.doesNotMatch(out, /Warnings:/);
@@ -216,8 +216,22 @@ test('readiness.py prints any characters on Windows, and reads an escaped pipe a
   assert.doesNotMatch(out, /Warnings:/);
 });
 
-test('readiness.py says when nothing has been graded yet', { skip: noPython }, () => {
-  assert.match(readiness(read('skills', 'panelready-ledger', 'templates', 'ledger.md')), /^No graded answers yet\./);
+test('readiness.py says when there are no questions yet', { skip: noPython }, () => {
+  assert.match(readiness(read('skills', 'panelready-ledger', 'templates', 'ledger.md')), /^No questions yet\./);
+});
+
+test('readiness.py: a registered high question never asked keeps its chapter NOT READY', { skip: noPython }, () => {
+  // Q-slide is what /slides registers: in the bank, with no attempts yet.
+  const bank = BANK + '| Q-a | Ch4 | high | N1 | a? |\n' +
+    '| Q-slide | Ch4 | high | N4 | Your slide says 62% faster. Faster than what, measured how, and for whom? |\n' +
+    '| Q-low | Ch5 | low | S1 | c? |\n\n';
+  const solidTwice = '| Q-a | Ch4 | high | t | s1 | SOLID |\n| Q-a | Ch4 | high | t | s2 | SOLID |\n';
+  const out = readiness(bank + LOG + solidTwice);
+  assert.match(out, /Ch4 +2 +1 +0 +0 +0 +1  NOT READY/);
+  assert.match(out, /Ch5 +1 +0 +0 +0 +0 +1  NO HIGH-SEVERITY QUESTIONS YET/, 'an unasked low question does not block');
+  assert.match(out, /Drill next:\n {2}Q-slide \[unasked, high\] Your slide says 62% faster\. Faster than what, measured\.\.\.\n {2}Q-low \[unasked, low\] c\?/);
+  const answered = solidTwice + '| Q-slide | Ch4 | high | t | s1 | SOLID |\n| Q-slide | Ch4 | high | t | s2 | SOLID |\n';
+  assert.match(readiness(bank + LOG + answered), /Ch4 +2 +2 +0 +0 +0 +0  READY/);
 });
 
 // ---- extract.py ----
