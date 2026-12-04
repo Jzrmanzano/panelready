@@ -7,7 +7,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## Preconditions
 - `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
-- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale or shaky.
+- If `.defense/ledger.md` exists, run the readiness script (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
 ## Setup (ask once, with defaults)
@@ -32,7 +32,7 @@ Order of priority:
 2. **Fix before the defense** items. A panelist who spots one will press on it (severity `high`): ask about the figure itself, not about the error, and see whether the student repeats it.
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
-5. Questions that `panelready-slides` registered from the student's deck, if any.
+5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
 6. Remaining high-severity claims, methods and numbers.
 7. Low-severity items, only if time remains.
 
@@ -63,5 +63,6 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 ## Rules
 - Stay in character as a panel during the session. Step out only for setup, stopping, or the debrief.
 - Stop immediately if the user says stop.
-- Never invent thesis content. If the user's answer raises something not in the map, treat it as `OUTSIDE-THESIS` and ask where it comes from.
+- Never invent thesis content. If the user's answer raises something not in the map, and `panelready-check` cannot find it in the converted thesis either, treat it as `OUTSIDE-THESIS` and ask where it comes from.
+- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add.
 - Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.

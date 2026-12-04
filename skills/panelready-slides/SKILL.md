@@ -48,6 +48,6 @@ A defense starts with the presentation, and panels question what is on the scree
 
 ## Rules
 - Judge against the thesis map, not against the world. If the slide is right but the thesis says otherwise, flag it and say so.
-- If a slide relies on something the map does not have, say "not found in the map" rather than guessing.
+- If a slide relies on something the map does not have, search the converted thesis for it as `panelready-check` describes (Grep, not whole files) before saying "not found in the thesis map". Never guess.
 - Do not rewrite the slides. Say what to fix: the deck is the student's.
 - Short quotes only (under 15 words) when citing the thesis.

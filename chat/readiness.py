@@ -6,7 +6,8 @@ Usage: python3 readiness.py .defense/ledger.md   (Windows: py -3 readiness.py ..
 The ledger has a Questions table (QID | Chapter | Severity | Map IDs | Question)
 and an Attempts table (QID | Chapter | Severity | Topic | Session | Grade).
 Tables are found by their header row, so a ledger with only an Attempts table
-(the older format) still works.
+(the older format) still works. A registered question with no attempts is
+"unasked"; a high-severity one keeps its chapter NOT READY.
 """
 import os
 import re
@@ -63,7 +64,8 @@ def parse(path):
                     warn(f"line {n}: {rec['qid']} is registered twice; the first row is used")
                     continue
                 ids = frozenset(i.upper() for i in re.split(r"[,;\s]+", rec["map ids"]) if i)
-                questions[rec["qid"]] = {"chapter": rec["chapter"], "severity": severity, "map_ids": ids}
+                questions[rec["qid"]] = {"chapter": rec["chapter"], "severity": severity, "map_ids": ids,
+                                         "question": rec["question"]}
             else:
                 grade = rec["grade"].upper()
                 if grade not in GRADES | EVENTS:
@@ -102,6 +104,13 @@ def main(path):
         if qid in bank:
             q["chapter"], q["severity"] = bank[qid]["chapter"], bank[qid]["severity"]
         q["status"] = question_status(q["rows"])
+    # A registered question that was never asked (e.g. one /slides added) still counts:
+    # a high-severity one keeps its chapter NOT READY until it is answered.
+    for qid, b in bank.items():
+        if qid not in questions:
+            text = b["question"] if len(b["question"]) <= 60 else b["question"][:57].rsplit(" ", 1)[0].rstrip(",;:") + "..."
+            questions[qid] = {"chapter": b["chapter"], "severity": b["severity"], "topic": text,
+                              "rows": [], "status": "unasked"}
 
     chapters = OrderedDict()
     for qid, q in questions.items():
@@ -109,12 +118,12 @@ def main(path):
             chapters.setdefault(q["chapter"], []).append(q)
 
     if not questions:
-        print("No graded answers yet. Readiness appears after the first mock panel or answer check.")
+        print("No questions yet. Readiness appears after the first mock panel, answer check or slide check.")
         return
 
-    statuses = ("solid", "shaky", "failed", "stale")
+    statuses = ("solid", "shaky", "failed", "stale", "unasked")
     width = max([10] + [len(c) + 2 for c in chapters])
-    print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Readiness")
+    print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}{'Unasked':>9}  Readiness")
     for chapter, items in chapters.items():
         c = {s: sum(1 for q in items if q["status"] == s) for s in statuses}
         highs = [q for q in items if q["severity"] == "high"]
@@ -124,13 +133,14 @@ def main(path):
             verdict = "READY"
         else:
             verdict = "NOT READY"
-        print(f"{chapter:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {verdict}")
+        print(f"{chapter:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
 
     retired = [qid for qid, q in questions.items() if q["status"] == "retired"]
     if retired:
         print(f"\nRetired (not counted): {', '.join(retired)}")
 
-    order = {"failed": 0, "stale": 1, "shaky": 2}
+    # Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones.
+    order = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3}
     sev = {"high": 0, "med": 1, "low": 2}
     todo = [(qid, q) for qid, q in questions.items() if q["status"] in order]
     todo.sort(key=lambda t: (order[t[1]["status"]], sev[t[1]["severity"]]))

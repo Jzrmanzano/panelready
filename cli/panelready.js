@@ -169,7 +169,7 @@ function install(opts) {
 }
 
 const WITHOUT_PYTHON = 'PanelReady still works, but it reads Word and PDF files less precisely, ' +
-  'applies the /ledger rules by hand, and skips the readable map page. Install Python 3 for all three.';
+  'applies the /ledger rules by hand, and skips the Word copy of the map. Install Python 3 for all three.';
 
 function findPython() {
   for (const [cmd, ...args] of [['python3'], ['python'], ['py', '-3']]) {
@@ -213,8 +213,8 @@ function buildChatBundle() {
   out.push('<!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->');
   out.push('');
   out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
-  out.push('cannot load SKILL.md folders: add it to a Project (or attach it to a chat) together with `readiness.py`,');
-  out.push('`extract.py` and `render.py`.');
+  out.push('cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py` and');
+  out.push('`render.py` only in the chat where you run intake or slides, so later chats do not carry them.');
   out.push('');
   out.push('## How the skills map to chat');
   out.push('');
@@ -238,8 +238,8 @@ function buildChatBundle() {
   out.push('`scripts/readiness.py` means the uploaded `readiness.py`: run it if you have a Python tool, otherwise apply');
   out.push('the readiness rules by hand and say so. `scripts/extract.py` means the uploaded `extract.py`: run it on');
   out.push('`.docx`, `.pptx` and `.pdf` files if you have a Python tool, otherwise read the file directly.');
-  out.push('`scripts/render.py` means the uploaded `render.py`: if you have a Python tool, run it on the thesis map and');
-  out.push('give the user the `thesis-map.html` it writes; otherwise skip it.');
+  out.push('`scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and');
+  out.push('give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.');
 
   for (const name of skillNames()) {
     const { meta, body } = stripFrontmatter(read(path.join(SKILLS_DIR, name, 'SKILL.md')));
@@ -282,10 +282,10 @@ function chat(opts) {
   if (path.resolve(CHAT_DIR) !== outDir) fs.copyFileSync(path.join(CHAT_DIR, 'INSTRUCTIONS.md'), path.join(outDir, 'INSTRUCTIONS.md'));
   console.log(`Chat bundle written to ${outDir}`);
   console.log('  INSTRUCTIONS.md  paste into the Project (or Gem) instructions');
-  console.log('  panelready.md    upload as a project file');
-  console.log('  readiness.py     upload as a project file (used when the app can run Python)');
-  console.log('  extract.py       upload as a project file (reads .docx, .pptx and .pdf when the app can run Python)');
-  console.log('  render.py        upload as a project file (makes a readable page of the thesis map)');
+  console.log('  panelready.md    add to the Project files');
+  console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python)');
+  console.log('  extract.py       attach in the intake or slides chat only (reads .docx, .pptx and .pdf)');
+  console.log('  render.py        attach in the intake chat only (makes a Word copy of the thesis map)');
 }
 
 // ---- info ----
