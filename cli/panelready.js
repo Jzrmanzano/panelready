@@ -214,7 +214,8 @@ function buildChatBundle() {
   out.push('');
   out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
   out.push('cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py` and');
-  out.push('`render.py` only in the chat where you run intake or slides, so later chats do not carry them.');
+  out.push('`render.py` only in the chat where you run intake or slides, so later chats do not carry them. In Gemini,');
+  out.push('add it to a skill on its own: Gemini will not use a skill that contains `.py` files.');
   out.push('');
   out.push('## How the skills map to chat');
   out.push('');
@@ -281,9 +282,9 @@ function chat(opts) {
   fs.copyFileSync(RENDER, path.join(outDir, 'render.py'));
   if (path.resolve(CHAT_DIR) !== outDir) fs.copyFileSync(path.join(CHAT_DIR, 'INSTRUCTIONS.md'), path.join(outDir, 'INSTRUCTIONS.md'));
   console.log(`Chat bundle written to ${outDir}`);
-  console.log('  INSTRUCTIONS.md  paste into the Project (or Gem) instructions');
-  console.log('  panelready.md    add to the Project files');
-  console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python)');
+  console.log('  INSTRUCTIONS.md  paste into the Project (or Gemini skill) instructions');
+  console.log('  panelready.md    add to the Project files (or the Gemini skill)');
+  console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python; not in Gemini)');
   console.log('  extract.py       attach in the intake or slides chat only (reads .docx, .pptx and .pdf)');
   console.log('  render.py        attach in the intake chat only (makes a Word copy of the thesis map)');
 }
