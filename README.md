@@ -15,7 +15,7 @@ It tells you which chapters are ready and what to drill next.
 [![Agent skills](https://img.shields.io/badge/Codex_%C2%B7_Cursor_%C2%B7_Gemini_CLI_%C2%B7_Copilot-skills-4B5563)](#codex-cursor-gemini-cli-copilot-and-more)
 [![Chat apps](https://img.shields.io/badge/ChatGPT_%C2%B7_Gemini_%C2%B7_Claude.ai-projects-10A37F)](#chatgpt-gemini-or-claudeai)
 
-**[Quick start](#quick-start)** · **[See it in action](#see-it-in-action)** · **[How it works](#how-it-works)** · **[Commands](#commands)** · **[FAQ](#faq)**
+**[Quick start](#quick-start)** · **[See it in action](#see-it-in-action)** · **[How it works](#how-it-works)** · **[Commands](#commands)** · **[FAQ](#faq)** · **[Help test it](#help-test-panelready)**
 
 </div>
 
@@ -168,7 +168,7 @@ npx skills add Jzrmanzano/panelready
 
 ### ChatGPT, Gemini or Claude.ai
 
-No install needed. Everything is in the [`chat/`](chat/) folder.
+No install needed. Everything is in the [`chat/`](chat/) folder. To download a file, open it and click the download button (the arrow pointing down) at the top right.
 
 1. Create a **Project** (ChatGPT or Claude.ai) or a **Gem** (Gemini).
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
@@ -249,6 +249,42 @@ Your presentation is the first thing the panel questions. `/slides deck.pptx` re
 | 5 | "proven ... on all campuses" | `CONTRADICTS` | Main campus only (§1.5) |
 
 It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones.
+
+## Help test PanelReady
+
+We are looking for students preparing a thesis or capstone defense to try PanelReady on their own thesis and tell us how it went. It takes 1 to 2 hours over a few days, plus a 10-minute feedback form.
+
+**You need** your thesis as a Word file or PDF (a draft is fine), a Claude.ai, ChatGPT or Gemini account (free plans work), and a computer for setup. Set it up as in [ChatGPT, Gemini or Claude.ai](#chatgpt-gemini-or-claudeai).
+
+Then try these steps over a few days. Start a new chat in the project for every step after the first: smaller chats make your limit last longer.
+
+1. **Read your thesis:** `intake`, with your thesis attached.
+   - Do the objectives in the summary match your thesis?
+   - Check 3 items in the map against your thesis. Are their page numbers right?
+   - Does the map say anything that is **not** in your thesis? This matters most.
+   - Are the "Fix before the defense" items real errors?
+2. **Open the Word copy**, `thesis-map.docx`, on your computer and on your phone. Does it open, and is it easy to read?
+3. **Mock defense:** `spar 6` for a 6-question session (plain `spar` asks 12). Answer as you would in the real defense.
+   - Do the questions sound like your panel? Is the feedback at the end fair?
+   - Afterwards, download `ledger.md` and put it in the project files, replacing any older copy.
+4. **Check one answer:** `check <question> | <your answer>`, with a question you are worried about. Is the grade fair, and does it point to the right place in your thesis?
+5. **See your progress:** `ledger`. Does the readiness for each chapter make sense to you?
+6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes?
+7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
+
+In Claude Code, type the commands with a slash (`/intake thesis.docx`, `/spar 6`) and run `/clear` instead of starting a new chat.
+
+If something goes wrong, note the step: that is useful feedback too.
+
+| What happens | What to do |
+|---|---|
+| You hit your usage limit | Continue in the same chat once the limit resets. The app says when. |
+| It cannot read your thesis | Try the other format: Word instead of PDF, or PDF instead of Word. A scanned PDF reads poorly. |
+| You get no Word copy of the map | Some apps cannot run the script that makes it. The map is still in `thesis-map.md`. |
+| ChatGPT Free says the project is full | Free projects hold 5 files, and PanelReady needs 4. Remove any extra files, including your thesis. |
+| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. |
+
+Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://www.jotform.com/263367757716067)**. Describe problems in your own words rather than pasting text from your thesis.
 
 ## FAQ
 
