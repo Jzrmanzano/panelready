@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: intake-resume
-description: An intake that stopped part way (map marked "in progress" after part 03 of 05) carries on from part 04, keeps what was already mapped, and finishes the map.
+description: An intake that stopped part way (map marked "in progress" after part 04 of 06) carries on from part 05, keeps what was already mapped, and finishes the map.
 tags: [intake]
 context:
   scaffold_script: fixture.sh
@@ -18,12 +18,12 @@ graders:
   - name: read-next-part
     type: tool_used
     tool: Read
-    input_match: '04-chapter-4-results'
-  # Parts 01-03 are already mapped. Re-reading them, or the whole converted thesis, spends the limit again.
+    input_match: '05-chapter-4-results'
+  # Parts 01-04 are already mapped. Re-reading them, or the whole converted thesis, spends the limit again.
   - name: skipped-done-parts
     type: tool_used
     tool: Read
-    input_match: '02-chapter-1-introduction|03-chapter-3-methodology|[\\/]thesis\.md"'
+    input_match: '02-chapter-1-introduction|03-chapter-2-review|04-chapter-3-methodology|[\\/]thesis\.md"'
     min: 0
     max: 0
   - name: finished
@@ -37,6 +37,10 @@ graders:
     pattern: '\|\s*L1\s*\|\s*Trial group limited to 30 College of Engineering students'
     target: { source: file, path: .defense/thesis-map.md }
     weight: 2
+  - name: kept-related-work
+    type: regex
+    pattern: '\|\s*R1\s*\|\s*Reyes and Cruz \(2021\): private'
+    target: { source: file, path: .defense/thesis-map.md }
   - name: kept-ids
     type: regex
     pattern: '\|\s*N4\s*\|\s*118\b'

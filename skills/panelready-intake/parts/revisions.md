@@ -1,0 +1,19 @@
+# Intake: a revised thesis (update mode)
+
+Read this when a finished thesis map exists (its `Read:` line does not start with `in progress`) and the student brings a revised thesis. Never rebuild the map from scratch: the question history in the ledger points at its IDs.
+
+## Steps
+1. Read the revised thesis in full, then compare it with the existing map item by item. Add anything the map lacks because an older version of PanelReady made it: the `Approach` line in Meta, and the Related studies and Research gap and contribution blocks.
+2. Keep the ID of every item that did not change. Update changed items in place. Give new items the next free number in their block. Never reuse or renumber an ID. For a removed item, keep its row and start its text with `[REMOVED vN]`.
+3. Trace the objectives again, because changed results can change their status.
+4. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
+5. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
+   - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
+   - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
+   - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
+6. Redo **Fix before the defense** and the **Exposure list** (see SKILL.md), and update **At a glance**.
+7. **Register the weak spots** that are new (see SKILL.md), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
+8. Make the Word copy as set out in **Presenting the map** in SKILL.md, and reply as below.
+
+## Reply
+Open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.

@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { buildChatBundle, skillNames } = require('../cli/panelready.js');
+const { buildChatBundle, buildChatPart, buildChatSkill, partNames, separateSkills, skillNames } = require('../cli/panelready.js');
 const { SHARED } = require('../tools/build.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -26,10 +26,41 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
   for (const name of SKILLS) {
     const text = read('skills', name, 'SKILL.md');
     assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: PanelReady .{40,1000}\\n---\\n`), `${name} frontmatter`);
-    for (const [, ref] of text.matchAll(/`((?:templates|scripts)\/[\w.-]+)`/g)) {
+    for (const [, ref] of text.matchAll(/`((?:templates|scripts|parts)\/[\w.-]+)`/g)) {
       assert.ok(fs.existsSync(path.join(ROOT, 'skills', name, ref)), `${name} references ${ref}, which is not in the skill folder`);
     }
   }
+});
+
+test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
+  const names = partNames(); // throws for a part with no PARTS entry in the CLI
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'revisions']);
+  for (const skill of SKILLS) {
+    const dir = path.join(ROOT, 'skills', skill, 'parts');
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) {
+      assert.ok(read('skills', skill, 'SKILL.md').includes('`parts/' + f + '`'), `${skill}/SKILL.md never says when to read parts/${f}`);
+      assert.match(read('skills', skill, 'parts', f), /^# .+\n\nRead this /, `${skill}/parts/${f} starts with a title and when to read it`);
+    }
+  }
+  // The core chat file only points to the parts: their instructions are not in it.
+  const core = buildChatBundle();
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change/);
+  assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
+});
+
+test('intake ships to chat apps as its own file, with the template only it uses', () => {
+  assert.deepStrictEqual(separateSkills(), ['panelready-intake']);
+  const core = buildChatBundle();
+  const intake = buildChatSkill('panelready-intake');
+  assert.ok(!core.includes('<!-- skill: panelready-intake -->'), 'intake is not in the core');
+  for (const s of SKILLS.filter((n) => n !== 'panelready-intake')) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
+  assert.ok(intake.includes('<!-- skill: panelready-intake -->'));
+  assert.match(core, /### templates\/ledger\.md/);
+  assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
+  assert.match(intake, /### templates\/thesis-map\.md/);
+  assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\)[\s\S]*ask the user to attach it/);
 });
 
 test('skills and commands only reference skills that exist, never the old names', () => {
@@ -63,6 +94,8 @@ test('shared scripts are copied into every skill that uses them (run: npm run bu
 
 test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'panelready.md'), buildChatBundle());
+  for (const name of partNames()) assert.strictEqual(read('chat', `panelready-${name}.md`), buildChatPart(name));
+  for (const name of separateSkills()) assert.strictEqual(read('chat', `${name}.md`), buildChatSkill(name));
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
@@ -145,7 +178,8 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-qualitative.md',
+    'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----
@@ -262,6 +296,19 @@ test('readiness.py --map reports map items never asked about, leaving out remove
   const missing = runReadiness(bank + LOG8 + rows, ['--map', '<dir>/nope.md']);
   assert.doesNotMatch(missing.stdout, /Map coverage/);
   assert.match(missing.stderr, /nope\.md: file not found, so map coverage is skipped/);
+});
+
+test('readiness.py --map counts related studies and the research gap and contribution', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'template.md'), template);
+  const empty = runReadiness('Chapters: Ch2\n\n' + BANK + '| Q-a | Ch2 | high | R1 | a? |\n', ['--map', path.join(dir, 'template.md')]).stdout;
+  assert.doesNotMatch(empty, /Map coverage/, 'the template example rows (R1, G1) are not map items');
+  fs.writeFileSync(path.join(dir, 'map.md'), read('evals', 'fixtures', 'thesis-map.md'));
+  const bank = 'Chapters: Ch2\n\n' + BANK + '| Q-new | Ch2 | med | G3, R1 | What is new? |\n\n';
+  const out = runReadiness(bank + LOG8 + '| Q-new | Ch2 | med | t | s1 | SHAKY | OVERCLAIM | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
+  assert.match(out, /\n {2}Related studies +1 of 3 +not yet: R2, R3\n {2}Gap and contribution +1 of 3 +not yet: G1, G2\n {2}Claims /,
+    'R and G items are counted, in map order');
 });
 
 test('readiness.py: a reset question needs two new SOLIDs; a retired one stops counting', { skip: noPython }, () => {
@@ -533,7 +580,8 @@ test('render.py writes a Word copy of the map: key sections first, as Word headi
   // Read it back with PanelReady's own converter: the structure survives.
   const lines = extract(docx).stdout.split('\n');
   for (const line of ['# EnrollEase: A Web-Based Enrollment System for Northfield State College', '# Objectives',
-    '# Weak spots the panel is likely to probe', '## Claims (3)',
+    '# Weak spots the panel is likely to probe', '## Related studies (3)', '## Research gap and contribution (3)', '## Claims (3)',
+    '| §2.2 | G3 | "EnrollEase is the first fully online enrollment system for a state college in the region" | contribution |',
     '| §1.5 | S1 | Satellite campuses; the system covers the main campus only |']) {
     assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
   }
@@ -544,7 +592,7 @@ test('render.py writes a Word copy of the map: key sections first, as Word headi
 
 test('render.py shows fixes and severities, hides template rows, and escapes XML', { skip: noPython }, () => {
   const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
-  assert.doesNotMatch(renderMap(template).xml, /the arithmetic, or both statements/, 'template example rows are hidden');
+  assert.doesNotMatch(renderMap(template).xml, /the arithmetic, or both statements|gap \/ contribution/, 'template example rows are hidden');
   const { xml } = renderMap(template
     .replace('| F1 | | (the arithmetic, or both statements) | | |', '| F1 | Grand mean misstated | 20.48 / 5 = 4.10, not 4.26 | p. 43 | N10 |')
     .replace('| C1 | | | | |', '| C1 | Uses <script>alert(1)</script> & more\f | p. 2 | x | "shows" |'));
@@ -610,6 +658,25 @@ test('stats.py reads a file of results and uses the alpha it is given', { skip: 
   fs.writeFileSync(file, '﻿p. 44: t(28) = 2.10, p = .008\n\n');
   assert.match(stats(['-f', file]), /^INCONSISTENT +p\. 44/m, 'both significant at .05');
   assert.match(stats(['-f', file, '--alpha', '.01']), /^DECISION FLIPS +p\. 44.*at alpha 0\.01, but it is not/m);
+});
+
+test('stats.py recomputes a Slovin sample size from N and e', { skip: noPython }, () => {
+  // 168 / (1 + 168 x .05^2) = 118.31; 1250 / (1 + 1250 x .05^2) = 303.03; 400 / (1 + 400 x .05^2) = 200 exactly.
+  const out = stats(['§3.3: Slovin N = 168, e = 5%, n = 118', 'Slovin N = 168, e = .05, n = 119', "Yamane's formula: N = 1,250, e = 0.05, n = 303",
+    'Slovin N = 400, e = 5, n = 200', 'p. 23: Slovin N = 168, e = 5%, n = 100', 'Slovin N = 168, e = 5%, n = 150', 'Slovin N = 400, e = .05, n = 201',
+    'Slovin N = 100, e = 5%, n = 120', 'Slovin N = 168, e = 120%, n = 50', 'Slovin N = 168, n = 118', 'Slovin N = 168, e = 5%, n = 118.31']);
+  assert.match(out, /^OK +§3\.3: Slovin N = 168, e = 5%, n = 118 +\[N \/ \(1 \+ N e²\) = 168 \/ \(1 \+ 168 × 0\.05²\) = 118\.31 \(118 or 119\)\]$/m);
+  assert.match(out, /^OK +Slovin N = 168, e = \.05, n = 119 /m, 'rounding up is fine');
+  assert.match(out, /^OK +Yamane's formula: N = 1,250, e = 0\.05, n = 303 .*= 303\.03 \(303 or 304\)/m, 'Yamane, and a thousands separator');
+  assert.match(out, /^OK +Slovin N = 400, e = 5, n = 200 .*= 200\]$/m, 'e = 5 means 5%, and an exact result is not pushed up to 201');
+  assert.match(out, /^BELOW FORMULA +p\. 23: .*; the reported 100 is smaller\]$/m);
+  assert.match(out, /^ABOVE FORMULA +Slovin N = 168, e = 5%, n = 150 .*right only if the thesis took the formula's result as a minimum/m);
+  assert.match(out, /^ABOVE FORMULA +Slovin N = 400, e = \.05, n = 201 /m);
+  assert.match(out, /^IMPOSSIBLE +Slovin N = 100, e = 5%, n = 120 +\[the sample n is larger than the population N\]$/m);
+  assert.match(out, /^IMPOSSIBLE +Slovin N = 168, e = 120%, n = 50 +\[the margin of error must be between 0 and 100%\]$/m);
+  assert.match(out, /^UNREADABLE +Slovin N = 168, n = 118 +\[give e, e\.g\./m);
+  assert.match(out, /^OK +Slovin N = 168, e = 5%, n = 118\.31 /m, 'a sample given with decimals');
+  assert.match(out, /^Checked 11: 2 ABOVE FORMULA, 1 BELOW FORMULA, 2 IMPOSSIBLE, 5 OK, 1 UNREADABLE$/m);
 });
 
 // ---- refs.py ----

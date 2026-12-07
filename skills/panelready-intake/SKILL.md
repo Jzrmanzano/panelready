@@ -1,6 +1,6 @@
 ---
 name: panelready-intake
-description: PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
+description: PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, related studies, the research gap and contribution, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
 ---
 
 # PanelReady: Thesis Intake
@@ -33,7 +33,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ## Which mode
 - No thesis map yet: **first intake**.
 - A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
-- A finished thesis map exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+- A finished thesis map exists: **update mode**. Read `parts/revisions.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ## First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
@@ -46,43 +46,44 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 8. **Register the weak spots** in the ledger (see below).
 9. Make the Word copy and reply to the student as set out in **Presenting the map**.
 
-## Update mode (revised thesis)
-1. Read the revised thesis in full, then compare it with the existing map item by item.
-2. Keep the ID of every item that did not change. Update changed items in place. Give new items the next free number in their block. Never reuse or renumber an ID. For a removed item, keep its row and start its text with `[REMOVED vN]`.
-3. Trace the objectives again, because changed results can change their status.
-4. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
-5. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
-   - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
-   - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
-   - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-6. Redo **Fix before the defense** and the **Exposure list**, and update **At a glance**.
-7. **Register the weak spots** that are new (see below), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
-8. Render the view, and reply as set out in **Presenting the map** (update mode).
-
 ## What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Qualitative studies**), map version, source file |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Study approach**), map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
-| Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
+| Related studies | R1.. | The studies and existing systems the thesis compares itself with: what each did or found, and how the thesis says it differs (see **Related work, gap and contribution**) |
+| Research gap and contribution | G1.. | Each gap the thesis states and each sentence on what it contributes or what is new, as written, marked `gap` or `contribution` |
+| Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests", "improves") |
 | Numbers | N1.. | Sample sizes and counts, headline results and metrics, dates, and every figure an objective, claim, conclusion or the abstract uses, with units, meaning and locator. For a large data table (item-by-item survey results, raw scores), record its key figures (totals, means, the highest and lowest rows, any the text discusses) and the table's locator, not every cell |
-| Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
+| Method decisions | M1.. | Each choice (research design, sample, instrument, statistical test, development model, tool, framework, algorithm) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
 | Limitations | L1.. | Limitations and delimitations the thesis admits |
 | Scope exclusions | S1.. | Things the thesis says it does not cover |
 | Terms | T1.. | Key terms and how the thesis defines them |
 
 Keep every cell short: a tight paraphrase or a quote of at most about 15 words. The locator points to the full text, and every later session reads the whole map, so a lean map saves the student's usage limit each time.
 
-## Qualitative studies
+## Study approach
 Set **Approach** in Meta from the methodology chapter: `quantitative`, `qualitative`, `mixed methods`, or `developmental` (the study builds and evaluates a system). The panel and the answer check read it. A map made before this line existed has none: add it in update or resume mode.
 
-In a qualitative study, or the qualitative strand of a mixed-methods one, the evidence is what participants said. Map it this way:
-- **Claims**: each theme and subtheme is a claim (`Theme 2: <name>`). Evidence offered: the participants it draws on, as the thesis reports them (e.g. "8 of 12; quotes P3, P7, P9"). If the thesis gives no count, list the participant codes it quotes.
-- **Numbers**: participants, interviews or focus groups and their length, the number of themes, and any count the thesis gives per theme.
-- **Method decisions**: how participants were chosen and the criteria, the data collection, the analysis approach (e.g. thematic analysis, IPA, Colaizzi), how codes became themes, when data collection stopped (saturation), each trustworthiness strategy (member checking, triangulation, audit trail, peer debriefing), and the researcher's position or reflexivity.
-- **Appendices**: the interview guide is an instrument, so read it closely. Transcripts and coding sheets are raw data: list them, do not map them.
-- **Gaps**: if the thesis does not say how saturation was judged, how trustworthiness was established, or the researcher's relationship to the participants, list it. Qualitative panels ask about all three.
+Some approaches have their own instructions, kept in separate files so that other studies do not load them. As soon as you know the approach (the abstract usually says), read the part in this skill's folder and follow it along with this file:
+- `qualitative` or `mixed methods`: `parts/qualitative.md`.
+- `developmental`: `parts/developmental.md`.
+
+A study can need both, such as a system evaluated through interviews.
+
+## Related work, gap and contribution
+The Domain expert's "What is new compared with X?" is judged against two blocks, filled from Chapter 2 (the review of related literature, its synthesis or comparison table) and from wherever the thesis states its gap and contribution:
+- **Related studies** (`R`): the studies and existing systems the thesis compares itself with, in the synthesis, a comparison table or the statement of the gap. One row each: what it did or found, and how the thesis says its own study differs (`not stated` if it does not say). Do not map every source the review cites; the locator leads to the rest.
+- **Research gap and contribution** (`G`): each gap the thesis states (kind `gap`), and each sentence on what the study adds or what is new (kind `contribution`), often in the synthesis, the significance of the study or the conclusion. A claim to be "the first" or "the only" is a contribution item. This block is not the `Gaps` list at the end of the map, which records what the thesis lacks.
+- A theoretical or conceptual framework (e.g. TAM, the IPO model) is a method decision.
+
+Add to the Exposure list:
+- No stated gap or contribution: `[high]`. Likely question: "What does your study add that the studies in your Chapter 2 do not?"
+- A gap the mapped related studies do not show (none of them is said to lack it), or related studies with no stated difference: `[med]`.
+- A claim to be the first or the only one that rests only on the studies the thesis reviewed (`overclaim risk`): `[med]`.
+
+A related study that already does what a gap or contribution says nobody does is a contradiction inside the thesis: list it under **Fix before the defense**.
 
 ## Studies with human participants
 If people took part (respondents, interviewees, patients, students, test users or evaluators), or the study used records about people (patient or student records), the panel will expect the thesis to say how they were protected. Look in the methodology and in the appendix list for:
@@ -119,8 +120,12 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
   It recomputes each p from the statistic and its degrees of freedom. Flag `DECISION FLIPS`, `INCONSISTENT` and `IMPOSSIBLE` results, with the recomputed p in **Evidence**. If the thesis gives no degrees of freedom, work them out from its sample sizes (independent t: n1 + n2 - 2; paired t: n - 1; one-way ANOVA: k - 1 and N - k; r: n - 2; chi-square: (rows - 1)(columns - 1)), flag only `DECISION FLIPS` and `IMPOSSIBLE`, and say in Evidence that you worked them out. Without Python, skip the script, flag only impossible values (r beyond ±1, a negative F or chi-square, p above 1), and say so.
 - **Statistics against their own rules**: stated degrees of freedom that do not fit the sample; a p above the stated alpha called significant, or the reverse, or a null hypothesis rejected against its own result; percentages of one group that do not sum to 100 beyond rounding (unless respondents could choose more than one answer); a mean or correlation given a description its own interpretation scale does not allow (3.20 called "Strongly Agree" when the thesis's scale puts 2.51-3.25 at "Agree").
 - **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. For a test result, also a one-tailed test, an adjusted p (Bonferroni, Tukey, Welch's t) or an exact test, if the thesis names one. If one fits, it is not an error. If the thesis does not say which one it used (for example, a `ONE-TAILED?` result where the thesis never says one-tailed), note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
-- **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
-- **Qualitative counts**: a different number of participants in the methodology and in the participant profile, a quote from a participant code beyond the sample (P14 when there were 12), a theme said to be shared by "most participants" when the thesis's own count is 3 of 12, or a different number of themes in the abstract and in the results.
+- **Slovin's sample size**: if the thesis computes its sample with Slovin's (or Yamane's) formula, recompute it with the same script, from the population N, the margin of error e, and the sample size the thesis says the formula gives (or, if it gives only the final sample, that one):
+  ```
+  python3 <this skill's folder>/scripts/stats.py "p. 23: Slovin N = 168, e = 5%, n = 118"
+  ```
+  Flag `BELOW FORMULA` and `IMPOSSIBLE`, and `ABOVE FORMULA` when the number is the one the thesis says the formula gives, with the arithmetic in **Evidence**. A final sample above the formula's result is right if the thesis calls the result a minimum. Fewer respondents than the formula's result, which the thesis admits, are a limitation for the Exposure list (`[med]`), not an error. Without Python, compute n = N / (1 + N × e²) by hand.
+- **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), a gap or contribution that a related study in the thesis already fills, or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
 - **Citations against the reference list**: run the script bundled in this skill's folder on the converted thesis (or on the thesis file itself if it was Markdown or text), with the year on its title page:
   ```
   python3 <this skill's folder>/scripts/refs.py .defense/thesis --year 2026
@@ -129,6 +134,15 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
 
 Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list. The Evidence must show the mismatch on its own; if it does not, drop the item.
 
+## Does each test fit the study
+`stats.py` shows whether a reported result is consistent with itself, not whether the test was the right one. Map the research design (descriptive, correlational, comparative, quasi-experimental, experimental) and each statistical treatment as method decisions, with any assumption check the thesis reports, and the instrument's validation, pilot test and reliability (Cronbach's α as a Numbers item). Then add to the Exposure list, tied to the map IDs of the test or the claim:
+- **Cause-and-effect wording on a design that cannot show cause** (`overclaim risk`): a claim that something "affects", "improves", "influences" or "leads to" something else, when the design is correlational or descriptive, or compares groups the researcher did not assign. `[high]` if an objective or the conclusion rests on it, otherwise `[med]`. Likely question: "Your design is correlational. How can you say X improves Y?"
+- **A test that does not match the design**: the same people measured twice (before and after, or with two systems) but compared with an independent-samples test instead of a paired one (degrees of freedom of n1 + n2 - 2 give it away), or three or more groups compared with several t-tests instead of ANOVA. `[high]`.
+- **No assumption check**: a t-test, ANOVA or Pearson r with no normality check (e.g. Shapiro-Wilk) and no stated reason, or an independent t-test or ANOVA with no check of equal variances. `[med]`.
+- **Likert ratings treated as interval**: a t-test, ANOVA or Pearson r on single Likert items, with no word on why they are treated as interval data. `[med]`. A summed scale (such as the SUS score) is usually treated as interval, and a weighted mean read against a verbal scale is common practice: do not flag those.
+- **No validation, pilot test or reliability**: a questionnaire the researchers wrote or adapted (one built from ISO 25010 counts: ISO 25010 is a quality model, not a questionnaire) with no expert validation, pilot test or reliability coefficient. `[med]`; a published instrument used as published (SUS, TAM's items): `[low]`. A Cronbach's α below .70 that the thesis calls reliable without a source for that cutoff: `[med]`.
+- **Slovin's formula**: used with no reason beyond "a representative sample", or with respondents then picked by convenience or purposive sampling, which the formula's margin of error does not cover. `[med]`. Likely question: "Why Slovin? What confidence level and proportion does it assume?"
+
 ## Exposure list
 Rank the other likely panel targets, highest risk first, in the template's format: a severity (`[high]`, `[med]` or `[low]`), the risk in one line with its map IDs and locator, then **Why** and a **Likely question** worded the way a panelist would ask it. Look for:
 - Objectives marked `NOT ANSWERED` or `PARTIAL`.
@@ -136,8 +150,10 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
-- In a qualitative study: themes resting on one or two participants or on no quote, and findings worded as true of a whole population rather than of the participants (`overclaim risk`).
+- In a qualitative or developmental study: what its part lists.
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
+- Tests that do not fit the study (see **Does each test fit the study**).
+- No stated gap or contribution, a gap the related studies do not show, and claims to be the first (see **Related work, gap and contribution**).
 - Old references, from the recency Numbers item: `[med]` if fewer than half are from the last 10 years, `[low]` if fewer than half are from the last 5. If the thesis states its school's rule, use that rule instead.
 
 Do not repeat Fix items here.
@@ -195,7 +211,7 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
   - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
   - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
-- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+- **Update mode**: reply as `parts/revisions.md` says.
 
 ## Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.

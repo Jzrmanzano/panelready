@@ -197,7 +197,7 @@ def cell_runs(text, header):
 
 def column_widths(head, body, order):
     """Fixed widths for IDs, pages and status; the rest shares the line by how much text it holds."""
-    fixed = {"id": 620, "locator": 1300, "status": 1350, "map ids": 1000, "answered by": 1000}
+    fixed = {"id": 620, "locator": 1300, "status": 1350, "kind": 1250, "map ids": 1000, "answered by": 1000}
     widths, weights = {}, {}
     for i in order:
         name = head[i].lower()

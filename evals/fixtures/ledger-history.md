@@ -2,7 +2,7 @@
 
 The thesis's body chapters, in order (intake fills this in). A chapter with no questions shows as NOT STARTED.
 
-Chapters: Ch1, Ch3, Ch4, Ch5
+Chapters: Ch1, Ch2, Ch3, Ch4, Ch5
 
 ## Questions
 

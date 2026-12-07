@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Recompute the p-value of each reported test result and say whether the reported p fits.
+"""Recompute the p-value of each reported test result, and each Slovin sample size, and say whether the reported value fits.
 
 Usage: python3 stats.py "Table 4.3: t(58) = 2.10, p = .04" "p. 41: F(2, 57) = 3.40, p < .05"
+       python3 stats.py "p. 23: Slovin N = 168, e = 5%, n = 118"
        python3 stats.py -f results.txt        (one result per line)
        python3 stats.py --alpha .01 ...       (default alpha: .05)
 (Windows: py -3 stats.py ...)
@@ -16,6 +17,15 @@ reported statistic and p is allowed for. Verdicts:
   DECISION FLIPS  it does not fit, and the recomputed p is on the other side of alpha
   IMPOSSIBLE      a value no test can give (r beyond 1, a negative F or chi-square, p above 1)
   UNREADABLE      no test result found, or the degrees of freedom are missing
+
+A line that names Slovin's (or Yamane's) formula is read as a sample size instead: the
+population N, the margin of error e (5%, .05 or 5) and the sample size n the thesis reports
+(N and n are case-sensitive). It recomputes n = N / (1 + N e²). Verdicts:
+  OK              n is the formula's result, rounded down, to the nearest or up
+  BELOW FORMULA   n is smaller than the formula gives
+  ABOVE FORMULA   n is larger: right only if the thesis took the formula's result as a minimum
+  IMPOSSIBLE      e not between 0 and 100%, or n above N
+  UNREADABLE      N, e or n is missing
 Needs only the Python standard library.
 """
 import argparse
@@ -31,6 +41,10 @@ RESULT = re.compile(
     r".*?(?<![A-Za-z])(?:p|sig\.?)\s*(?:-?value)?\s*(?P<op><=|>=|[=<>≤≥])\s*(?P<p>\d*\.\d+|\d+)",
     re.I)
 DF = re.compile(r"(?<![A-Za-z])df\s*=?\s*(\d+(?:\.\d+)?)(?:\s*[,;]\s*(\d+(?:\.\d+)?)(?!\s*[.\d]))?", re.I)
+SLOVIN = re.compile(r"slovin|yamane", re.I)
+COUNT = r"\s*=\s*(\d{1,3}(?:,\d{3})+(?!\d)|\d+)(\.\d+)?"  # 1,250 or 1250, then any decimals
+POP, SAMPLE = re.compile(r"(?<![A-Za-z])N" + COUNT), re.compile(r"(?<![A-Za-z])n" + COUNT)
+MARGIN = re.compile(r"(?<![A-Za-z])e\s*=\s*(\d*\.?\d+)\s*(%?)", re.I)
 
 
 def betacf(a, b, x):
@@ -139,8 +153,50 @@ def fits(op, p, half, low, high):
     return high > p
 
 
+def count(match):
+    """The number a POP or SAMPLE match holds, and its text (for its rounding)."""
+    text = match.group(1).replace(",", "") + (match.group(2) or "")
+    return float(text), text
+
+
+def slovin(line):
+    """(verdict, label, detail) for a sample size from Slovin's formula, n = N / (1 + N e^2)."""
+    label = line.strip()
+    pop, sample, margin = POP.search(line), SAMPLE.search(line), MARGIN.search(line)
+    if not (pop and sample and margin):
+        missing = [name for name, m in (("N", pop), ("e", margin), ("n", sample)) if not m]
+        return "UNREADABLE", label, "give %s, e.g. Slovin N = 168, e = 5%%, n = 118" % " and ".join(missing)
+    big, _ = count(pop)
+    n, n_text = count(sample)
+    e = float(margin.group(1))
+    if margin.group(2) or e >= 1:  # "5%" or "5" means 5 percent
+        e /= 100
+    if not 0 < e < 1:
+        return "IMPOSSIBLE", label, "the margin of error must be between 0 and 100%"
+    if big <= 0 or n <= 0:
+        return "IMPOSSIBLE", label, "N and n must be above 0"
+    if n > big:
+        return "IMPOSSIBLE", label, "the sample n is larger than the population N"
+    exact = round(big / (1 + big * e * e), 6)  # 400 at 5% is 200, not 200.00000000000003
+    low, high = math.floor(exact), math.ceil(exact)
+    shown = "%g" % exact if low == high else "%.2f (%d or %d)" % (exact, low, high)
+    detail = "N / (1 + N e²) = %g / (1 + %g × %g²) = %s" % (big, big, e, shown)
+    if "." in n_text:  # a sample given with decimals, e.g. 118.31: compare it as rounded
+        fits = abs(n - exact) <= half_unit(n_text) + 1e-9
+    else:
+        fits = low <= n <= high
+    if fits:
+        return "OK", label, detail
+    if n < exact:
+        return "BELOW FORMULA", label, detail + "; the reported %s is smaller" % n_text
+    return "ABOVE FORMULA", label, (detail + "; the reported %s is larger: right only if the thesis took the formula's "
+                                    "result as a minimum and surveyed more" % n_text)
+
+
 def check(line, alpha):
     """(verdict, label, detail) for one reported result."""
+    if SLOVIN.search(line):
+        return slovin(line)
     m = RESULT.search(line)
     if not m:
         return "UNREADABLE", line, "no test result with a p-value found"
@@ -189,8 +245,8 @@ def check(line, alpha):
 
 
 def main(argv):
-    parser = argparse.ArgumentParser(description="Recompute reported p-values from their test statistics.")
-    parser.add_argument("results", nargs="*", help='one result each, e.g. "Table 4.3: t(58) = 2.10, p = .04"')
+    parser = argparse.ArgumentParser(description="Recompute reported p-values from their test statistics, and Slovin sample sizes.")
+    parser.add_argument("results", nargs="*", help='one result each, e.g. "Table 4.3: t(58) = 2.10, p = .04" or "p. 23: Slovin N = 168, e = 5%%, n = 118"')
     parser.add_argument("-f", "--file", help="a text file with one result per line")
     parser.add_argument("--alpha", type=float, default=0.05, help="significance level (default .05)")
     args = parser.parse_args(argv)

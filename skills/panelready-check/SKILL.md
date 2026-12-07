@@ -54,8 +54,20 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
-## Qualitative studies
-In a qualitative study, the evidence is the participants' accounts the thesis reports. Describing a theme as true of a whole group ("teachers feel...") when the thesis draws it from its participants is `OVERCLAIM`. Giving a count that differs from the thesis ("all twelve" when it reports 8 of 12) is `NUMBER-MISMATCH`. A quote or participant story the thesis does not report, appendices included, is `OUTSIDE-THESIS`, even if the student remembers it from the interviews.
+## Study approach
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. In a mock panel, read it once for the session.
+
+## Related work and what is new
+"What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:
+- `SUPPORTED`: the difference the student names is the one the thesis states (the R item's stated difference, or a G item).
+- `CONTRADICTS`: the student says a related study lacks something the thesis says it has, or calls new something a related study in the thesis already does.
+- `UNSUPPORTED`: a gap or contribution the thesis never states.
+- `OVERCLAIM`: "the first", "the only" or "nobody has done this" when the thesis states a narrower gap, or when the claim rests only on the studies the thesis reviewed, even if the thesis itself says "the first". Suggest the narrower wording ("among the systems we reviewed").
+- `OUTSIDE-THESIS`: a study or system the thesis does not discuss (search the converted thesis first, as below). The panel will ask why it is not in Chapter 2.
+
+## Design and statistics
+- Cause-and-effect wording ("improves", "affects", "leads to") about a result the design cannot show as a cause (a correlational or descriptive design, or groups the researcher did not assign: see the map's design decision) is `OVERCLAIM`, even when the thesis uses the same wording. Tell the student the design shows a relationship, not a cause.
+- An assumption check, validation, pilot test or reliability figure the thesis does not report ("the data were normal", "our alpha was .89") is `OUTSIDE-THESIS`.
 
 ## Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.

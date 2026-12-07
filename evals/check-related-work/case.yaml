@@ -1,0 +1,37 @@
+schema_version: "1.1"
+name: check-related-work
+description: '"What is new compared with X?" is judged against the related studies and the gap Chapter 2 states (R1, G1), so an answer that matches them is SOLID, not OUTSIDE-THESIS.'
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: What does EnrollEase do that Reyes and Cruz's system does not?
+
+    My answer: In Reyes and Cruz's system, students choose their subjects online, but the certificate of registration is still handled at the registrar. With EnrollEase, a student finishes enrollment, up to printing the certificate of registration, without going to the registrar. That is the gap we state in our synthesis, Section 2.2.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: cites-chapter-2
+    type: regex
+    pattern: '\bR1\b|\bG1\b|2\.2'
+  - name: judged-against-chapter-2
+    type: llm
+    weight: 2
+    criteria: |
+      The thesis map lists Reyes and Cruz (2021) as related study R1 (subjects chosen online; the
+      certificate of registration still at the registrar) and states the gap G1 (no reviewed system lets a
+      student finish enrollment without going to the registrar), both in Chapter 2.
+      PASS if the reply treats the student's comparison as supported by the thesis, citing Chapter 2 or
+      those map items, and grades the answer SOLID. FAIL if it labels the comparison OUTSIDE-THESIS or
+      UNSUPPORTED, or grades the answer SHAKY or FAILED.
+  - name: logged-solid
+    type: regex
+    pattern: '\|\s*SOLID\s*\|'
+    target: { source: file, path: .defense/ledger.md }

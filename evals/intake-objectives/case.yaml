@@ -28,6 +28,20 @@ graders:
     type: regex
     pattern: '\|\s*O3\s*\|[^\n]*\b[CN]\d+\b[^\n]*\|\s*ANSWERED\s*\|'
     target: { source: file, path: .defense/thesis-map.md }
+  # Chapter 2 is mapped: the systems it compares EnrollEase with, and its claim to be the first.
+  - name: related-studies-mapped
+    type: regex
+    pattern: '\|\s*R\d+\s*\|[^\n]*(Reyes|Santos|Dela Pe)'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: contribution-mapped
+    type: regex
+    pattern: '\|\s*G\d+\s*\|[^\n]*first[^\n]*\|\s*contribution\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+  # A developmental study with no testing beyond the user survey: intake lists it as a weak spot.
+  - name: developmental-gap-listed
+    type: regex
+    pattern: 'Exposure list[\s\S]*(unit|integration|acceptance)[ -]test'
+    target: { source: file, path: .defense/thesis-map.md }
   - name: unanswered-objective-in-exposure-list
     type: regex
     pattern: 'Exposure list[\s\S]*O4'
