@@ -180,7 +180,7 @@ No install needed. Everything is in the [`chat/`](chat/) folder. To download a f
 1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files. If your study is qualitative or mixed methods, also add [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md). If you built a system, add [`chat/panelready-developmental.md`](chat/panelready-developmental.md).
-4. Start a chat in the project, attach your thesis with [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`.
+4. Start a chat in the project, attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`. These stay out of the project files: only the intake chat needs them.
 5. Download `thesis-map.md` (and the Word copy, `thesis-map.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
 
 **Gemini**
@@ -189,7 +189,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 
 1. Create a **skill** and paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 2. Add [`chat/panelready.md`](chat/panelready.md) to the skill, and no other file.
-3. Start a chat, type `@` and pick the skill, attach your thesis, and type `intake`. If your study is qualitative or you built a system, also attach [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md) or [`chat/panelready-developmental.md`](chat/panelready-developmental.md), here and in every later chat.
+3. Start a chat, type `@` and pick the skill, attach your thesis and [`chat/panelready-intake.md`](chat/panelready-intake.md), and type `intake`. If your study is qualitative or you built a system, also attach [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md) or [`chat/panelready-developmental.md`](chat/panelready-developmental.md), here and in every later chat.
 4. Copy the map Gemini gives you into a text file and save it as `thesis-map.md`.
 5. To practice, start a new chat, type `@` and pick the skill, attach `thesis-map.md`, and type `spar`.
 
@@ -277,7 +277,7 @@ We are looking for students preparing a thesis or capstone defense to try PanelR
 
 Then try these steps over a few days. Start a new chat in the project for every step after the first: smaller chats make your limit last longer.
 
-1. **Read your thesis:** `intake`, with your thesis attached.
+1. **Read your thesis:** `intake`, with your thesis and `panelready-intake.md` attached (plus the scripts, as in the setup).
    - Do the objectives in the summary match your thesis?
    - Check 3 items in the map against your thesis. Are their page numbers right?
    - Does the map say anything that is **not** in your thesis? This matters most.
@@ -380,7 +380,7 @@ In coding agents, your thesis map and ledger are saved in a `.defense/` folder i
 <details>
 <summary><b>I revised my thesis. Do I start over?</b></summary>
 
-No. Run `/intake` again with the new file (in a chat app, also attach [`chat/panelready-revisions.md`](chat/panelready-revisions.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready.
+No. Run `/intake` again with the new file (in a chat app, attach it with [`chat/panelready-intake.md`](chat/panelready-intake.md) and [`chat/panelready-revisions.md`](chat/panelready-revisions.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready.
 
 </details>
 
@@ -407,7 +407,7 @@ npm run build    # regenerate chat/ and copy shared scripts into each skill
 npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental) or a revised thesis, and later modes such as the proposal defense or the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js).
+Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental) or a revised thesis, and later modes such as the proposal defense or the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake) ships as its own file, `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
 
 `npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 

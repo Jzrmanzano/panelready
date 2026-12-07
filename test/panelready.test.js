@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { buildChatBundle, buildChatPart, partNames, skillNames } = require('../cli/panelready.js');
+const { buildChatBundle, buildChatPart, buildChatSkill, partNames, separateSkills, skillNames } = require('../cli/panelready.js');
 const { SHARED } = require('../tools/build.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -49,6 +49,20 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
+test('intake ships to chat apps as its own file, with the template only it uses', () => {
+  assert.deepStrictEqual(separateSkills(), ['panelready-intake']);
+  const core = buildChatBundle();
+  const intake = buildChatSkill('panelready-intake');
+  assert.ok(!core.includes('<!-- skill: panelready-intake -->'), 'intake is not in the core');
+  for (const s of SKILLS.filter((n) => n !== 'panelready-intake')) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
+  assert.ok(intake.includes('<!-- skill: panelready-intake -->'));
+  assert.match(core, /### templates\/ledger\.md/);
+  assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
+  assert.match(intake, /### templates\/thesis-map\.md/);
+  assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\)[\s\S]*ask the user to attach it/);
+});
+
 test('skills and commands only reference skills that exist, never the old names', () => {
   const files = [
     ...SKILLS.map((s) => ['skills', s, 'SKILL.md']),
@@ -81,6 +95,7 @@ test('shared scripts are copied into every skill that uses them (run: npm run bu
 test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'panelready.md'), buildChatBundle());
   for (const name of partNames()) assert.strictEqual(read('chat', `panelready-${name}.md`), buildChatPart(name));
+  for (const name of separateSkills()) assert.strictEqual(read('chat', `${name}.md`), buildChatSkill(name));
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
@@ -163,7 +178,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-qualitative.md',
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-qualitative.md',
     'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 

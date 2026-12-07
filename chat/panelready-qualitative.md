@@ -2,8 +2,8 @@
 
 <!-- Generated from skills/*/parts/qualitative.md by `npx panelready chat`. Do not edit by hand. -->
 
-Read this only when a skill in `panelready.md` says to read `parts/qualitative.md`, and then only that skill's section.
-In it, `SKILL.md` means that skill's section of `panelready.md`.
+Read this only when a PanelReady skill says to read `parts/qualitative.md`, and then only that skill's section.
+In it, `SKILL.md` means that skill's instructions: its section of `panelready.md`, or the skill's own file, such as `panelready-intake.md`.
 For the user: add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat).
 
 ---
