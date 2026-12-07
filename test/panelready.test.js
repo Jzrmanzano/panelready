@@ -5,7 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawnSync } = require('child_process');
-const { buildChatBundle, skillNames } = require('../cli/panelready.js');
+const { buildChatBundle, buildChatPart, partNames, skillNames } = require('../cli/panelready.js');
 const { SHARED } = require('../tools/build.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -26,10 +26,27 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
   for (const name of SKILLS) {
     const text = read('skills', name, 'SKILL.md');
     assert.match(text, new RegExp(`^---\\nname: ${name}\\ndescription: PanelReady .{40,1000}\\n---\\n`), `${name} frontmatter`);
-    for (const [, ref] of text.matchAll(/`((?:templates|scripts)\/[\w.-]+)`/g)) {
+    for (const [, ref] of text.matchAll(/`((?:templates|scripts|parts)\/[\w.-]+)`/g)) {
       assert.ok(fs.existsSync(path.join(ROOT, 'skills', name, ref)), `${name} references ${ref}, which is not in the skill folder`);
     }
   }
+});
+
+test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
+  const names = partNames(); // throws for a part with no PARTS entry in the CLI
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'revisions']);
+  for (const skill of SKILLS) {
+    const dir = path.join(ROOT, 'skills', skill, 'parts');
+    if (!fs.existsSync(dir)) continue;
+    for (const f of fs.readdirSync(dir)) {
+      assert.ok(read('skills', skill, 'SKILL.md').includes('`parts/' + f + '`'), `${skill}/SKILL.md never says when to read parts/${f}`);
+      assert.match(read('skills', skill, 'parts', f), /^# .+\n\nRead this /, `${skill}/parts/${f} starts with a title and when to read it`);
+    }
+  }
+  // The core chat file only points to the parts: their instructions are not in it.
+  const core = buildChatBundle();
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change/);
+  assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
 test('skills and commands only reference skills that exist, never the old names', () => {
@@ -63,6 +80,7 @@ test('shared scripts are copied into every skill that uses them (run: npm run bu
 
 test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'panelready.md'), buildChatBundle());
+  for (const name of partNames()) assert.strictEqual(read('chat', `panelready-${name}.md`), buildChatPart(name));
   assert.strictEqual(read('chat', 'readiness.py'), read('skills', 'panelready-ledger', 'scripts', 'readiness.py'));
   assert.strictEqual(read('chat', 'extract.py'), read('skills', 'panelready-intake', 'scripts', 'extract.py'));
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
@@ -145,7 +163,8 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-qualitative.md',
+    'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----

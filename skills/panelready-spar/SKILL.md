@@ -21,18 +21,12 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
-- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
+- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent.
 - **Domain expert**: related work, theory, what the literature says, and what is new: the map's Related studies (`R`) and Research gap and contribution (`G`), e.g. "What does your system do that the one in R2 does not?"
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-## Developmental studies
-When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the panel presses on how the system was built and shown to work, not only on the survey:
-- **Methodologist**: why this development model and not another, where the requirements came from, which tests were run (unit, integration, user acceptance) and how many test cases passed, and the evaluation: why this instrument (ISO 25010, SUS, TAM), who rated the system, and whether end users can judge characteristics such as maintainability.
-- **Practitioner**: how the system protects the records it keeps (security and data privacy), where it will be deployed, what it costs to run, and who maintains it after the team leaves.
-- **Domain expert**: what the system does that the related systems in the map do not.
-
-If the thesis is silent on one of these, the map lists it under `Gaps` and in the Exposure list: ground the question in the map ID that the Exposure item names.
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`.
 
 ## Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:

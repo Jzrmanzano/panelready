@@ -207,6 +207,53 @@ function demoteHeadings(body) {
   }).join('\n');
 }
 
+// Instructions only some students need (a study approach, a revised thesis) live in skills/<skill>/parts/<name>.md,
+// outside the shared core: a chat app pays for panelready.md on every message. Each part ships as its own file,
+// panelready-<name>.md, with one section per skill. A new part needs an entry here.
+const PARTS = {
+  qualitative: {
+    title: 'qualitative and mixed-methods studies',
+    use: 'add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat)',
+  },
+  developmental: {
+    title: 'developmental studies, which build and evaluate a system',
+    use: 'add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat)',
+  },
+  revisions: {
+    title: 'a revised thesis (intake update mode)',
+    use: 'attach it only in the chat where intake updates the map for a revised thesis',
+  },
+};
+
+function partFiles(name) {
+  return skillNames().map((s) => path.join(SKILLS_DIR, s, 'parts', `${name}.md`)).filter((f) => fs.existsSync(f));
+}
+
+function partNames() {
+  const found = new Set();
+  for (const s of skillNames()) {
+    const dir = path.join(SKILLS_DIR, s, 'parts');
+    if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir)) if (f.endsWith('.md')) found.add(f.slice(0, -3));
+  }
+  for (const name of found) if (!PARTS[name]) throw new Error(`skills/*/parts/${name}.md has no entry in PARTS (cli/panelready.js)`);
+  return Object.keys(PARTS).filter((n) => found.has(n));
+}
+
+function buildChatPart(name) {
+  const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const { title, use } = PARTS[name];
+  const out = [`# PanelReady part: ${title}`, '',
+    `<!-- Generated from skills/*/parts/${name}.md by \`npx panelready chat\`. Do not edit by hand. -->`, '',
+    `Read this only when a skill in \`panelready.md\` says to read \`parts/${name}.md\`, and then only that skill's section.`,
+    'In it, `SKILL.md` means that skill\'s section of `panelready.md`.',
+    `For the user: ${use}.`];
+  for (const file of partFiles(name)) {
+    const skill = path.basename(path.dirname(path.dirname(file)));
+    out.push('', '---', '', `## ${skill}`, '', demoteHeadings(read(file).trim().replace(/^# .*\n+/, '')));
+  }
+  return out.join('\n') + '\n';
+}
+
 function buildChatBundle() {
   const read = (p) => fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   const out = [];
@@ -214,18 +261,21 @@ function buildChatBundle() {
   out.push('');
   out.push('<!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->');
   out.push('');
-  out.push('This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
+  out.push('This file holds the core of every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
   out.push('cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,');
   out.push('`render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not');
   out.push('carry them. In Gemini,');
   out.push('add it to a skill on its own: Gemini will not use a skill that contains `.py` files.');
+  out.push('');
+  out.push('Instructions that only some students need are in separate files, so other chats do not carry them:');
+  for (const name of partNames()) out.push(`- \`panelready-${name}.md\`, for ${PARTS[name].title}: ${PARTS[name].use}.`);
   out.push('');
   out.push('## How the skills map to chat');
   out.push('');
   out.push('| The user types | Follow skill |');
   out.push('|---|---|');
   out.push('| `intake` (and attaches the thesis) | panelready-intake |');
-  out.push('| `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |');
+  out.push('| `intake` with a revised thesis, the current map and ledger, and `panelready-revisions.md` | panelready-intake, update mode |');
   out.push('| `spar [live\\|coach] [chapter or N]` | panelready-spar |');
   out.push('| `check <question> \\| <answer>` | panelready-check |');
   out.push('| `slides` (and attaches the deck) | panelready-slides |');
@@ -245,7 +295,10 @@ function buildChatBundle() {
   out.push('`scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and');
   out.push('give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.');
   out.push('`scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them during');
-  out.push('intake if you have a Python tool; otherwise skip them and say so.');
+  out.push('intake if you have a Python tool; otherwise skip them and say so. `parts/<name>.md` means this skill\'s');
+  out.push('section of `panelready-<name>.md`: read it only when the skill says to. If the user has not added that file,');
+  out.push('ask them to add it from PanelReady\'s `chat/` folder before you go on; if they cannot, go on without it and say');
+  out.push('what that leaves out.');
 
   for (const name of skillNames()) {
     const { meta, body } = stripFrontmatter(read(path.join(SKILLS_DIR, name, 'SKILL.md')));
@@ -283,6 +336,7 @@ function chat(opts) {
   const outDir = path.resolve(opts.out || 'panelready-chat');
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'panelready.md'), buildChatBundle());
+  for (const name of partNames()) fs.writeFileSync(path.join(outDir, `panelready-${name}.md`), buildChatPart(name));
   fs.copyFileSync(READINESS, path.join(outDir, 'readiness.py'));
   fs.copyFileSync(EXTRACT, path.join(outDir, 'extract.py'));
   fs.copyFileSync(RENDER, path.join(outDir, 'render.py'));
@@ -292,6 +346,7 @@ function chat(opts) {
   console.log(`Chat bundle written to ${outDir}`);
   console.log('  INSTRUCTIONS.md  paste into the Project (or Gemini skill) instructions');
   console.log('  panelready.md    add to the Project files (or the Gemini skill)');
+  for (const name of partNames()) console.log(`  panelready-${name}.md  for ${PARTS[name].title}: ${PARTS[name].use}`);
   console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python; not in Gemini)');
   console.log('  extract.py       attach in the intake or slides chat only (reads .docx, .pptx and .pdf)');
   console.log('  render.py        attach in the intake chat only (makes a Word copy of the thesis map)');
@@ -345,4 +400,4 @@ if (require.main === module) {
   commands[cmd](opts);
 }
 
-module.exports = { AGENTS, buildChatBundle, skillNames };
+module.exports = { AGENTS, buildChatBundle, buildChatPart, partNames, skillNames };

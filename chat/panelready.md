@@ -2,18 +2,23 @@
 
 <!-- Generated from skills/*/SKILL.md by `npx panelready chat`. Do not edit by hand. -->
 
-This file holds every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
+This file holds the core of every PanelReady skill. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,
 `render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not
 carry them. In Gemini,
 add it to a skill on its own: Gemini will not use a skill that contains `.py` files.
+
+Instructions that only some students need are in separate files, so other chats do not carry them:
+- `panelready-qualitative.md`, for qualitative and mixed-methods studies: add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat).
+- `panelready-developmental.md`, for developmental studies, which build and evaluate a system: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
+- `panelready-revisions.md`, for a revised thesis (intake update mode): attach it only in the chat where intake updates the map for a revised thesis.
 
 ## How the skills map to chat
 
 | The user types | Follow skill |
 |---|---|
 | `intake` (and attaches the thesis) | panelready-intake |
-| `intake` with a revised thesis, plus the current map and ledger | panelready-intake, update mode |
+| `intake` with a revised thesis, the current map and ledger, and `panelready-revisions.md` | panelready-intake, update mode |
 | `spar [live\|coach] [chapter or N]` | panelready-spar |
 | `check <question> \| <answer>` | panelready-check |
 | `slides` (and attaches the deck) | panelready-slides |
@@ -33,7 +38,10 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 `scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and
 give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.
 `scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them during
-intake if you have a Python tool; otherwise skip them and say so.
+intake if you have a Python tool; otherwise skip them and say so. `parts/<name>.md` means this skill's
+section of `panelready-<name>.md`: read it only when the skill says to. If the user has not added that file,
+ask them to add it from PanelReady's `chat/` folder before you go on; if they cannot, go on without it and say
+what that leaves out.
 
 ---
 
@@ -70,7 +78,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ### Which mode
 - No thesis map yet: **first intake**.
 - A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
-- A finished thesis map exists: **update mode**. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+- A finished thesis map exists: **update mode**. Read `parts/revisions.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ### First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
@@ -83,23 +91,10 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 8. **Register the weak spots** in the ledger (see below).
 9. Make the Word copy and reply to the student as set out in **Presenting the map**.
 
-### Update mode (revised thesis)
-1. Read the revised thesis in full, then compare it with the existing map item by item.
-2. Keep the ID of every item that did not change. Update changed items in place. Give new items the next free number in their block. Never reuse or renumber an ID. For a removed item, keep its row and start its text with `[REMOVED vN]`.
-3. Trace the objectives again, because changed results can change their status.
-4. Raise `Version` in Meta (`v1` to `v2`, and so on) and add a row to `## Revisions` listing the changed, new and removed IDs.
-5. Update the ledger (see `panelready-ledger`). For every question in its Questions table whose Map IDs include a changed or removed item, append one row to the Attempts table:
-   - Grade `RESET` if at least one of its map items still exists. Earlier attempts stop counting, so the question must be drilled again.
-   - Grade `RETIRED` if all of its map items were removed. The question stops counting toward readiness.
-   - Session: the new map version (e.g. `map-v2`). Topic: a short reason (e.g. `N4 changed 18 -> 21 min`).
-6. Redo **Fix before the defense** and the **Exposure list**, and update **At a glance**.
-7. **Register the weak spots** that are new (see below), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
-8. Render the view, and reply as set out in **Presenting the map** (update mode).
-
 ### What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Qualitative studies**), map version, source file |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Study approach**), map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
 | Related studies | R1.. | The studies and existing systems the thesis compares itself with: what each did or found, and how the thesis says it differs (see **Related work, gap and contribution**) |
@@ -113,31 +108,14 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 Keep every cell short: a tight paraphrase or a quote of at most about 15 words. The locator points to the full text, and every later session reads the whole map, so a lean map saves the student's usage limit each time.
 
-### Qualitative studies
+### Study approach
 Set **Approach** in Meta from the methodology chapter: `quantitative`, `qualitative`, `mixed methods`, or `developmental` (the study builds and evaluates a system). The panel and the answer check read it. A map made before this line existed has none: add it in update or resume mode.
 
-In a qualitative study, or the qualitative strand of a mixed-methods one, the evidence is what participants said. Map it this way:
-- **Claims**: each theme and subtheme is a claim (`Theme 2: <name>`). Evidence offered: the participants it draws on, as the thesis reports them (e.g. "8 of 12; quotes P3, P7, P9"). If the thesis gives no count, list the participant codes it quotes.
-- **Numbers**: participants, interviews or focus groups and their length, the number of themes, and any count the thesis gives per theme.
-- **Method decisions**: how participants were chosen and the criteria, the data collection, the analysis approach (e.g. thematic analysis, IPA, Colaizzi), how codes became themes, when data collection stopped (saturation), each trustworthiness strategy (member checking, triangulation, audit trail, peer debriefing), and the researcher's position or reflexivity.
-- **Appendices**: the interview guide is an instrument, so read it closely. Transcripts and coding sheets are raw data: list them, do not map them.
-- **Gaps**: if the thesis does not say how saturation was judged, how trustworthiness was established, or the researcher's relationship to the participants, list it. Qualitative panels ask about all three.
+Some approaches have their own instructions, kept in separate files so that other studies do not load them. As soon as you know the approach (the abstract usually says), read the part in this skill's folder and follow it along with this file:
+- `qualitative` or `mixed methods`: `parts/qualitative.md`.
+- `developmental`: `parts/developmental.md`.
 
-### Developmental studies
-In a developmental study, the panel asks how the system was built and shown to work as much as what the survey found. Map each of these as a method decision with its justification as stated, and their counts and scores as numbers:
-- **Development model**: the SDLC model (e.g. Agile Scrum, Waterfall, RAD, prototyping, V-model) and why it was chosen.
-- **Requirements**: where they came from (interviews, observation, documents, a survey, a study of the existing system) and from whom.
-- **Testing**: each level the thesis reports (unit, integration, system, user acceptance), who tested, how many test cases, and how many passed.
-- **Evaluation**: the instrument (e.g. an ISO 25010-based questionnaire, SUS, TAM), the characteristics or constructs rated, who rated them and how many of each (IT experts, end users, the client), the rating scale with its verbal interpretation, and each mean the thesis reports. A questionnaire built from ISO 25010 is researcher-made: see **Does each test fit the study** for its validation and reliability.
-- **Security and data privacy**: how the system protects what it stores (log-in, user roles, password hashing, encryption, backups), and any data privacy law it cites. This is the system's data; the research participants' privacy is under **Studies with human participants**.
-- **Deployment and upkeep**: where the system runs or will run, the hardware, software and cost it needs, who maintains it after the study, and any training or turnover to the client.
-
-An objective to build the system or a feature is answered where the thesis presents it working (its description, screens, modules or test results), not by the development method: trace it there.
-
-List what the thesis leaves out under `Gaps`, and add it to the Exposure list, tied to the map ID of the closest item (the development model, the evaluation, or the objective to build):
-- `[high]`: no testing reported beyond the user evaluation; a system that stores personal, academic, health or financial records with no word on security or data privacy.
-- `[med]`: no reason for the development model or no source for the requirements; a characteristic only developers can judge (maintainability, portability, compatibility) rated by end users alone; evaluators whose role or number is not stated; no deployment or upkeep plan.
-- `[low]`: test cases with no counts; no hardware, software or cost requirements.
+A study can need both, such as a system evaluated through interviews.
 
 ### Related work, gap and contribution
 The Domain expert's "What is new compared with X?" is judged against two blocks, filled from Chapter 2 (the review of related literature, its synthesis or comparison table) and from wherever the thesis states its gap and contribution:
@@ -150,7 +128,7 @@ Add to the Exposure list:
 - A gap the mapped related studies do not show (none of them is said to lack it), or related studies with no stated difference: `[med]`.
 - A claim to be the first or the only one that rests only on the studies the thesis reviewed (`overclaim risk`): `[med]`.
 
-A related study that already does what a gap or contribution says nobody does is a contradiction inside the thesis: list it under **Fix before the defense**. A map made before these blocks existed has none: add them in update mode.
+A related study that already does what a gap or contribution says nobody does is a contradiction inside the thesis: list it under **Fix before the defense**.
 
 ### Studies with human participants
 If people took part (respondents, interviewees, patients, students, test users or evaluators), or the study used records about people (patient or student records), the panel will expect the thesis to say how they were protected. Look in the methodology and in the appendix list for:
@@ -193,7 +171,6 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
   ```
   Flag `BELOW FORMULA` and `IMPOSSIBLE`, and `ABOVE FORMULA` when the number is the one the thesis says the formula gives, with the arithmetic in **Evidence**. A final sample above the formula's result is right if the thesis calls the result a minimum. Fewer respondents than the formula's result, which the thesis admits, are a limitation for the Exposure list (`[med]`), not an error. Without Python, compute n = N / (1 + N × e²) by hand.
 - **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), a gap or contribution that a related study in the thesis already fills, or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
-- **Qualitative counts**: a different number of participants in the methodology and in the participant profile, a quote from a participant code beyond the sample (P14 when there were 12), a theme said to be shared by "most participants" when the thesis's own count is 3 of 12, or a different number of themes in the abstract and in the results.
 - **Citations against the reference list**: run the script bundled in this skill's folder on the converted thesis (or on the thesis file itself if it was Markdown or text), with the year on its title page:
   ```
   python3 <this skill's folder>/scripts/refs.py .defense/thesis --year 2026
@@ -218,10 +195,9 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
-- In a qualitative study: themes resting on one or two participants or on no quote, and findings worded as true of a whole population rather than of the participants (`overclaim risk`).
+- In a qualitative or developmental study: what its part lists.
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
 - Tests that do not fit the study (see **Does each test fit the study**).
-- In a developmental study: what **Developmental studies** says to list.
 - No stated gap or contribution, a gap the related studies do not show, and claims to be the first (see **Related work, gap and contribution**).
 - Old references, from the recency Numbers item: `[med]` if fewer than half are from the last 10 years, `[low]` if fewer than half are from the last 5. If the thesis states its school's rule, use that rule instead.
 
@@ -280,7 +256,7 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
   - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
   - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
-- **Update mode**: open with "**Your map is updated to v2.**", then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+- **Update mode**: reply as `parts/revisions.md` says.
 
 ### Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
@@ -314,18 +290,12 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 
 ### The panel
 Rotate four personas. Tag every question with its persona.
-- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
+- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent.
 - **Domain expert**: related work, theory, what the literature says, and what is new: the map's Related studies (`R`) and Research gap and contribution (`G`), e.g. "What does your system do that the one in R2 does not?"
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-### Developmental studies
-When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the panel presses on how the system was built and shown to work, not only on the survey:
-- **Methodologist**: why this development model and not another, where the requirements came from, which tests were run (unit, integration, user acceptance) and how many test cases passed, and the evaluation: why this instrument (ISO 25010, SUS, TAM), who rated the system, and whether end users can judge characteristics such as maintainability.
-- **Practitioner**: how the system protects the records it keeps (security and data privacy), where it will be deployed, what it costs to run, and who maintains it after the team leaves.
-- **Domain expert**: what the system does that the related systems in the map do not.
-
-If the thesis is silent on one of these, the map lists it under `Gaps` and in the Exposure list: ground the question in the map ID that the Exposure item names.
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`.
 
 ### Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
@@ -424,8 +394,8 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
-### Qualitative studies
-In a qualitative study, the evidence is the participants' accounts the thesis reports. Describing a theme as true of a whole group ("teachers feel...") when the thesis draws it from its participants is `OVERCLAIM`. Giving a count that differs from the thesis ("all twelve" when it reports 8 of 12) is `NUMBER-MISMATCH`. A quote or participant story the thesis does not report, appendices included, is `OUTSIDE-THESIS`, even if the student remembers it from the interviews.
+### Study approach
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. In a mock panel, read it once for the session.
 
 ### Related work and what is new
 "What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:
@@ -434,12 +404,6 @@ In a qualitative study, the evidence is the participants' accounts the thesis re
 - `UNSUPPORTED`: a gap or contribution the thesis never states.
 - `OVERCLAIM`: "the first", "the only" or "nobody has done this" when the thesis states a narrower gap, or when the claim rests only on the studies the thesis reviewed, even if the thesis itself says "the first". Suggest the narrower wording ("among the systems we reviewed").
 - `OUTSIDE-THESIS`: a study or system the thesis does not discuss (search the converted thesis first, as below). The panel will ask why it is not in Chapter 2.
-
-### Developmental studies
-When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the thesis is the evidence for the system, not the system itself:
-- A feature, test or safeguard the student describes that the thesis does not report, appendices included ("we hashed the passwords", "we ran integration tests"), is `OUTSIDE-THESIS`, even if the system really has it. Tell the student to point to where the thesis says it, or to say plainly that it is not documented.
-- Calling the system "secure", "bug-free", "fully tested" or "ready to deploy" when the thesis reports less (for example, only a user survey) is `OVERCLAIM`. So is treating a user rating as proof of what users cannot observe, such as security, maintainability or performance under load.
-- Naming the wrong evaluators ("IT experts rated it" when the thesis's evaluators were students) is `CONTRADICTS`; the wrong number of evaluators, or one characteristic's mean given as the overall mean, is `NUMBER-MISMATCH`.
 
 ### Design and statistics
 - Cause-and-effect wording ("improves", "affects", "leads to") about a result the design cannot show as a cause (a correlational or descriptive design, or groups the researcher did not assign: see the map's design decision) is `OVERCLAIM`, even when the thesis uses the same wording. Tell the student the design shows a relationship, not a cause.
