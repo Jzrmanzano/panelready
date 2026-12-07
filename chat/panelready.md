@@ -38,7 +38,7 @@ intake if you have a Python tool; otherwise skip them and say so.
 ---
 
 <!-- skill: panelready-intake -->
-> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, related studies, the research gap and contribution, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
 
 ## PanelReady: Thesis Intake
 
@@ -102,9 +102,11 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 | Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Qualitative studies**), map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
-| Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests") |
+| Related studies | R1.. | The studies and existing systems the thesis compares itself with: what each did or found, and how the thesis says it differs (see **Related work, gap and contribution**) |
+| Research gap and contribution | G1.. | Each gap the thesis states and each sentence on what it contributes or what is new, as written, marked `gap` or `contribution` |
+| Claims | C1.. | Each assertion the thesis makes: statement, locator, evidence offered, strength of wording (e.g. "shows", "suggests", "improves") |
 | Numbers | N1.. | Sample sizes and counts, headline results and metrics, dates, and every figure an objective, claim, conclusion or the abstract uses, with units, meaning and locator. For a large data table (item-by-item survey results, raw scores), record its key figures (totals, means, the highest and lowest rows, any the text discusses) and the table's locator, not every cell |
-| Method decisions | M1.. | Each choice (sample, tool, framework, algorithm, instrument) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
+| Method decisions | M1.. | Each choice (research design, sample, instrument, statistical test, development model, tool, framework, algorithm) and the justification **as stated**. If none, write `NO JUSTIFICATION IN TEXT` |
 | Limitations | L1.. | Limitations and delimitations the thesis admits |
 | Scope exclusions | S1.. | Things the thesis says it does not cover |
 | Terms | T1.. | Key terms and how the thesis defines them |
@@ -120,6 +122,35 @@ In a qualitative study, or the qualitative strand of a mixed-methods one, the ev
 - **Method decisions**: how participants were chosen and the criteria, the data collection, the analysis approach (e.g. thematic analysis, IPA, Colaizzi), how codes became themes, when data collection stopped (saturation), each trustworthiness strategy (member checking, triangulation, audit trail, peer debriefing), and the researcher's position or reflexivity.
 - **Appendices**: the interview guide is an instrument, so read it closely. Transcripts and coding sheets are raw data: list them, do not map them.
 - **Gaps**: if the thesis does not say how saturation was judged, how trustworthiness was established, or the researcher's relationship to the participants, list it. Qualitative panels ask about all three.
+
+### Developmental studies
+In a developmental study, the panel asks how the system was built and shown to work as much as what the survey found. Map each of these as a method decision with its justification as stated, and their counts and scores as numbers:
+- **Development model**: the SDLC model (e.g. Agile Scrum, Waterfall, RAD, prototyping, V-model) and why it was chosen.
+- **Requirements**: where they came from (interviews, observation, documents, a survey, a study of the existing system) and from whom.
+- **Testing**: each level the thesis reports (unit, integration, system, user acceptance), who tested, how many test cases, and how many passed.
+- **Evaluation**: the instrument (e.g. an ISO 25010-based questionnaire, SUS, TAM), the characteristics or constructs rated, who rated them and how many of each (IT experts, end users, the client), the rating scale with its verbal interpretation, and each mean the thesis reports. A questionnaire built from ISO 25010 is researcher-made: see **Does each test fit the study** for its validation and reliability.
+- **Security and data privacy**: how the system protects what it stores (log-in, user roles, password hashing, encryption, backups), and any data privacy law it cites. This is the system's data; the research participants' privacy is under **Studies with human participants**.
+- **Deployment and upkeep**: where the system runs or will run, the hardware, software and cost it needs, who maintains it after the study, and any training or turnover to the client.
+
+An objective to build the system or a feature is answered where the thesis presents it working (its description, screens, modules or test results), not by the development method: trace it there.
+
+List what the thesis leaves out under `Gaps`, and add it to the Exposure list, tied to the map ID of the closest item (the development model, the evaluation, or the objective to build):
+- `[high]`: no testing reported beyond the user evaluation; a system that stores personal, academic, health or financial records with no word on security or data privacy.
+- `[med]`: no reason for the development model or no source for the requirements; a characteristic only developers can judge (maintainability, portability, compatibility) rated by end users alone; evaluators whose role or number is not stated; no deployment or upkeep plan.
+- `[low]`: test cases with no counts; no hardware, software or cost requirements.
+
+### Related work, gap and contribution
+The Domain expert's "What is new compared with X?" is judged against two blocks, filled from Chapter 2 (the review of related literature, its synthesis or comparison table) and from wherever the thesis states its gap and contribution:
+- **Related studies** (`R`): the studies and existing systems the thesis compares itself with, in the synthesis, a comparison table or the statement of the gap. One row each: what it did or found, and how the thesis says its own study differs (`not stated` if it does not say). Do not map every source the review cites; the locator leads to the rest.
+- **Research gap and contribution** (`G`): each gap the thesis states (kind `gap`), and each sentence on what the study adds or what is new (kind `contribution`), often in the synthesis, the significance of the study or the conclusion. A claim to be "the first" or "the only" is a contribution item. This block is not the `Gaps` list at the end of the map, which records what the thesis lacks.
+- A theoretical or conceptual framework (e.g. TAM, the IPO model) is a method decision.
+
+Add to the Exposure list:
+- No stated gap or contribution: `[high]`. Likely question: "What does your study add that the studies in your Chapter 2 do not?"
+- A gap the mapped related studies do not show (none of them is said to lack it), or related studies with no stated difference: `[med]`.
+- A claim to be the first or the only one that rests only on the studies the thesis reviewed (`overclaim risk`): `[med]`.
+
+A related study that already does what a gap or contribution says nobody does is a contradiction inside the thesis: list it under **Fix before the defense**. A map made before these blocks existed has none: add them in update mode.
 
 ### Studies with human participants
 If people took part (respondents, interviewees, patients, students, test users or evaluators), or the study used records about people (patient or student records), the panel will expect the thesis to say how they were protected. Look in the methodology and in the appendix list for:
@@ -156,7 +187,12 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
   It recomputes each p from the statistic and its degrees of freedom. Flag `DECISION FLIPS`, `INCONSISTENT` and `IMPOSSIBLE` results, with the recomputed p in **Evidence**. If the thesis gives no degrees of freedom, work them out from its sample sizes (independent t: n1 + n2 - 2; paired t: n - 1; one-way ANOVA: k - 1 and N - k; r: n - 2; chi-square: (rows - 1)(columns - 1)), flag only `DECISION FLIPS` and `IMPOSSIBLE`, and say in Evidence that you worked them out. Without Python, skip the script, flag only impossible values (r beyond ±1, a negative F or chi-square, p above 1), and say so.
 - **Statistics against their own rules**: stated degrees of freedom that do not fit the sample; a p above the stated alpha called significant, or the reverse, or a null hypothesis rejected against its own result; percentages of one group that do not sum to 100 beyond rounding (unless respondents could choose more than one answer); a mean or correlation given a description its own interpretation scale does not allow (3.20 called "Strongly Agree" when the thesis's scale puts 2.51-3.25 at "Agree").
 - **Before you flag a figure**, try the usual ways it can still be right: an average over the classes (macro or weighted) rather than one class, part of the sample (a test split, a subgroup, a separate evaluation) rather than all of it, and rounding. For a test result, also a one-tailed test, an adjusted p (Bonferroni, Tukey, Welch's t) or an exact test, if the thesis names one. If one fits, it is not an error. If the thesis does not say which one it used (for example, a `ONE-TAILED?` result where the thesis never says one-tailed), note that under `Gaps` and, if a panel would ask about it, in the Exposure list.
-- **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
+- **Slovin's sample size**: if the thesis computes its sample with Slovin's (or Yamane's) formula, recompute it with the same script, from the population N, the margin of error e, and the sample size the thesis says the formula gives (or, if it gives only the final sample, that one):
+  ```
+  python3 <this skill's folder>/scripts/stats.py "p. 23: Slovin N = 168, e = 5%, n = 118"
+  ```
+  Flag `BELOW FORMULA` and `IMPOSSIBLE`, and `ABOVE FORMULA` when the number is the one the thesis says the formula gives, with the arithmetic in **Evidence**. A final sample above the formula's result is right if the thesis calls the result a minimum. Fewer respondents than the formula's result, which the thesis admits, are a limitation for the Exposure list (`[med]`), not an error. Without Python, compute n = N / (1 + N × e²) by hand.
+- **Contradictions**: the same quantity stated differently in two places (e.g. n=120 in Chapter 3, n=118 in Chapter 4), a gap or contribution that a related study in the thesis already fills, or a conclusion the results chapter does not support. Put both statements, briefly, in **Evidence**.
 - **Qualitative counts**: a different number of participants in the methodology and in the participant profile, a quote from a participant code beyond the sample (P14 when there were 12), a theme said to be shared by "most participants" when the thesis's own count is 3 of 12, or a different number of themes in the abstract and in the results.
 - **Citations against the reference list**: run the script bundled in this skill's folder on the converted thesis (or on the thesis file itself if it was Markdown or text), with the year on its title page:
   ```
@@ -165,6 +201,15 @@ Check the thesis against itself. These are errors a panelist can catch on the sp
   It reads author-date (Santos, 2019) and numbered [12] citations, and lists sources cited but not in the references, and citations whose year differs from the list. Read the snippet it gives for each, and drop anything that is not a citation (a place or a law followed by a year). Make one Fix item for all the missing sources and one for all the differing years, each listing the sources and pages in **Evidence**. The references it lists as never cited go under **Please check** in your reply, not here: a citation may be spelled differently. Record its recency line as a Numbers item (e.g. "26 of 52 references from 2016 on", locator: the References pages). If it finds no reference list, or almost no citations (footnote styles), skip the check and say so. Without Python, skip it.
 
 Give each one an `F` ID and every locator. List only errors you can show from the text: a weak argument belongs in the Exposure list. The Evidence must show the mismatch on its own; if it does not, drop the item.
+
+### Does each test fit the study
+`stats.py` shows whether a reported result is consistent with itself, not whether the test was the right one. Map the research design (descriptive, correlational, comparative, quasi-experimental, experimental) and each statistical treatment as method decisions, with any assumption check the thesis reports, and the instrument's validation, pilot test and reliability (Cronbach's α as a Numbers item). Then add to the Exposure list, tied to the map IDs of the test or the claim:
+- **Cause-and-effect wording on a design that cannot show cause** (`overclaim risk`): a claim that something "affects", "improves", "influences" or "leads to" something else, when the design is correlational or descriptive, or compares groups the researcher did not assign. `[high]` if an objective or the conclusion rests on it, otherwise `[med]`. Likely question: "Your design is correlational. How can you say X improves Y?"
+- **A test that does not match the design**: the same people measured twice (before and after, or with two systems) but compared with an independent-samples test instead of a paired one (degrees of freedom of n1 + n2 - 2 give it away), or three or more groups compared with several t-tests instead of ANOVA. `[high]`.
+- **No assumption check**: a t-test, ANOVA or Pearson r with no normality check (e.g. Shapiro-Wilk) and no stated reason, or an independent t-test or ANOVA with no check of equal variances. `[med]`.
+- **Likert ratings treated as interval**: a t-test, ANOVA or Pearson r on single Likert items, with no word on why they are treated as interval data. `[med]`. A summed scale (such as the SUS score) is usually treated as interval, and a weighted mean read against a verbal scale is common practice: do not flag those.
+- **No validation, pilot test or reliability**: a questionnaire the researchers wrote or adapted (one built from ISO 25010 counts: ISO 25010 is a quality model, not a questionnaire) with no expert validation, pilot test or reliability coefficient. `[med]`; a published instrument used as published (SUS, TAM's items): `[low]`. A Cronbach's α below .70 that the thesis calls reliable without a source for that cutoff: `[med]`.
+- **Slovin's formula**: used with no reason beyond "a representative sample", or with respondents then picked by convenience or purposive sampling, which the formula's margin of error does not cover. `[med]`. Likely question: "Why Slovin? What confidence level and proportion does it assume?"
 
 ### Exposure list
 Rank the other likely panel targets, highest risk first, in the template's format: a severity (`[high]`, `[med]` or `[low]`), the risk in one line with its map IDs and locator, then **Why** and a **Likely question** worded the way a panelist would ask it. Look for:
@@ -175,6 +220,9 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Terms used but never defined.
 - In a qualitative study: themes resting on one or two participants or on no quote, and findings worded as true of a whole population rather than of the participants (`overclaim risk`).
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
+- Tests that do not fit the study (see **Does each test fit the study**).
+- In a developmental study: what **Developmental studies** says to list.
+- No stated gap or contribution, a gap the related studies do not show, and claims to be the first (see **Related work, gap and contribution**).
 - Old references, from the recency Numbers item: `[med]` if fewer than half are from the last 10 years, `[low]` if fewer than half are from the last 5. If the thesis states its school's rule, use that rule instead.
 
 Do not repeat Fix items here.
@@ -266,10 +314,18 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 
 ### The panel
 Rotate four personas. Tag every question with its persona.
-- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
-- **Domain expert**: related work, theory, what is new, what the literature says.
+- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
+- **Domain expert**: related work, theory, what the literature says, and what is new: the map's Related studies (`R`) and Research gap and contribution (`G`), e.g. "What does your system do that the one in R2 does not?"
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
-- **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
+- **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
+
+### Developmental studies
+When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the panel presses on how the system was built and shown to work, not only on the survey:
+- **Methodologist**: why this development model and not another, where the requirements came from, which tests were run (unit, integration, user acceptance) and how many test cases passed, and the evaluation: why this instrument (ISO 25010, SUS, TAM), who rated the system, and whether end users can judge characteristics such as maintainability.
+- **Practitioner**: how the system protects the records it keeps (security and data privacy), where it will be deployed, what it costs to run, and who maintains it after the team leaves.
+- **Domain expert**: what the system does that the related systems in the map do not.
+
+If the thesis is silent on one of these, the map lists it under `Gaps` and in the Exposure list: ground the question in the map ID that the Exposure item names.
 
 ### Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
@@ -278,7 +334,7 @@ Intake registers a question for each Fix item and each `high` or `med` Exposure 
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
 5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
-6. Remaining high-severity claims, methods and numbers, starting with the items the script's **Map coverage** lists as not yet asked about.
+6. Remaining high-severity claims, methods, numbers, and the gap and contribution, starting with the items the script's **Map coverage** lists as not yet asked about.
 7. Low-severity items, only if time remains.
 
 Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.
@@ -370,6 +426,24 @@ When the answer reaches past a limitation instead of deferring to it (the trial 
 
 ### Qualitative studies
 In a qualitative study, the evidence is the participants' accounts the thesis reports. Describing a theme as true of a whole group ("teachers feel...") when the thesis draws it from its participants is `OVERCLAIM`. Giving a count that differs from the thesis ("all twelve" when it reports 8 of 12) is `NUMBER-MISMATCH`. A quote or participant story the thesis does not report, appendices included, is `OUTSIDE-THESIS`, even if the student remembers it from the interviews.
+
+### Related work and what is new
+"What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:
+- `SUPPORTED`: the difference the student names is the one the thesis states (the R item's stated difference, or a G item).
+- `CONTRADICTS`: the student says a related study lacks something the thesis says it has, or calls new something a related study in the thesis already does.
+- `UNSUPPORTED`: a gap or contribution the thesis never states.
+- `OVERCLAIM`: "the first", "the only" or "nobody has done this" when the thesis states a narrower gap, or when the claim rests only on the studies the thesis reviewed, even if the thesis itself says "the first". Suggest the narrower wording ("among the systems we reviewed").
+- `OUTSIDE-THESIS`: a study or system the thesis does not discuss (search the converted thesis first, as below). The panel will ask why it is not in Chapter 2.
+
+### Developmental studies
+When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the thesis is the evidence for the system, not the system itself:
+- A feature, test or safeguard the student describes that the thesis does not report, appendices included ("we hashed the passwords", "we ran integration tests"), is `OUTSIDE-THESIS`, even if the system really has it. Tell the student to point to where the thesis says it, or to say plainly that it is not documented.
+- Calling the system "secure", "bug-free", "fully tested" or "ready to deploy" when the thesis reports less (for example, only a user survey) is `OVERCLAIM`. So is treating a user rating as proof of what users cannot observe, such as security, maintainability or performance under load.
+- Naming the wrong evaluators ("IT experts rated it" when the thesis's evaluators were students) is `CONTRADICTS`; the wrong number of evaluators, or one characteristic's mean given as the overall mean, is `NUMBER-MISMATCH`.
+
+### Design and statistics
+- Cause-and-effect wording ("improves", "affects", "leads to") about a result the design cannot show as a cause (a correlational or descriptive design, or groups the researcher did not assign: see the map's design decision) is `OVERCLAIM`, even when the thesis uses the same wording. Tell the student the design shows a relationship, not a cause.
+- An assumption check, validation, pilot test or reliability figure the thesis does not report ("the data were normal", "our alpha was .89") is `OUTSIDE-THESIS`.
 
 ### Rules
 - Judge against the thesis text in the map, not against what is true in the world. If the student is right but the thesis says otherwise, flag it as `OUTSIDE-THESIS` or `CONTRADICTS` and say so.
@@ -598,7 +672,7 @@ Append-only. One row per graded attempt. Do not edit old rows. Labels: the answe
 - Objectives: 0 answered, 0 partial, 0 not answered
 - Fix before the defense: 0
 - Weak spots: 0 (0 high)
-- Mapped: 0 claims, 0 numbers, 0 method decisions, 0 limitations, 0 scope exclusions, 0 terms
+- Mapped: 0 related studies, 0 gap and contribution items, 0 claims, 0 numbers, 0 method decisions, 0 limitations, 0 scope exclusions, 0 terms
 
 ## Objectives
 | ID | Objective or research question | Locator | Answered by | Where answered | Status |
@@ -616,6 +690,16 @@ Errors inside the thesis that a panel can catch on the spot. Correct them before
 1. **[high]** One-line risk. (IDs; locator)
    - Why: what in the thesis makes this a target.
    - Likely question: "How a panelist would ask it."
+
+## Related studies
+| ID | Study | What it did or found | How this thesis differs, as stated | Locator |
+|----|-------|----------------------|------------------------------------|---------|
+| R1 | | | | |
+
+## Research gap and contribution
+| ID | Statement as written | Kind | Locator |
+|----|----------------------|------|---------|
+| G1 | | gap / contribution | |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |

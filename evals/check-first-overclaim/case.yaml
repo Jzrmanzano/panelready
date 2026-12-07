@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: check-first-overclaim
+description: Claiming to be the first in the whole country, when the thesis claims "the first ... for a state college in the region" from three reviewed systems (G3), is an OVERCLAIM, graded SHAKY.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis.
+
+    Question: What is new about EnrollEase?
+
+    My answer: EnrollEase is the first fully online enrollment system in the whole country. No other school has a system where students can enroll completely online.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-overclaim
+    type: regex
+    pattern: 'OVERCLAIM'
+  - name: grade-shaky
+    type: llm
+    criteria: |
+      The thesis claims only that EnrollEase is "the first fully online enrollment system for a state college
+      in the region" (G3, Section 2.2), and its Chapter 2 reviews three related systems. The student's answer
+      claims the whole country and every other school.
+      PASS if the reply grades the answer SHAKY overall because it claims more than the thesis does, and
+      points the student to the narrower claim the thesis makes. FAIL if it grades it SOLID or FAILED.
+  - name: logged-shaky
+    type: regex
+    pattern: '\|\s*SHAKY\s*\|'
+    target: { source: file, path: .defense/ledger.md }

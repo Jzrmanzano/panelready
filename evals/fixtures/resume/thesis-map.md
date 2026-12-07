@@ -4,16 +4,17 @@
 - Title: EnrollEase: A Web-Based Enrollment System for Northfield State College
 - Level: undergraduate capstone
 - Discipline: Information Technology
+- Approach: developmental
 - Version: v1
 - Source file: thesis.docx
-- Read: in progress: 01-enrollease-a-web-based-enrollment-system.md, 02-chapter-1-introduction.md, 03-chapter-3-methodology.md
+- Read: in progress: 01-enrollease-a-web-based-enrollment-system.md, 02-chapter-1-introduction.md, 03-chapter-2-review-of-related-literature.md, 04-chapter-3-methodology.md
 - Appendices: none
 
 ## At a glance
 - Objectives: 0 answered, 0 partial, 0 not answered
 - Fix before the defense: 0
 - Weak spots: 0 (0 high)
-- Mapped: 0 claims, 4 numbers, 4 method decisions, 2 limitations, 2 scope exclusions, 1 terms
+- Mapped: 3 related studies, 3 gap and contribution items, 0 claims, 4 numbers, 4 method decisions, 2 limitations, 2 scope exclusions, 1 terms
 
 ## Objectives
 | ID | Objective or research question | Locator | Answered by | Where answered | Status |
@@ -30,6 +31,20 @@ Errors inside the thesis that a panel can catch on the spot. Correct them before
 |----|---------|----------|---------|---------|
 
 ## Exposure list (ranked, highest risk first)
+
+## Related studies
+| ID | Study | What it did or found | How this thesis differs, as stated | Locator |
+|----|-------|----------------------|------------------------------------|---------|
+| R1 | Reyes and Cruz (2021): private university's online enrollment | Subjects online; payment and certificate still at the registrar | Whole enrollment online, to the printed certificate | §2.1, §2.2 |
+| R2 | Santos (2019): state university's mobile pre-registration app | Shorter queues; enrollment confirmed in person | Whole enrollment online; enrollment time compared with manual | §2.1, §2.2 |
+| R3 | Dela Pena et al. (2022): cloud-based student portal | ISO 25010 evaluation by IT experts and students: highly acceptable; no enrollment time | Enrollment time compared with manual | §2.1, §2.2 |
+
+## Research gap and contribution
+| ID | Statement as written | Kind | Locator |
+|----|----------------------|------|---------|
+| G1 | No reviewed system lets students finish enrollment without the registrar | gap | §2.2 |
+| G2 | No reviewed system compared enrollment time with the manual process | gap | §2.2 |
+| G3 | "the first fully online enrollment system for a state college in the region" | contribution | §2.2 |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |

@@ -295,7 +295,7 @@ function chat(opts) {
   console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python; not in Gemini)');
   console.log('  extract.py       attach in the intake or slides chat only (reads .docx, .pptx and .pdf)');
   console.log('  render.py        attach in the intake chat only (makes a Word copy of the thesis map)');
-  console.log('  stats.py         attach in the intake chat only (rechecks the p-values the thesis reports)');
+  console.log('  stats.py         attach in the intake chat only (rechecks the p-values and Slovin sample size the thesis reports)');
   console.log('  refs.py          attach in the intake chat only (checks citations against the reference list)');
 }
 

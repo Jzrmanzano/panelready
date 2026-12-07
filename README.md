@@ -32,7 +32,7 @@ PanelReady is built for that moment.
 | | |
 |---|---|
 | 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
-| 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, p-values that don't fit their test statistic, sources missing from your references, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer. |
+| 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, p-values that don't fit their test statistic, a Slovin sample size your own formula doesn't give, sources missing from your references, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer, tests that don't fit your design, and a contribution claim your Chapter 2 doesn't back. |
 | 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
@@ -92,7 +92,7 @@ flowchart LR
     F -->|yes| G["🎓 Defense day"]
 ```
 
-1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, and the related studies, research gap and contribution from Chapter 2, each with a locator. It traces each objective to the results that answer it, redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
 4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet.
@@ -104,9 +104,9 @@ flowchart LR
 
 | Panelist | Presses you on |
 |---|---|
-| 🧪 **Methodologist** | Sampling, instruments, validity, why this method and not another |
-| 📚 **Domain expert** | Related work, theory, what is actually new |
-| 🏭 **Practitioner** | Real-world use, cost, who benefits, "so what?" |
+| 🧪 **Methodologist** | Sampling, instruments, validity, why this method and not another, whether each test fits your data |
+| 📚 **Domain expert** | Related work, theory, what is actually new compared with the studies in your Chapter 2 |
+| 🏭 **Practitioner** | Real-world use, cost, who benefits, deployment and upkeep, "so what?" |
 | 🪑 **Chair** | Where each objective is answered, scope, your contribution in one sentence, limitations |
 
 Choose **live** mode for a realistic run (no feedback until the debrief) or **coach** mode to get feedback after every answer.
@@ -193,7 +193,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 4. Copy the map Gemini gives you into a text file and save it as `thesis-map.md`.
 5. To practice, start a new chat, type `@` and pick the skill, attach `thesis-map.md`, and type `spar`.
 
-Without the scripts, Gemini reads your thesis directly, works out readiness by hand, skips the p-value and citation checks, and makes no Word copy of the map.
+Without the scripts, Gemini reads your thesis directly, works out readiness by hand, skips the p-value, Slovin and citation checks, and makes no Word copy of the map.
 
 > [!TIP]
 > Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
@@ -332,9 +332,11 @@ All three. The panel adjusts its level, which it reads from your thesis or you s
 </details>
 
 <details>
-<summary><b>Does it work for qualitative studies, or outside IT?</b></summary>
+<summary><b>Does it work for qualitative studies, system development projects, or outside IT?</b></summary>
 
 Yes. The map's objectives, claims, numbers, method decisions and limitations fit any discipline, and intake notes whether your study is quantitative, qualitative, mixed methods or developmental. In a qualitative study, each theme is mapped with the participants it draws on, and the Methodologist asks how you chose participants, when you stopped collecting data, how codes became themes, how you established trustworthiness, and where you stand as researcher. If people took part in your study, intake also checks that your thesis says how you handled ethics review, consent and data privacy, and ranks any gap by risk: high for patients, minors or sensitive topics, low for an anonymous survey rating a system.
+
+If you built a system, intake maps your development model and why you chose it, where your requirements came from, your unit, integration and acceptance testing, your evaluation instrument (ISO 25010, SUS or TAM) and who rated the system, how it protects the data it keeps, and how it will be deployed and maintained. What your thesis leaves out becomes a weak spot, and the panel asks about all of it.
 
 </details>
 
@@ -364,7 +366,7 @@ To make your limit last:
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-It helps, but PanelReady works without it. Python 3 runs five small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copy of the map, one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports, and one checks your citations against your reference list and how recent your sources are. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and those two checks, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
+It helps, but PanelReady works without it. Python 3 runs five small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copy of the map, one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports, and your Slovin sample size, and one checks your citations against your reference list and how recent your sources are. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and those checks, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
 
 </details>
 

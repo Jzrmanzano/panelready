@@ -264,6 +264,19 @@ test('readiness.py --map reports map items never asked about, leaving out remove
   assert.match(missing.stderr, /nope\.md: file not found, so map coverage is skipped/);
 });
 
+test('readiness.py --map counts related studies and the research gap and contribution', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'template.md'), template);
+  const empty = runReadiness('Chapters: Ch2\n\n' + BANK + '| Q-a | Ch2 | high | R1 | a? |\n', ['--map', path.join(dir, 'template.md')]).stdout;
+  assert.doesNotMatch(empty, /Map coverage/, 'the template example rows (R1, G1) are not map items');
+  fs.writeFileSync(path.join(dir, 'map.md'), read('evals', 'fixtures', 'thesis-map.md'));
+  const bank = 'Chapters: Ch2\n\n' + BANK + '| Q-new | Ch2 | med | G3, R1 | What is new? |\n\n';
+  const out = runReadiness(bank + LOG8 + '| Q-new | Ch2 | med | t | s1 | SHAKY | OVERCLAIM | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
+  assert.match(out, /\n {2}Related studies +1 of 3 +not yet: R2, R3\n {2}Gap and contribution +1 of 3 +not yet: G1, G2\n {2}Claims /,
+    'R and G items are counted, in map order');
+});
+
 test('readiness.py: a reset question needs two new SOLIDs; a retired one stops counting', { skip: noPython }, () => {
   const bank = BANK + '| Q-a | Ch1 | high | N1 | a? |\n| Q-b | Ch1 | high | N2 | b? |\n';
   const solidTwice = '| Q-a | Ch1 | high | t | s1 | SOLID |\n| Q-a | Ch1 | high | t | s2 | SOLID |\n';
@@ -533,7 +546,8 @@ test('render.py writes a Word copy of the map: key sections first, as Word headi
   // Read it back with PanelReady's own converter: the structure survives.
   const lines = extract(docx).stdout.split('\n');
   for (const line of ['# EnrollEase: A Web-Based Enrollment System for Northfield State College', '# Objectives',
-    '# Weak spots the panel is likely to probe', '## Claims (3)',
+    '# Weak spots the panel is likely to probe', '## Related studies (3)', '## Research gap and contribution (3)', '## Claims (3)',
+    '| §2.2 | G3 | "EnrollEase is the first fully online enrollment system for a state college in the region" | contribution |',
     '| §1.5 | S1 | Satellite campuses; the system covers the main campus only |']) {
     assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
   }
@@ -544,7 +558,7 @@ test('render.py writes a Word copy of the map: key sections first, as Word headi
 
 test('render.py shows fixes and severities, hides template rows, and escapes XML', { skip: noPython }, () => {
   const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
-  assert.doesNotMatch(renderMap(template).xml, /the arithmetic, or both statements/, 'template example rows are hidden');
+  assert.doesNotMatch(renderMap(template).xml, /the arithmetic, or both statements|gap \/ contribution/, 'template example rows are hidden');
   const { xml } = renderMap(template
     .replace('| F1 | | (the arithmetic, or both statements) | | |', '| F1 | Grand mean misstated | 20.48 / 5 = 4.10, not 4.26 | p. 43 | N10 |')
     .replace('| C1 | | | | |', '| C1 | Uses <script>alert(1)</script> & more\f | p. 2 | x | "shows" |'));
@@ -610,6 +624,25 @@ test('stats.py reads a file of results and uses the alpha it is given', { skip: 
   fs.writeFileSync(file, '﻿p. 44: t(28) = 2.10, p = .008\n\n');
   assert.match(stats(['-f', file]), /^INCONSISTENT +p\. 44/m, 'both significant at .05');
   assert.match(stats(['-f', file, '--alpha', '.01']), /^DECISION FLIPS +p\. 44.*at alpha 0\.01, but it is not/m);
+});
+
+test('stats.py recomputes a Slovin sample size from N and e', { skip: noPython }, () => {
+  // 168 / (1 + 168 x .05^2) = 118.31; 1250 / (1 + 1250 x .05^2) = 303.03; 400 / (1 + 400 x .05^2) = 200 exactly.
+  const out = stats(['§3.3: Slovin N = 168, e = 5%, n = 118', 'Slovin N = 168, e = .05, n = 119', "Yamane's formula: N = 1,250, e = 0.05, n = 303",
+    'Slovin N = 400, e = 5, n = 200', 'p. 23: Slovin N = 168, e = 5%, n = 100', 'Slovin N = 168, e = 5%, n = 150', 'Slovin N = 400, e = .05, n = 201',
+    'Slovin N = 100, e = 5%, n = 120', 'Slovin N = 168, e = 120%, n = 50', 'Slovin N = 168, n = 118', 'Slovin N = 168, e = 5%, n = 118.31']);
+  assert.match(out, /^OK +§3\.3: Slovin N = 168, e = 5%, n = 118 +\[N \/ \(1 \+ N e²\) = 168 \/ \(1 \+ 168 × 0\.05²\) = 118\.31 \(118 or 119\)\]$/m);
+  assert.match(out, /^OK +Slovin N = 168, e = \.05, n = 119 /m, 'rounding up is fine');
+  assert.match(out, /^OK +Yamane's formula: N = 1,250, e = 0\.05, n = 303 .*= 303\.03 \(303 or 304\)/m, 'Yamane, and a thousands separator');
+  assert.match(out, /^OK +Slovin N = 400, e = 5, n = 200 .*= 200\]$/m, 'e = 5 means 5%, and an exact result is not pushed up to 201');
+  assert.match(out, /^BELOW FORMULA +p\. 23: .*; the reported 100 is smaller\]$/m);
+  assert.match(out, /^ABOVE FORMULA +Slovin N = 168, e = 5%, n = 150 .*right only if the thesis took the formula's result as a minimum/m);
+  assert.match(out, /^ABOVE FORMULA +Slovin N = 400, e = \.05, n = 201 /m);
+  assert.match(out, /^IMPOSSIBLE +Slovin N = 100, e = 5%, n = 120 +\[the sample n is larger than the population N\]$/m);
+  assert.match(out, /^IMPOSSIBLE +Slovin N = 168, e = 120%, n = 50 +\[the margin of error must be between 0 and 100%\]$/m);
+  assert.match(out, /^UNREADABLE +Slovin N = 168, n = 118 +\[give e, e\.g\./m);
+  assert.match(out, /^OK +Slovin N = 168, e = 5%, n = 118\.31 /m, 'a sample given with decimals');
+  assert.match(out, /^Checked 11: 2 ABOVE FORMULA, 1 BELOW FORMULA, 2 IMPOSSIBLE, 5 OK, 1 UNREADABLE$/m);
 });
 
 // ---- refs.py ----

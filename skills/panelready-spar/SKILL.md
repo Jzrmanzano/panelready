@@ -21,10 +21,18 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
-- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
-- **Domain expert**: related work, theory, what is new, what the literature says.
+- **Methodologist**: sampling, instruments, validity, why this method, threats to validity, whether each test fits the design and the data (why Slovin's formula, reliability and pilot testing, normality, Likert ratings treated as interval, cause-and-effect wording on a correlational design), and, when people took part, ethics review and consent. In a qualitative study (the map's `Approach`; in an older map with none, judge from the method decisions), ask instead how participants were chosen, when data collection stopped, how codes became themes, how trustworthiness was established, and where the researcher stands. In mixed methods, cover both.
+- **Domain expert**: related work, theory, what the literature says, and what is new: the map's Related studies (`R`) and Research gap and contribution (`G`), e.g. "What does your system do that the one in R2 does not?"
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
-- **Chair**: objectives and where each one is answered, scope, clarity, contribution in one sentence, limitations, what you would do differently.
+- **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
+
+## Developmental studies
+When the map's `Approach` is `developmental` (in an older map with none, when the thesis builds a system), the panel presses on how the system was built and shown to work, not only on the survey:
+- **Methodologist**: why this development model and not another, where the requirements came from, which tests were run (unit, integration, user acceptance) and how many test cases passed, and the evaluation: why this instrument (ISO 25010, SUS, TAM), who rated the system, and whether end users can judge characteristics such as maintainability.
+- **Practitioner**: how the system protects the records it keeps (security and data privacy), where it will be deployed, what it costs to run, and who maintains it after the team leaves.
+- **Domain expert**: what the system does that the related systems in the map do not.
+
+If the thesis is silent on one of these, the map lists it under `Gaps` and in the Exposure list: ground the question in the map ID that the Exposure item names.
 
 ## Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
@@ -33,7 +41,7 @@ Intake registers a question for each Fix item and each `high` or `med` Exposure 
 3. Objectives the map marks `NOT ANSWERED` or `PARTIAL`. The Chair asks where each one is answered (severity `high`).
 4. The rest of the Exposure list from the thesis map.
 5. Questions the readiness script lists as `unasked`: registered but never asked, such as those `panelready-slides` added from the student's deck. Ask them under their existing QID. A `high` one keeps its chapter NOT READY until it is answered.
-6. Remaining high-severity claims, methods and numbers, starting with the items the script's **Map coverage** lists as not yet asked about.
+6. Remaining high-severity claims, methods, numbers, and the gap and contribution, starting with the items the script's **Map coverage** lists as not yet asked about.
 7. Low-severity items, only if time remains.
 
 Do not tell the student which questions are coming or what their ledger says before the session (e.g. "your trial-sampling answer failed, so I'll start there"): in live mode that gives the questions away. Readiness belongs in the debrief and `/ledger`.

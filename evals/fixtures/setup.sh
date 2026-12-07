@@ -11,7 +11,7 @@ case "${1:-base}" in
     cp "$src/thesis.docx" thesis.docx   # a first intake from Word (built by make_docx.py)
     exit 0 ;;
   resume)
-    # An intake that stopped after part 03 of 05: the map says "in progress".
+    # An intake that stopped after part 04 of 06: the map says "in progress".
     cp "$src/thesis.docx" thesis.docx
     mkdir -p .defense
     cp "$src/resume/thesis-map.md" .defense/thesis-map.md

@@ -14,7 +14,7 @@
 - Objectives: 0 answered, 0 partial, 0 not answered
 - Fix before the defense: 0
 - Weak spots: 0 (0 high)
-- Mapped: 0 claims, 0 numbers, 0 method decisions, 0 limitations, 0 scope exclusions, 0 terms
+- Mapped: 0 related studies, 0 gap and contribution items, 0 claims, 0 numbers, 0 method decisions, 0 limitations, 0 scope exclusions, 0 terms
 
 ## Objectives
 | ID | Objective or research question | Locator | Answered by | Where answered | Status |
@@ -32,6 +32,16 @@ Errors inside the thesis that a panel can catch on the spot. Correct them before
 1. **[high]** One-line risk. (IDs; locator)
    - Why: what in the thesis makes this a target.
    - Likely question: "How a panelist would ask it."
+
+## Related studies
+| ID | Study | What it did or found | How this thesis differs, as stated | Locator |
+|----|-------|----------------------|------------------------------------|---------|
+| R1 | | | | |
+
+## Research gap and contribution
+| ID | Statement as written | Kind | Locator |
+|----|----------------------|------|---------|
+| G1 | | gap / contribution | |
 
 ## Claims
 | ID | Statement | Locator | Evidence offered | Wording strength |

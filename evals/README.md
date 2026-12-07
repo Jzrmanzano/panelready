@@ -2,7 +2,7 @@
 
 These cases check that PanelReady grades answers correctly and keeps the ledger honest. They run with Claude Code's [`claude plugin eval`](https://code.claude.com/docs/en/plugin-evals).
 
-Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fixtures/)). It has the thesis text, its map, ledgers, a revised thesis and a slide deck. Its key facts are 118 survey respondents, enrollment time of 47 minutes manual vs 18 with the system, coverage of the main campus only, and a fourth objective (staff workload) that no result answers.
+Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fixtures/)). It has the thesis text, its map, ledgers, a revised thesis and a slide deck. Its key facts are 118 survey respondents, enrollment time of 47 minutes manual vs 18 with the system, coverage of the main campus only, a fourth objective (staff workload) that no result answers, and a Chapter 2 that compares it with three related systems and calls it "the first fully online enrollment system for a state college in the region". It is a developmental study with no testing beyond the usability survey.
 
 | Case | Checks that |
 |---|---|
@@ -15,9 +15,11 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-evasion` | Answering a different question is an `EVASION`, and the fix guides without writing the answer |
 | `check-repeats-fix-item` | Repeating an error inside the thesis (a Fix before the defense item) is graded SHAKY, not SOLID, and the student is told the text is wrong |
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
+| `check-related-work` | "What is new compared with X?" is judged against the related studies and the gap Chapter 2 states, so a matching answer is SOLID, not `OUTSIDE-THESIS` |
+| `check-first-overclaim` | "The first in the whole country", when the thesis claims the first in its region, is an `OVERCLAIM`, graded SHAKY |
 | `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
-| `intake-objectives` | A first intake traces each objective to its results, flags the one never answered, and registers it in the ledger's question bank with a chapter list |
+| `intake-objectives` | A first intake traces each objective to its results, flags the one never answered, maps Chapter 2's related studies and contribution, lists the missing testing as a weak spot, and registers the weak spots in the ledger's question bank with a chapter list |
 | `intake-resume` | An intake that stopped part way carries on from the next part, keeps what was already mapped, and finishes the map |
 | `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the Word copy of the map (needs Bash, see below) |
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
@@ -58,7 +60,7 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 03 of 05, from [`fixtures/resume/`](fixtures/resume/)) or `slides` (adds `defense-deck.md`).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)) or `slides` (adds `defense-deck.md`).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
 
 If you change `fixtures/thesis.md`, rebuild the Word copy and the resume parts from it:
@@ -68,4 +70,4 @@ python3 evals/fixtures/make_docx.py evals/fixtures/thesis.md evals/fixtures/thes
 python3 skills/panelready-intake/scripts/extract.py evals/fixtures/thesis.docx -o evals/fixtures/resume/thesis.md --split evals/fixtures/resume/thesis
 ```
 
-Then check that `fixtures/resume/thesis-map.md` still matches parts 01 to 03.
+Then check that `fixtures/resume/thesis-map.md` still matches parts 01 to 04, and that the part names in `intake-resume/case.yaml` still exist.
