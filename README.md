@@ -427,7 +427,7 @@ In coding agents, your thesis map and ledger are saved in a `.defense/` folder i
 <details>
 <summary><b>I revised my thesis. Do I start over?</b></summary>
 
-No. Run `/intake` again with the new file (in a chat app, attach it with [`chat/panelready-intake.md`](chat/panelready-intake.md) and [`chat/panelready-update.md`](chat/panelready-update.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready. If you revised it after a defense, run `/revisions` next: it checks which of the panel's comments the new version addresses.
+No. Run `/intake` again with the new file (in a chat app, attach it with [`chat/panelready-intake.md`](chat/panelready-intake.md) and [`chat/panelready-update.md`](chat/panelready-update.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready. If you revised it to answer a defense panel's comments, run `/revisions` next: it checks which of those comments the new version addresses.
 
 </details>
 
@@ -454,7 +454,7 @@ npm run build    # regenerate chat/ and copy shared scripts into each skill
 npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental), a proposal defense or a revised thesis, and later modes such as the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake) ships as its own file, `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
+Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental), a proposal defense, the talk check or a revised thesis, and later modes such as the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
 
 `npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 
