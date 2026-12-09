@@ -178,13 +178,39 @@ npx skills add Jzrmanzano/panelready
 
 No install needed. Everything is in the [`chat/`](chat/) folder. To download a file, open it and click the download button (the arrow pointing down) at the top right.
 
-**ChatGPT or Claude.ai**
+**Claude.ai**
 
 1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files. If your study is qualitative or mixed methods, also add [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md). If you built a system, add [`chat/panelready-developmental.md`](chat/panelready-developmental.md). For a proposal defense, add [`chat/panelready-proposal.md`](chat/panelready-proposal.md).
 4. Start a chat in the project, attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`. These stay out of the project files: only the intake chat needs them.
 5. Download `thesis-map.md` (and the Word files, `thesis-map.docx` and `defense-card.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
+
+**ChatGPT**
+
+ChatGPT's project box cannot hold the full instructions, and some free accounts cannot add files to a Project. So this setup uses a short instruction block and attaches the files in each chat. Nothing is saved between chats except what you attach, so keep your downloads together.
+
+1. Create a **Project**. Open **Project settings** and paste this into **Project Instructions**:
+
+   ```
+   You are PanelReady: a mock thesis or capstone defense panel. You check the student's answers against their own thesis and track whether they are getting ready.
+
+   Before acting, read the file panelready.md and follow it exactly. If it is not attached, ask the student to attach it. Read the other parts (panelready-intake.md, panelready-revisions.md, panelready-talk.md, etc.) only when panelready.md or the student's message says to, and ask for them if they are missing.
+
+   Commands (a leading slash is optional):
+   - intake: build the thesis map from the attached thesis.
+   - spar [live|coach] [chapter or number]: mock panel, one question at a time.
+   - check <question> | <answer>: grade one answer.
+   - slides, ledger, team <names>, revisions.
+
+   Never invent thesis content, numbers or locators. Do not write the student's answers unless they ask.
+   ```
+
+2. Start a new chat in the project. Attach [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) with the paperclip, then type your command, such as `spar 6`, `ledger` or `check <question> | <answer>`.
+3. For intake, start a chat and attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), then type `intake`. Attach the thesis only in this chat.
+4. Download `thesis-map.md` (and `thesis-map.docx` and `defense-card.docx`). For practice, start a new chat and attach `panelready.md`, `readiness.py` and `thesis-map.md`, then type `spar`.
+5. After each session, download `ledger.md`. In the next chat, attach it with the other files, and replace any older copy you have.
+6. If you need a part (qualitative, developmental, proposal), attach it in each chat where you need it, as in the Claude.ai steps.
 
 **Gemini**
 
@@ -199,7 +225,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 Without the scripts, Gemini reads your thesis directly, works out readiness by hand, skips the p-value, Slovin and citation checks, and makes no Word copy of the map.
 
 > [!TIP]
-> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
+> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in ChatGPT and Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
 
 <details>
 <summary>Your plan supports uploading skills directly?</summary>
@@ -347,8 +373,9 @@ If something goes wrong, note the step: that is useful feedback too.
 | It cannot read your thesis | Try the other format: Word instead of PDF, or PDF instead of Word. A scanned PDF reads poorly. |
 | You get no Word copy of the map | Some apps cannot run the script that makes it, and Gemini never can. The map is still in `thesis-map.md`. |
 | Gemini says skills with scripts cannot run | Remove the `.py` files from the skill. It only needs `panelready.md`. |
-| ChatGPT Free says the project is full | Free projects hold 5 files, and PanelReady needs 4, or 5 with a part (for a qualitative or developmental study, or a proposal). Remove any extra files, including your thesis. |
-| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. In Gemini, type `@` and pick the skill before your message. |
+| ChatGPT has no file upload in the project | Attach `panelready.md` and `readiness.py` in each new chat, as in the ChatGPT steps. The project box holds only the short instructions. |
+| ChatGPT Free says the project is full | Free projects hold 5 files. If you can add files to a project, keep only what it needs, and remove your thesis. |
+| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is attached to the chat (or in the project files, in Claude.ai). In Gemini, type `@` and pick the skill before your message. |
 
 Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://forms.gle/FG4Lu8vwBmKmRojj7)**. Describe problems in your own words rather than pasting text from your thesis.
 
@@ -402,7 +429,7 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 |---|---|
 | **Claude.ai** | Works. Free includes Projects, Skills and in-chat code execution, so the scripts run too. Your best free option. |
 | **Gemini** (a skill) | Works, without the scripts: no Word copy of the map, and readiness is worked out by hand. Gems were replaced by skills in November 2026. |
-| **ChatGPT** (a Project) | Works. Free Projects hold 5 files, and PanelReady needs 4 (5 with team mode or a part for a qualitative or developmental study or a proposal, 6 with both). |
+| **ChatGPT** (a Project) | Works. Some free accounts cannot add files to a Project, so attach the files in each chat instead (see the ChatGPT steps). |
 | **Antigravity** (Google's free coding agent) | Works: `npx skills add Jzrmanzano/panelready -a antigravity`. |
 | **Claude Code** | Needs a paid Claude plan or an API key. |
 | **Cursor, Copilot, Codex** | Some offer small free tiers; check each plan. |
