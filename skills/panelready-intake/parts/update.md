@@ -25,4 +25,4 @@ If the map's Stage is `proposal` and the revised thesis has results, the study i
 If the revised thesis is still a proposal, read `parts/proposal.md` and trace the objectives to the plan again.
 
 ## Reply
-Open with "**Your map is updated to v2.**" (and, from a proposal, say that the map is now for the final defense), then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots.
+Open with "**Your map is updated to v2.**" (and, from a proposal, say that the map is now for the final defense), then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots. If `.defense/revisions.md` holds panel comments (a revision matrix), add one line: the next step is `/revisions` (in a chat app, `revisions` with `panelready-revisions.md` attached, in this chat), which checks which comments this version addresses.

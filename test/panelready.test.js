@@ -12,7 +12,8 @@ const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const SCRIPT = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'readiness.py');
 const EXTRACT = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'extract.py');
-const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-slides', 'panelready-spar', 'panelready-team'];
+const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-revisions', 'panelready-slides', 'panelready-spar', 'panelready-team'];
+const SEPARATE = ['panelready-intake', 'panelready-revisions'];
 const OLD_NAMES = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
@@ -34,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'revisions']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'update']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -50,18 +51,22 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
-test('intake ships to chat apps as its own file, with the template only it uses', () => {
-  assert.deepStrictEqual(separateSkills(), ['panelready-intake']);
+test('intake and revisions ship to chat apps as their own files, with the templates only they use', () => {
+  assert.deepStrictEqual(separateSkills(), SEPARATE);
   const core = buildChatBundle();
   const intake = buildChatSkill('panelready-intake');
-  assert.ok(!core.includes('<!-- skill: panelready-intake -->'), 'intake is not in the core');
-  for (const s of SKILLS.filter((n) => n !== 'panelready-intake')) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
+  for (const s of SEPARATE) assert.ok(!core.includes(`<!-- skill: ${s} -->`), `${s} is not in the core`);
+  for (const s of SKILLS.filter((n) => !SEPARATE.includes(n))) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
   assert.ok(intake.includes('<!-- skill: panelready-intake -->'));
   assert.match(core, /### templates\/ledger\.md/);
   assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
   assert.match(intake, /### templates\/thesis-map\.md/);
   assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
-  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\)[\s\S]*ask the user to attach it/);
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  const revisions = buildChatSkill('panelready-revisions');
+  assert.match(revisions, /<!-- skill: panelready-revisions -->[\s\S]*### templates\/revisions\.md\n/);
+  assert.match(revisions, /`scripts\/render\.py` means the attached `render\.py`/);
+  assert.doesNotMatch(core, /templates\/revisions\.md\n/, 'the matrix template travels with the revisions skill');
 });
 
 test('skills and commands only reference skills that exist, never the old names', () => {
@@ -117,6 +122,8 @@ test('install copies whole skill folders and Claude Code commands, deduping shar
     '.claude/commands/spar.md',
     '.agents/skills/panelready-ledger/templates/ledger.md',
     '.agents/skills/panelready-team/SKILL.md',
+    '.claude/skills/panelready-revisions/scripts/render.py',
+    '.claude/commands/revisions.md',
   ]) assert.ok(fs.existsSync(path.join(dir, p)), p);
   assert.match(r.stdout, /Cursor: shares/);
 });
@@ -180,7 +187,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready-update.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----
@@ -650,6 +657,49 @@ test('render.py shows a proposal\'s objectives as planned, partly planned or not
   assert.match(xml, styledRun('B91C1C', 'Not planned'), 'not planned in red');
   assert.match(xml, /<w:color w:val="B91C1C"\/>(?:(?!<\/w:r>).)*>●<\/w:t>(?:(?!<\/w:p>).)*Objectives: 2 planned/, 'a not-planned objective makes the summary dot red');
   assert.match(xml, /<w:color w:val="5B6472"\/>(?:(?!<\/w:r>).)*>§3\.4 \(no analysis named\)<\/w:t>/, '"Where planned" is a locator column');
+});
+
+test('render.py turns a revision matrix into the table schools ask for, grouped by panelist, with signature lines', { skip: noPython }, () => {
+  const rows = [
+    '| PC1 | Dr. Ana Santos | Justify Slovin\'s formula & state the confidence level | M2, N7 | Ch3 | Added the justification and the 95% confidence level. | §3.3, p. 23 | ADDRESSED |',
+    '| PC2 | Dr. Ana Santos | Answer Objective 4 or drop it | O4 | Ch4 | No result on staff workload in Chapters 4 or 5. | | NOT ADDRESSED |',
+    '| PC3 | Prof. Ben Cruz | Add unit and integration testing | O1, M1 | Ch3 | Added unit testing; integration testing still missing. | p. 26 | PARTLY ADDRESSED |',
+    '| PC4 | Prof. Ben Cruz | Use APA 7 for the references | - | all | | | OPEN |',
+    '| PC5 | Prof. Ben Cruz | Use random sampling for the trial | M4 | Ch3 | Retained convenience sampling: only one college was allowed. | §3.4 | EXPLAINED |'];
+  const template = read('skills', 'panelready-revisions', 'templates', 'revisions.md');
+  const md = template
+    .replace('- Thesis:', '- Thesis: EnrollEase')
+    .replace('- Defense: proposal | final', '- Defense: final')
+    .replace('- Date of defense:', '- Date of defense: 2026-12-05')
+    .replace(/- Panel: \(.*\)/, '- Panel: Dr. Ana Santos, Chair; Prof. Ben Cruz, Member')
+    .replace('| PC1 | | | | | | | OPEN |', rows.join('\n'));
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'revisions.md'), md);
+  const [cmd, args] = PY;
+  const r = spawnSync(cmd, [...args, RENDER, path.join(dir, 'revisions.md')], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const docx = path.join(dir, 'revisions.docx');
+  const dump = spawnSync(cmd, [...args, '-c', DUMP_DOCX, docx], { encoding: 'utf8' });
+  assert.strictEqual(dump.status, 0, dump.stderr);
+  const xml = dump.stdout;
+  assert.match(xml, styledRun('B91C1C', ' Not yet addressed '), 'a comment not addressed is labelled in red');
+  assert.match(xml, styledRun('B45309', ' Partly addressed '), 'a partly addressed one in amber');
+  assert.match(xml, styledRun('5B6472', ' Open '), 'an open one in grey');
+  assert.doesNotMatch(xml, />\s*(Addressed|Explained)\s*</, 'a finished comment shows its action only, ready to submit');
+  assert.match(xml, /<w:gridSpan w:val="4"\/>(?:(?!<\/w:tr>).)*>Prof\. Ben Cruz<\/w:t>/, 'a panelist heads their comments across the table');
+  assert.match(xml, /Justify Slovin&apos;s formula &amp; state|Justify Slovin's formula &amp; state/);
+  const lines = extract(docx).stdout.split('\n');
+  for (const line of ['# Revision Matrix', 'Final defense, 2026-12-05', '| No. | Comment or suggestion | Action taken | Page |',
+    '| 1 | Justify Slovin\'s formula & state the confidence level | Added the justification and the 95% confidence level. | §3.3, p. 23 |',
+    '| 5 | Use random sampling for the trial | Retained convenience sampling: only one college was allowed. | §3.4 |',
+    'Dr. Ana Santos, Chair', 'Prof. Ben Cruz, Member']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  assert.ok(!lines.some((l) => /M2, N7|Ch3 \|/.test(l)), 'map IDs and chapters stay in the Markdown, out of the submitted copy');
+  // The empty template renders without its example row.
+  fs.writeFileSync(path.join(dir, 'empty.md'), template);
+  assert.strictEqual(spawnSync(cmd, [...args, RENDER, path.join(dir, 'empty.md')], { encoding: 'utf8' }).status, 0);
+  assert.match(extract(path.join(dir, 'empty.docx')).stdout, /No comments recorded yet\./);
 });
 
 // ---- stats.py ----

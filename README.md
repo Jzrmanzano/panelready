@@ -36,6 +36,7 @@ PanelReady is built for that moment.
 | 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
+| 📝 **Keeps the revision matrix** | After the defense, it ties each panel comment to your thesis, checks your revised thesis against it, and makes the Word table your school asks for. |
 
 ## See it in action
 
@@ -90,6 +91,7 @@ flowchart LR
     E --> F{"Chapters ready?"}
     F -->|"not yet: drill weak spots"| C
     F -->|yes| G["🎓 Defense day"]
+    G -->|panel comments| H["📝 Revision matrix"]
 ```
 
 1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, and the related studies, research gap and contribution from Chapter 2, each with a locator. It traces each objective to the results that answer it (in a proposal, to the method that will answer it), redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
@@ -128,6 +130,7 @@ Then run your first session:
 3. Read the debrief, then re-drill weak answers with `/spar coach` or `/check`.
 4. `/ledger` after every session.
 5. `/slides deck.pptx` once your presentation is ready.
+6. After the defense, `/revisions` with the panel's comments.
 
 ### Claude Code
 
@@ -222,8 +225,9 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder: `.clau
 | `/slides <deck>` | `slides` + attach deck | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out |
 | `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
+| `/revisions [comments]` | `revisions` + attach `panelready-revisions.md` | "PanelReady revision matrix" | Turns the panel's comments into a revision matrix and checks your revised thesis against it |
 
-With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name. In other agents, you can also call a skill by name: `panelready-intake`, `panelready-spar`, `panelready-check`, `panelready-slides`, `panelready-ledger` or `panelready-team`.
+With the Claude Code plugin, commands may show as `/panelready:intake` if another plugin uses the same name. In other agents, you can also call a skill by name: `panelready-intake`, `panelready-spar`, `panelready-check`, `panelready-slides`, `panelready-ledger`, `panelready-team` or `panelready-revisions`.
 
 ## How answers are graded
 
@@ -269,6 +273,20 @@ Your presentation is the first thing the panel questions. `/slides deck.pptx` re
 
 It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones.
 
+## After the defense: the revision matrix
+
+Most schools ask for a revision matrix after a defense: each panel comment, what you changed, and the page. Give `/revisions` the panel's comments (typed, pasted, or a Word or PDF file). It splits them into one row per requested change, ties each to the part of your thesis map it is about (an objective, a method decision, a number), and makes a Word copy, `.defense/revisions.docx`, grouped by panelist, with a signature line for each panel member. After a proposal defense, each comment also becomes a practice question, because the panel will ask how you addressed it.
+
+Revise your thesis, run `/intake` on the new version (it records what changed), then run `/revisions` again. Each comment is marked from your revised text, not from what you say you changed:
+
+| No. | Comment | Action taken | Page |
+|---|---|---|---|
+| 1 | Justify Slovin's formula and state the confidence level | Added the justification and the 95% confidence level. | §3.3, p. 23 |
+| 2 | Answer Objective 4 or drop it | 🔴 **Not yet addressed.** No result on staff workload in Chapters 4 or 5. | |
+| 3 | Add unit and integration testing | 🟡 **Partly addressed.** Added unit testing (Table 3.4); integration testing is still missing. | p. 26 |
+
+A comment you kept on purpose can be marked as explained, with your reason. Once nothing is left open, the Word copy is ready to submit. In a chat app, attach [`chat/panelready-revisions.md`](chat/panelready-revisions.md) and [`chat/render.py`](chat/render.py) in that chat.
+
 ## Help test PanelReady
 
 We are looking for students preparing a thesis or capstone defense to try PanelReady on their own thesis and tell us how it went. It takes 1 to 2 hours over a few days, plus a 10-minute feedback form.
@@ -290,6 +308,7 @@ Then try these steps over a few days. Start a new chat in the project for every 
 5. **See your progress:** `ledger`. Does the readiness for each chapter make sense to you?
 6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes?
 7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
+8. Optional, **after a defense:** `revisions` with the panel's comments and `panelready-revisions.md` attached. Is each comment tied to the right part of your thesis?
 
 In Gemini, start every chat by typing `@` and picking the skill, attach `thesis-map.md` and `ledger.md` instead of keeping them in project files, and skip step 2 (Gemini makes no Word copy).
 
@@ -389,7 +408,7 @@ In coding agents, your thesis map and ledger are saved in a `.defense/` folder i
 <details>
 <summary><b>I revised my thesis. Do I start over?</b></summary>
 
-No. Run `/intake` again with the new file (in a chat app, attach it with [`chat/panelready-intake.md`](chat/panelready-intake.md) and [`chat/panelready-revisions.md`](chat/panelready-revisions.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready.
+No. Run `/intake` again with the new file (in a chat app, attach it with [`chat/panelready-intake.md`](chat/panelready-intake.md) and [`chat/panelready-update.md`](chat/panelready-update.md)). PanelReady updates the map without renumbering anything, keeps your history, and marks every practiced question whose facts changed as **stale**. A stale question has to be answered SOLID twice again before its chapter counts as ready. If you revised it after a defense, run `/revisions` next: it checks which of the panel's comments the new version addresses.
 
 </details>
 

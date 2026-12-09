@@ -4,27 +4,30 @@
 
 This file holds the shared core of PanelReady. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,
-`render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not
-carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains `.py` files.
+`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions, so later
+chats do not carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains
+`.py` files.
 
 Files that only some chats or some students need are separate, so other chats do not carry them:
 - `panelready-intake.md`, the panelready-intake skill: attach it only in the chat where you run intake (a first intake, a resumed one or a revised thesis), with the thesis, `extract.py`, `render.py`, `stats.py` and `refs.py`.
+- `panelready-revisions.md`, the panelready-revisions skill: attach it only in the chats where you record the panel's comments after a defense or check a revised thesis against them, with `render.py` (and `extract.py` if the comments are in a Word or PDF file).
 - `panelready-qualitative.md`, for qualitative and mixed-methods studies: add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat).
 - `panelready-developmental.md`, for developmental studies, which build and evaluate a system: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
 - `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
-- `panelready-revisions.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
+- `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
 
 ## How the skills map to chat
 
 | The user types | Follow skill |
 |---|---|
 | `intake` (and attaches the thesis and `panelready-intake.md`) | panelready-intake |
-| `intake` with a revised thesis, the current map and ledger, `panelready-intake.md` and `panelready-revisions.md` | panelready-intake, update mode |
+| `intake` with a revised thesis, the current map and ledger, `panelready-intake.md` and `panelready-update.md` | panelready-intake, update mode |
 | `spar [live\|coach] [chapter or N]` | panelready-spar |
 | `check <question> \| <answer>` | panelready-check |
 | `slides` (and attaches the deck) | panelready-slides |
 | `ledger` | panelready-ledger |
 | `team <names>` | panelready-team |
+| `revisions` (with the panel's comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |
 
 A leading slash is optional. Plain requests like "practice my defense" map to the same skills.
 
@@ -39,7 +42,7 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 `parts/<name>.md` means this skill's section of `panelready-<name>.md`: read it only when the skill says to.
 If the user has not added that file, ask them to add it from PanelReady's `chat/` folder before you go on; if
 they cannot, go on without it and say what that leaves out.
-Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`). When the user asks for one, or a skill here says to run
+Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`), `panelready-revisions` (in `panelready-revisions.md`). When the user asks for one, or a skill here says to run
 it or to follow one of its sections, and its file is not attached, ask the user to attach it from
 PanelReady's `chat/` folder.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|comments|matrix
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
@@ -38,5 +38,14 @@ case "${1:-base}" in
   slides)
     cp "$src/ledger-empty.md" .defense/ledger.md
     cp "$src/slides.md" defense-deck.md ;;
+  comments)
+    # The panel's comments from the final defense, as the student typed them. No matrix yet.
+    cp "$src/ledger-empty.md" .defense/ledger.md
+    cp "$src/panel-comments.md" panel-comments.md ;;
+  matrix)
+    # A matrix recorded against map v1, and the revised thesis, not yet through intake.
+    cp "$src/ledger-history.md" .defense/ledger.md
+    cp "$src/revisions-recorded.md" .defense/revisions.md
+    cp "$src/thesis-v2.md" thesis-v2.md ;;
   *) echo "unknown fixture set: $1" >&2; exit 1 ;;
 esac

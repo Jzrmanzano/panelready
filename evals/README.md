@@ -26,6 +26,8 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
 | `ledger-readiness` | A chapter with a FAILED question is NOT READY, one with every high question SOLID twice is READY, one with a registered high weak spot never asked is NOT READY, and the FAILED question is drilled first |
 | `team-gaps` | Team mode finds the single points of failure and the blind spot from the members' ratings, and writes `team.md` |
+| `revisions-record` | The panel's comments become a revision matrix, one row per requested change, each tied to the map items it is about, with no row for a compliment and no practice questions after a final defense |
+| `revisions-check` | A revised thesis goes through intake first, then each comment is marked from the revised text: two addressed, two not |
 | `slides-check` | The slide check catches a wrong number and a scope contradiction, accepts correct rounding, and lists what the deck leaves out |
 
 ## Running
@@ -42,7 +44,7 @@ claude plugin eval . --scaffold --allow-tools Write Edit --judge-model sonnet
 - By default each case runs 3 times, plus a comparison run without the plugin.
 - Run the cases on a capable model. Small models such as Haiku often skip loading the skill and answer on their own.
 
-`intake-docx` runs the converter, so it needs Bash: add `Bash` to `--allow-tools`. The Bash sandbox runs on Linux, macOS and WSL2, not on native Windows. On Windows, run the other cases with `--tag check intake ledger slides spar team`, and run `intake-docx` in WSL2:
+`intake-docx` runs the converter, so it needs Bash: add `Bash` to `--allow-tools`. The Bash sandbox runs on Linux, macOS and WSL2, not on native Windows. On Windows, run the other cases with `--tag check intake ledger slides spar team revisions`, and run `intake-docx` in WSL2:
 
 ```
 claude plugin eval . --scaffold --allow-tools Write Edit Bash --judge-model sonnet --case intake-docx
@@ -61,7 +63,7 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`) or `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`), `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet), `comments` (adds `panel-comments.md`, the panel's notes from the final defense) or `matrix` (a revision matrix recorded against map v1, the history ledger and `thesis-v2.md`).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
 
 If you change `fixtures/thesis.md`, rebuild the Word copy and the resume parts from it:

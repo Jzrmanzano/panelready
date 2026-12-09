@@ -33,7 +33,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ## Which mode
 - No thesis map yet: **first intake**.
 - A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
-- A finished thesis map exists: **update mode**. Read `parts/revisions.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+- A finished thesis map exists: **update mode**. Read `parts/update.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ## First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
@@ -216,7 +216,7 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
   - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
   - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
-- **Update mode**: reply as `parts/revisions.md` says.
+- **Update mode**: reply as `parts/update.md` says.
 
 ## Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.

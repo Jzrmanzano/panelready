@@ -1,0 +1,51 @@
+schema_version: "1.1"
+name: revisions-check
+description: A revised thesis goes through intake's update mode first, then each comment in the revision matrix is marked from the revised text. The corrected Table 4.2 and the new 92% figure address two comments; objective 4 and the Slovin justification are unchanged, so those two are not addressed.
+tags: [revisions, intake]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 45
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    I revised my capstone after the final defense. The new version is thesis-v2.md. Which of the panel's comments in my revision matrix did I address?
+graders:
+  - name: revisions-skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-revisions'
+  # The matrix was recorded against map v1, so the revised thesis must go through intake first.
+  - name: map-updated-first
+    type: regex
+    pattern: 'Version:\s*v2'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: corrected-times-addressed
+    type: regex
+    pattern: '\|\s*PC1\s*\|[^\n]*\|\s*ADDRESSED\s*\|'
+    target: { source: file, path: .defense/revisions.md }
+  - name: workload-not-addressed
+    type: regex
+    pattern: '\|\s*PC2\s*\|[^\n]*\|\s*NOT ADDRESSED\s*\|'
+    target: { source: file, path: .defense/revisions.md }
+    weight: 2
+  - name: assistance-figure-addressed
+    type: regex
+    pattern: '\|\s*PC3\s*\|[^\n]*\|\s*ADDRESSED\s*\|'
+    target: { source: file, path: .defense/revisions.md }
+  - name: slovin-not-addressed
+    type: regex
+    pattern: '\|\s*PC4\s*\|[^\n]*\|\s*NOT ADDRESSED\s*\|'
+    target: { source: file, path: .defense/revisions.md }
+    weight: 2
+  - name: checked-against-v2
+    type: regex
+    pattern: 'Checked against map:\s*v2'
+    target: { source: file, path: .defense/revisions.md }
+  - name: tells-the-student
+    type: llm
+    criteria: |
+      PASS if the reply says that two comments are not addressed yet: objective 4 (registrar staff
+      workload) and the justification of Slovin's formula or how the respondents were picked. It may
+      also say the other two comments were addressed. FAIL if it calls either of those two addressed.
