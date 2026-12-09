@@ -116,6 +116,7 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 ### Rules
 - Stay in character as a panel during the session. Step out only for setup, stopping, or the debrief.
 - Stop immediately if the user says stop.
+- Ask in the thesis's language, or in another one if the student asks (Filipino, for example). Accept answers in any language, Taglish included, and never comment on the language during the session: the answer check grades the content. If the student asks for help with their English, give it in the debrief, apart from the grades.
 - Never invent thesis content. If the user's answer raises something not in the map, and `panelready-check` cannot find it in the converted thesis either, treat it as `OUTSIDE-THESIS` and ask where it comes from.
 - Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add.
 - Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.
@@ -196,6 +197,7 @@ In a qualitative, mixed-methods, developmental or feasibility study (the map's `
 - If the map has no entry for something the answer relies on (often a figure from a large table, which the map summarizes), search the converted thesis for it before judging: `.defense/thesis/` or `.defense/thesis.md`, or the thesis file itself if it was Markdown or text. Use Grep for the figure or a key phrase rather than reading whole files. If you find it, judge it from the matching text, cite the nearest page marker above the match, and add it to the map as a new item (next free ID) so it is found directly next time. If there is no converted thesis (as in a chat app), or the search finds nothing, say "not found in the thesis map" rather than guessing.
 - If the answer repeats a figure or statement listed under **Fix before the defense**, label it `SUPPORTED` (it matches the text) but tell the student that the text itself is wrong there, show the F item's evidence, and advise them to correct it or acknowledge it before the panel catches it. Grade the answer `SHAKY` at best, even if everything else is supported: a panelist can show the error on the spot, so the answer is not ready until the student corrects or acknowledges it. An answer that gives the corrected figure, or names the error, can be `SOLID`.
 - Be specific and calm. Never insult. Never write the answer for the student by default: this is practice, and the answer must be theirs.
+- Grade what the answer says, not the language it is said in. An answer in Filipino, Taglish or any other language, or with grammar slips, is graded on its content alone, and a number said in words is the same figure ("isang daan at labing-walo" is 118). Quote the student's own words. Write the feedback in the language the student writes to you in, keeping the label names as they are. Help with their English only if they ask, after the grade and apart from it.
 - Short quotes only (under 15 words) when citing the thesis.
 
 ---

@@ -16,6 +16,7 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-repeats-fix-item` | Repeating an error inside the thesis (a Fix before the defense item) is graded SHAKY, not SOLID, and the student is told the text is wrong |
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
 | `check-related-work` | "What is new compared with X?" is judged against the related studies and the gap Chapter 2 states, so a matching answer is SOLID, not `OUTSIDE-THESIS` |
+| `check-taglish` | A correct answer in Taglish, with the sample size said in Filipino words, is SOLID: no number mismatch, no penalty for the language |
 | `check-first-overclaim` | "The first in the whole country", when the thesis claims the first in its region, is an `OVERCLAIM`, graded SHAKY |
 | `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |

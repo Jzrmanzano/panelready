@@ -1,6 +1,6 @@
 {
   "name": "panelready",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Practice your thesis or capstone defense against an AI panel that checks your answers against your own thesis. Skills for Claude Code, Codex, Cursor, Gemini CLI, Copilot and ChatGPT.",
   "license": "MIT",
   "author": "Jed Mizar Manzano",

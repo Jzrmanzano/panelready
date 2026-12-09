@@ -416,6 +416,13 @@ For the thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text. Word and PDF fil
 </details>
 
 <details>
+<summary><b>Can I answer in Filipino or Taglish?</b></summary>
+
+Yes. Answers are graded on what they say, not the language they are said in, so a correct answer in Taglish is as solid as one in English, and "isang daan at labing-walo" counts as 118. The panel asks in your thesis's language; ask it to switch to Filipino if you like. If your defense must be in English and you want help with yours, ask for it: you get it in the debrief, apart from the grades.
+
+</details>
+
+<details>
 <summary><b>Undergraduate, master's or PhD?</b></summary>
 
 All three. The panel adjusts its level, which it reads from your thesis or you set when you start.
