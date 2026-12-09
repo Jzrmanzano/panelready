@@ -2,11 +2,13 @@
 """Compute per-question status and per-chapter readiness from a PanelReady ledger.
 
 Usage: python3 readiness.py .defense/ledger.md [--map .defense/thesis-map.md]
+       python3 readiness.py .defense/ledger.md --map .defense/thesis-map.md --revisions .defense/revisions.md
        (Windows: py -3 readiness.py ...)
 
-The ledger has a "Chapters:" line, a Questions table (QID | Chapter | Severity |
-Map IDs | Question) and an Attempts table (QID | Chapter | Severity | Topic |
-Session | Grade | Labels | Member). Tables are found by their header row, so
+The ledger has a "Chapters:" line, a "Defense date:" line once the date is
+known, a Questions table (QID | Chapter | Severity | Map IDs | Question) and an
+Attempts table (QID | Chapter | Severity | Topic | Session | Grade | Labels |
+Member). Tables are found by their header row, so
 older ledgers (no Questions table, or no Labels and Member columns) still work.
 
 - A registered question with no attempts is "unasked"; a high-severity one
@@ -14,9 +16,16 @@ older ledgers (no Questions table, or no Labels and Member columns) still work.
 - A chapter on the Chapters line with no questions is NOT STARTED.
 - Labels (the answer check's labels, e.g. NUMBER-MISMATCH) that recur across
   answers are reported as patterns; the Member column gives a table per member.
+- With a defense date, it prints the days left and the pace that makes every
+  chapter READY by then, and puts solid answers two weeks old or more back on
+  the drill list for review.
 - With --map, it also reports which thesis map items were never asked about.
+- With --revisions, after the defense, it prints only how the panel's comments
+  compare with the practice: which were practiced, which were in the question
+  bank or the map's weak spots, and which nobody anticipated.
 """
 import argparse
+import datetime
 import os
 import re
 import sys
@@ -34,6 +43,10 @@ MAP_BLOCKS = [("O", "Objectives"), ("F", "Fix items"), ("R", "Related studies"),
               ("C", "Claims"), ("N", "Numbers"), ("M", "Method decisions"), ("P", "Plan"), ("L", "Limitations"),
               ("S", "Scope exclusions"), ("T", "Terms")]  # P: a proposal's timeline, budget, resources and access
 SEV_ORDER = {"high": 0, "med": 1, "low": 2}
+MAP_ID = re.compile(r"\b([OFRGCNMPLST]\d+)\b")
+WEAK_SECTIONS = ("fix before", "exposure")  # the map's weak spots: Fix items and the Exposure list
+REVIEW_DAYS = 14  # with a defense date, a solid answer this old is due for review
+PANEL_QID = re.compile(r"-pc\d+(-|$)", re.I)  # a question /revisions registered from a panel comment
 
 
 def warn(msg):
@@ -75,7 +88,7 @@ def parse_labels(cell, n, unknown):
 
 def parse(path):
     """Return a dict: questions (the bank), attempts, chapters, and what was found."""
-    out = {"bank": OrderedDict(), "attempts": [], "chapters": [], "has_bank": False,
+    out = {"bank": OrderedDict(), "attempts": [], "chapters": [], "defense": "", "has_bank": False,
            "chapters_line": False, "short_header": False, "unknown_labels": {}}
     header = None
     with open(path, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
@@ -84,6 +97,8 @@ def parse(path):
             if not line.startswith("|"):
                 header = None
                 plain = line.lstrip("-* ").replace("**", "")
+                if plain.lower().startswith("defense date:"):
+                    out["defense"] = plain.split(":", 1)[1].strip()
                 if plain.lower().startswith("chapters:"):
                     out["chapters_line"] = True
                     for name in plain[len("chapters:"):].split(","):
@@ -139,27 +154,56 @@ def parse(path):
 
 
 def parse_map(path):
-    """IDs per block from the thesis map's tables, leaving out removed items and empty template rows."""
+    """The thesis map's IDs per block (leaving out removed items and empty template rows), and the IDs its
+    weak spots (Fix items and the Exposure list) touch."""
     ids = OrderedDict((letter, []) for letter, _ in MAP_BLOCKS)
+    weak, section = set(), ""
     with open(path, encoding="utf-8-sig") as f:
         for raw in f:
-            if not raw.strip().startswith("|"):
+            line = raw.strip()
+            if line.startswith("#"):
+                section = line.lstrip("#").strip().lower()
                 continue
-            row = split_row(raw)
+            if not line.startswith("|"):
+                if section.startswith(WEAK_SECTIONS):
+                    weak.update(MAP_ID.findall(line))
+                continue
+            row = split_row(line)
             m = re.fullmatch(r"([OFRGCNMPLST])(\d+)", row[0].upper())
             if not m or len(row) < 2 or not row[1] or any(c.upper().startswith("[REMOVED") for c in row[1:]):
                 continue
+            if section.startswith(WEAK_SECTIONS):
+                weak.update(MAP_ID.findall(" ".join(row)))
             if row[0].upper() not in ids[m.group(1)]:
                 ids[m.group(1)].append(row[0].upper())
-    return ids
+    return {"ids": ids, "weak": weak}
+
+
+def parse_date(text):
+    """The first YYYY-MM-DD date in text, or None."""
+    m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text or "")
+    try:
+        return datetime.date(*map(int, m.groups())) if m else None
+    except ValueError:
+        return None
+
+
+def session_date(session):
+    """The date a session label starts with (2026-12-02-a), or None (map-v2)."""
+    return parse_date(session) if re.match(r"\d{4}-\d{2}-\d{2}", session) else None
+
+
+def since_event(rows):
+    """The rows after the latest RESET or RETIRED: the attempts that still count."""
+    last_event = max((i for i, (_, g) in enumerate(rows) if g in EVENTS), default=None)
+    return rows if last_event is None else rows[last_event + 1:]
 
 
 def question_status(rows):
     """rows: list of (session, grade) in file order, events included."""
-    last_event = max((i for i, (_, g) in enumerate(rows) if g in EVENTS), default=None)
-    after = rows if last_event is None else rows[last_event + 1:]
+    after = since_event(rows)
     if not after:
-        return "retired" if rows[last_event][1] == "RETIRED" else "stale"
+        return "retired" if rows[-1][1] == "RETIRED" else "stale"
     if after[-1][1] == "FAILED":
         return "failed"
     if len(after) >= 2:
@@ -189,12 +233,14 @@ def build_questions(bank, attempts):
         if qid in bank:
             q["chapter"], q["severity"] = bank[qid]["chapter"], bank[qid]["severity"]
         q["status"] = question_status(q["rows"])
+        after = since_event(q["rows"])
+        q["last"] = session_date(after[-1][0]) if after else None
     # A registered question that was never asked (one intake or /slides added) still counts:
     # a high-severity one keeps its chapter NOT READY until it is answered.
     for qid, b in bank.items():
         if qid not in questions:
             questions[qid] = {"chapter": b["chapter"], "severity": b["severity"], "topic": short(b["question"]),
-                              "rows": [], "status": "unasked"}
+                              "rows": [], "status": "unasked", "last": None}
     return questions
 
 
@@ -230,14 +276,59 @@ def print_chapters(questions, chapter_list):
         print(f"{name:<{width}}{n:>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
 
 
-# Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones; higher severity first.
-DRILL_ORDER = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3}
+# Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones, then solid ones due
+# for review; higher severity first.
+DRILL_ORDER = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3, "review": 4}
+
+
+def drill_status(q):
+    return "review" if q["status"] == "solid" and q.get("due") else q["status"]
 
 
 def drill_list(questions):
     """[(qid, question)] still to drill, most urgent first. render.py uses it too."""
-    todo = [(qid, q) for qid, q in questions.items() if q["status"] in DRILL_ORDER]
-    return sorted(todo, key=lambda t: (DRILL_ORDER[t[1]["status"]], SEV_ORDER[t[1]["severity"]]))
+    todo = [(qid, q) for qid, q in questions.items() if drill_status(q) in DRILL_ORDER]
+    return sorted(todo, key=lambda t: (DRILL_ORDER[drill_status(t[1])], SEV_ORDER[t[1]["severity"]]))
+
+
+def answers_needed(q):
+    """Solid answers, each in a new session, before the question is solid: one if the latest one was solid."""
+    after = since_event(q["rows"])
+    return 1 if after and after[-1][1] == "SOLID" else 2
+
+
+def countdown(questions, defense, today):
+    """Days to the defense and the pace that makes every chapter READY by then. With days left, it also marks
+    solid questions last answered REVIEW_DAYS or more ago as due, so drill_list puts them back for review.
+    render.py uses it too."""
+    days = (defense - today).days
+    # What keeps a chapter from READY: a failed question, or a high-severity one not yet solid.
+    todo = [q for q in questions.values()
+            if q["status"] == "failed" or (q["severity"] == "high" and q["status"] not in ("solid", "retired"))]
+    answers = sum(answers_needed(q) for q in todo)
+    if days >= 1:
+        for q in questions.values():
+            if q["status"] == "solid" and q["last"] and (today - q["last"]).days >= REVIEW_DAYS:
+                q["due"] = True
+    return {"days": days, "questions": len(todo), "answers": answers,
+            "per_day": -(-answers // days) if days >= 1 else None}
+
+
+def print_countdown(defense, c):
+    if c["days"] < 0:
+        print(f"Defense date {defense} has passed. If the defense moved, update the Defense date line in the ledger.\n")
+        return
+    if c["days"] == 0:
+        print(f"Defense: today ({defense}).\n")
+        return
+    print(f"Defense: {defense}, {'tomorrow' if c['days'] == 1 else 'in %d days' % c['days']}.")
+    if c["questions"]:
+        n = c["questions"]
+        print(f"Pace: {n} question{'s keep' if n != 1 else ' keeps'} a chapter from READY (high severity and not yet "
+              f"solid, or failed). {'They need' if n != 1 else 'It needs'} at least {c['answers']} more solid "
+              f"answer{'s' if c['answers'] != 1 else ''}: {c['per_day']} a day.\n")
+    else:
+        print("Pace: no question keeps a chapter from READY. Keep the solid answers fresh.\n")
 
 
 def print_patterns(attempts):
@@ -287,6 +378,76 @@ def print_members(attempts, bank, questions):
         print(f"{member:<{width}}{len(statuses):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {drill}")
 
 
+def parse_revisions(path):
+    """The revision matrix's date of defense and its comments: [(ID, map IDs)]."""
+    out = {"date": "", "comments": []}
+    header = None
+    with open(path, encoding="utf-8-sig") as f:
+        for n, raw in enumerate(f, 1):
+            line = raw.strip()
+            if not line.startswith("|"):
+                header = None
+                plain = line.lstrip("-* ").replace("**", "")
+                if plain.lower().startswith("date of defense:"):
+                    out["date"] = plain.split(":", 1)[1].strip()
+                continue
+            row = split_row(line)
+            if all(c and set(c) <= set("-: ") for c in row):
+                continue
+            if header is None:
+                header = [c.lower() for c in row]
+                continue
+            if header[:1] != ["id"] or "map ids" not in header or "comment" not in header:
+                continue
+            if len(row) != len(header):
+                warn(f"line {n} skipped (expected {len(header)} cells; is there a '|' inside a cell?)")
+                continue
+            rec = dict(zip(header, row))
+            if re.fullmatch(r"PC\d+", rec["id"], re.I) and rec["comment"]:
+                ids = list(OrderedDict.fromkeys(MAP_ID.findall(rec["map ids"].upper())))
+                out["comments"].append((rec["id"].upper(), ids))
+    return out
+
+
+def print_panel(rev, led, bank, weak, defense):
+    """After the defense: each panel comment on a thesis map item, against the practice before the defense."""
+    practiced, banked = set(), set()
+    for qid, b in bank.items():
+        if not PANEL_QID.search(qid):  # questions registered from these very comments do not count
+            banked |= b["map_ids"]
+    for a in led["attempts"]:
+        d = session_date(a["session"])
+        if a["grade"] in GRADES and a["qid"] in bank and not PANEL_QID.search(a["qid"]) and not (defense and d and d > defense):
+            practiced |= bank[a["qid"]]["map_ids"]
+    groups = OrderedDict((k, []) for k in ("practiced", "flagged", "missed", "off"))
+    for cid, ids in rev["comments"]:
+        if not ids:
+            groups["off"].append((cid, ids))
+        elif practiced & set(ids):
+            groups["practiced"].append((cid, ids))
+        elif (weak | banked) & set(ids):
+            groups["flagged"].append((cid, ids))
+        else:
+            groups["missed"].append((cid, ids))
+    when = f"defense {defense}" if defense else "no date of defense, so all practice counts"
+    print(f"Panel comments and your practice ({when}):")
+    if not rev["comments"]:
+        print("  No panel comments recorded yet.")
+        return
+    on_map = len(rev["comments"]) - len(groups["off"])
+    if on_map:
+        seen = len(groups["practiced"]) + len(groups["flagged"])
+        print(f"  {len(groups['practiced'])} of {on_map} comments on thesis map items were practiced before the defense; "
+              f"{seen} of {on_map} were in the question bank or the map's weak spots.")
+    labels = {"practiced": "Practiced", "flagged": "Flagged, not practiced", "missed": "Not anticipated",
+              "off": "Not on the thesis map"}
+    width = max(len(v) for v in labels.values()) + 2
+    for key, items in groups.items():
+        if items:
+            shown = ", ".join(cid if key in ("practiced", "off") else f"{cid} ({', '.join(ids)})" for cid, ids in items)
+            print(f"  {labels[key] + ':':<{width}}{shown}")
+
+
 def print_coverage(map_ids, bank, questions):
     asked = set()
     for qid, q in questions.items():
@@ -304,10 +465,23 @@ def print_coverage(map_ids, bank, questions):
         print((line + f"not yet: {id_list(todo)}") if todo else line.rstrip())
 
 
-def main(path, map_path=None):
+def main(path, map_path=None, revisions_path=None, today=None):
     led = parse(path)
     bank = led["bank"]
     questions = build_questions(bank, led["attempts"])
+    the_map = parse_map(map_path) if map_path else {"ids": None, "weak": set()}
+    defense = parse_date(led["defense"])
+    warnings = []
+    if led["defense"] and not defense and not led["defense"].startswith("("):
+        warnings.append(f"Defense date '{led['defense']}' is not a date like 2026-12-18, so the days left are not shown.")
+
+    if revisions_path:
+        rev = parse_revisions(revisions_path)
+        print_panel(rev, led, bank, the_map["weak"], parse_date(rev["date"]) or defense)
+        return
+
+    if defense:
+        print_countdown(defense, countdown(questions, defense, today or datetime.date.today()))
 
     if not questions and not led["chapters"]:
         print("No questions yet. Readiness appears after intake registers the thesis map's weak spots, "
@@ -324,14 +498,14 @@ def main(path, map_path=None):
     if todo:
         print("\nDrill next:")
         for qid, q in todo[:3]:
-            print(f"  {qid} [{q['status']}, {q['severity']}] {q['topic']}")
+            last = f" (last solid {q['last']})" if drill_status(q) == "review" else ""
+            print(f"  {qid} [{drill_status(q)}, {q['severity']}] {q['topic']}{last}")
 
     print_patterns(led["attempts"])
     print_members(led["attempts"], bank, questions)
     if map_path:
-        print_coverage(parse_map(map_path), bank, questions)
+        print_coverage(the_map["ids"], bank, questions)
 
-    warnings = []
     if not led["has_bank"]:
         warnings.append("No Questions table, so question IDs cannot be checked. Add one (see templates/ledger.md).")
     else:
@@ -364,6 +538,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Readiness per chapter from a PanelReady ledger.")
     parser.add_argument("ledger", help="the ledger, e.g. .defense/ledger.md")
     parser.add_argument("--map", help="the thesis map, e.g. .defense/thesis-map.md, to report map coverage")
+    parser.add_argument("--revisions", help="after the defense: the revision matrix, e.g. .defense/revisions.md, to "
+                        "compare the panel's comments with the practice")
+    parser.add_argument("--today", type=datetime.date.fromisoformat, help="count days from this date (YYYY-MM-DD) "
+                        "instead of today")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to a code page that lacks "→"
@@ -373,4 +551,6 @@ if __name__ == "__main__":
     if map_path and not os.path.isfile(map_path):
         warn(f"{map_path}: file not found, so map coverage is skipped")
         map_path = None
-    main(args.ledger, map_path)
+    if args.revisions and not os.path.isfile(args.revisions):
+        sys.exit(f"{args.revisions}: file not found. Record the panel's comments first (panelready-revisions).")
+    main(args.ledger, map_path, args.revisions, args.today)

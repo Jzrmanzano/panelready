@@ -19,13 +19,13 @@ Read this when the user wants a progress report or an update for their adviser (
    ```
    python3 <this skill's folder>/scripts/render.py .defense/ledger.md
    ```
-   It writes `.defense/progress-report.docx`, one or two pages for the adviser: the practice so far, readiness per chapter, the Fix items still open in the thesis map (with how each was practiced) and the questions to drill next, most urgent first. It takes the Fix items from `thesis-map.md` next to the ledger; name another map with `--map`. The script counts readiness with `readiness.py`, which must be in the same folder (it is in this skill's). The script writes the file, so it costs no tokens: never write the report yourself.
+   It writes `.defense/progress-report.docx`, one or two pages for the adviser: the practice so far, the days left and the pace (if the ledger has a defense date), readiness per chapter, the Fix items still open in the thesis map (with how each was practiced) and the questions to drill next, most urgent first. It takes the Fix items from `thesis-map.md` next to the ledger; name another map with `--map`. The script counts readiness with `readiness.py`, which must be in the same folder (it is in this skill's). The script writes the file, so it costs no tokens: never write the report yourself.
 3. Reply in two or three lines: where the file is, how many chapters are ready, and how many Fix items are still open. Do not repeat the report's tables.
 
 If Python is not available, say so, and give the readiness results in the chat instead.
 
 ### Defense card
-Every Word copy of the thesis map comes with `.defense/defense-card.docx`: one page for the night before, with the contribution, each objective with its answer and page, the numbers to know by heart (a number a Fix item touches is marked) and the limitations to name first. If the user asks for it and it is missing, or the map changed since it was made, run the same script on the map, which writes both files:
+Every Word copy of the thesis map comes with `.defense/defense-card.docx`: one page for the night before, with the defense date at the top (from the ledger next to the map), the contribution, each objective with its answer and page, the numbers to know by heart (a number a Fix item touches is marked) and the limitations to name first. If the user asks for it and it is missing, or the map changed since it was made, run the same script on the map, which writes both files:
 ```
 python3 <this skill's folder>/scripts/render.py .defense/thesis-map.md
 ```

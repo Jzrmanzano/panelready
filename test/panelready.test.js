@@ -125,6 +125,7 @@ test('install copies whole skill folders and Claude Code commands, deduping shar
     '.agents/skills/panelready-team/SKILL.md',
     '.claude/skills/panelready-revisions/scripts/render.py',
     '.claude/skills/panelready-ledger/scripts/render.py',
+    '.claude/skills/panelready-revisions/scripts/readiness.py',
     '.claude/commands/revisions.md',
   ]) assert.ok(fs.existsSync(path.join(dir, p)), p);
   assert.match(r.stdout, /Cursor: shares/);
@@ -390,6 +391,68 @@ test('readiness.py: a registered high question never asked keeps its chapter NOT
   assert.match(out, /Drill next:\n {2}Q-slide \[unasked, high\] Your slide says 62% faster\. Faster than what, measured\.\.\.\n {2}Q-low \[unasked, low\] c\?/);
   const answered = solidTwice + '| Q-slide | Ch4 | high | t | s1 | SOLID |\n| Q-slide | Ch4 | high | t | s2 | SOLID |\n';
   assert.match(readiness(bank + LOG + answered), /Ch4 +2 +2 +0 +0 +0 +0  READY/);
+});
+
+test('readiness.py counts down to the defense date: the days left, the pace, and solid answers due for review', { skip: noPython }, () => {
+  const bank = BANK + '| Q-a | Ch3 | high | M2 | a? |\n| Q-b | Ch4 | high | N1 | b? |\n| Q-c | Ch4 | high | N2 | c? |\n\n';
+  const rows = '| Q-a | Ch3 | high | t | 2026-11-20-a | SOLID | - | |\n| Q-a | Ch3 | high | t | 2026-11-21-a | SOLID | - | |\n' +
+    '| Q-b | Ch4 | high | t | 2026-12-01-a | SOLID | - | |\n| Q-c | Ch4 | high | t | 2026-12-01-a | FAILED | - | |\n';
+  const ledger = (date, extra = '') => `Chapters: Ch3, Ch4\n\nDefense date: ${date}\n\n` + bank + LOG8 + rows + extra;
+  const at = (date, today, extra) => runReadiness(ledger(date, extra), ['--today', today]);
+  // Q-b needs one more solid answer and Q-c two; Q-a is solid.
+  const out = at('2026-12-18', '2026-12-09').stdout;
+  assert.match(out, /^Defense: 2026-12-18, in 9 days\.\nPace: 2 questions keep a chapter from READY \(high severity and not yet solid, or failed\)\. They need at least 3 more solid answers: 1 a day\.\n\nChapter /);
+  // Q-a was last answered 18 days ago: it still counts as solid, but it comes back for review, last.
+  assert.match(out, /Ch3 +1 +1 +0 +0 +0 +0  READY\n/);
+  assert.match(out, /Drill next:\n {2}Q-c \[failed, high\] t\n {2}Q-b \[shaky, high\] t\n {2}Q-a \[review, high\] t \(last solid 2026-11-21\)\n/);
+  // A shaky medium question does not keep a chapter from READY.
+  const med = at('2026-12-18', '2026-12-09', '| Q-d | Ch4 | med | t | 2026-12-01-a | SHAKY | - | |\n').stdout;
+  assert.match(med, /Pace: 2 questions keep/);
+  assert.match(at('2026-12-18', '2026-12-17').stdout, /^Defense: 2026-12-18, tomorrow\.\nPace: .*: 3 a day\.\n/);
+  const today = at('2026-12-18', '2026-12-18').stdout;
+  assert.match(today, /^Defense: today \(2026-12-18\)\.\n\nChapter /);
+  assert.doesNotMatch(today, /Pace:|review/, 'no pace or review on the day itself');
+  assert.match(at('2026-12-18', '2026-12-19').stdout, /^Defense date 2026-12-18 has passed\. If the defense moved, update the Defense date line in the ledger\.\n/);
+  const bad = at('next Friday', '2026-12-09').stdout;
+  assert.doesNotMatch(bad, /^Defense:/);
+  assert.match(bad, /Defense date 'next Friday' is not a date like 2026-12-18/);
+  assert.doesNotMatch(at('', '2026-12-09').stdout, /Defense|Pace|review/, 'no date, no countdown');
+  assert.doesNotMatch(readiness(read('skills', 'panelready-ledger', 'templates', 'ledger.md')), /Defense|Warnings/, 'the template\'s empty line is fine');
+});
+
+test('readiness.py --revisions compares the panel\'s comments with the practice before the defense', { skip: noPython }, () => {
+  const map = ['# Thesis Map', '## Fix before the defense', '| ID | Problem | Evidence | Locator | Map IDs |', '|---|---|---|---|---|',
+    '| F1 | Totals differ | 47 vs 48 | Table 4.2 | N3, N4 |',
+    '## Exposure list (ranked, highest risk first)', '1. **[high]** No justification for convenience sampling. (M4, L1; §3.4)',
+    '## Method decisions', '| ID | Choice | Justification as stated | Locator |', '|---|---|---|---|', '| M1 | Agile | x | §3.1 |'].join('\n');
+  const bank = BANK + '| Q-slovin | Ch3 | high | M2, N1 | a? |\n| Q-slide | Ch4 | high | C2 | b? |\n| Q-sus | Ch3 | high | M3 | c? |\n' +
+    '| Q-C3-pc5-agile | Ch3 | high | M1 | Why Agile: what did you change? |\n\n';
+  const rows = '| Q-slovin | Ch3 | high | t | 2026-12-10-a | SHAKY | - | |\n' +
+    '| Q-sus | Ch3 | high | t | 2026-12-19-a | SOLID | - | |\n' + // after the defense
+    '| Q-C3-pc5-agile | Ch3 | high | t | 2026-12-20-a | SOLID | - | |\n'; // registered from comment PC5
+  const comments = ['PC1 | Chair | Justify Slovin\'s formula | M2', 'PC2 | Chair | Fix the totals in Table 4.2 | N4',
+    'PC3 | Member | Justify convenience sampling | L1', 'PC4 | Member | Explain the SUS | M3', 'PC5 | Member | Why Agile? | M1',
+    'PC6 | Member | Tone down the claim | C2', 'PC7 | Member | Fix the margins | -'].map((c) => `| ${c} | Ch3 | | | OPEN |`).join('\n');
+  const template = read('skills', 'panelready-revisions', 'templates', 'revisions.md');
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'map.md'), map);
+  fs.writeFileSync(path.join(dir, 'revisions.md'), template.replace('- Date of defense:', '- Date of defense: 2026-12-18')
+    .replace('| PC1 | | | | | | | OPEN |', comments));
+  const args = ['--map', path.join(dir, 'map.md'), '--revisions', path.join(dir, 'revisions.md')];
+  const out = runReadiness(bank + LOG8 + rows, args).stdout;
+  assert.strictEqual(out, 'Panel comments and your practice (defense 2026-12-18):\n' +
+    '  1 of 6 comments on thesis map items were practiced before the defense; 5 of 6 were in the question bank or the map\'s weak spots.\n' +
+    '  Practiced:              PC1\n' +
+    '  Flagged, not practiced: PC2 (N4), PC3 (L1), PC4 (M3), PC6 (C2)\n' +
+    '  Not anticipated:        PC5 (M1)\n' +
+    '  Not on the thesis map:  PC7\n', 'only the comparison: no readiness table after the defense');
+  // With no date anywhere, all practice counts; the ledger's Defense date is used when the matrix has none.
+  fs.writeFileSync(path.join(dir, 'revisions.md'), template.replace('| PC1 | | | | | | | OPEN |', comments));
+  const undated = runReadiness(bank + LOG8 + rows, args).stdout;
+  assert.match(undated, /^Panel comments and your practice \(no date of defense, so all practice counts\):\n {2}2 of 6 /);
+  assert.match(runReadiness('Defense date: 2026-12-18\n\n' + bank + LOG8 + rows, args).stdout, /\(defense 2026-12-18\):\n {2}1 of 6 /);
+  fs.writeFileSync(path.join(dir, 'revisions.md'), template);
+  assert.match(runReadiness(bank + LOG8 + rows, args).stdout, /No panel comments recorded yet\./);
 });
 
 // ---- extract.py ----
@@ -779,6 +842,28 @@ test('render.py turns the ledger into a progress report: readiness, open fix ite
     assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
   }
   assert.ok(lines.some((l) => /^Made by PanelReady from ledger\.md and thesis-map\.md on \d{4}-\d{2}-\d{2}\. .*It does not predict the defense\./.test(l)));
+});
+
+test('the progress report and the defense card show the defense date from the ledger', { skip: noPython }, () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'thesis-map.md'), read('evals', 'fixtures', 'thesis-map-fix.md'));
+  fs.writeFileSync(path.join(dir, 'ledger.md'), read('examples', 'ledger.sample.md')
+    .replace('Chapters: Ch1, Ch2, Ch3, Ch4, Ch5', 'Chapters: Ch1, Ch2, Ch3, Ch4, Ch5\n\n**Defense date:** 2026-12-18'));
+  const r = renderIn(dir, RENDER_LEDGER, 'ledger.md', ['--today', '2026-12-17']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const lines = extract(path.join(dir, 'progress-report.docx')).stdout.split('\n');
+  for (const line of ['Map v1 · 2026-12-17',
+    'Defense: Friday 18 December 2026, tomorrow. 3 questions keep a chapter from ready: at least 6 more solid answers, about 6 a day.',
+    '| 5 | Ch5 | Would your results hold on other campuses? | Low | Solid once: needs a second session |',
+    '| 6 | Ch3 | How many respondents did you have, and how did you arrive at that number? | High | Review: solid 14 days ago |']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  assert.ok(lines.includes('Failed first, then no valid answer yet, then shaky, then solid ones not practiced for two weeks; higher severity first.'));
+  assert.strictEqual(renderIn(dir, RENDER_LEDGER, 'thesis-map.md').status, 0);
+  assert.match(extract(path.join(dir, 'defense-card.docx')).stdout, /^DEFENSE CARD · FRIDAY 18 DECEMBER 2026$/m, 'the card takes the date from the ledger beside the map');
+  fs.unlinkSync(path.join(dir, 'ledger.md'));
+  assert.strictEqual(renderIn(dir, RENDER_LEDGER, 'thesis-map.md').status, 0);
+  assert.match(extract(path.join(dir, 'defense-card.docx')).stdout, /^DEFENSE CARD$/m);
 });
 
 test('the progress report says what is missing without a map, and needs readiness.py beside render.py', { skip: noPython }, () => {

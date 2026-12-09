@@ -287,6 +287,8 @@ const SEPARATE_SKILLS = {
       '`scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the revision matrix and',
       'give the user the `revisions.docx` it writes; otherwise skip it. Never write that document yourself.',
       '`scripts/extract.py` means the attached `extract.py`.',
+      '`scripts/readiness.py` means the `readiness.py` in the Project or attached: run it if you have a Python tool;',
+      'otherwise skip the comparison with the practice and say so.',
     ],
   },
 };

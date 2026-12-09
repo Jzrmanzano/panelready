@@ -261,6 +261,7 @@ A defense starts with the presentation, and panels question what is on the scree
 
 `.defense/ledger.md` holds:
 - A **Chapters** line: the thesis's body chapters, in order, e.g. `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Intake fills it in.
+- A **Defense date** line, e.g. `Defense date: 2026-12-18`. Whenever the user gives their defense date, or says it moved, set it (add the line under `Chapters:` if it is missing).
 - **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on. Intake registers the thesis map's weak spots here before any practice, so readiness counts them from the start.
 - **Attempts**: an append-only log of every graded answer.
 
@@ -303,6 +304,8 @@ Per question, counting only attempts after its latest `RESET` or `RETIRED` event
 - `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
 - `shaky`: anything else.
 
+With a defense date, a `solid` question last answered 14 or more days ago goes back on the drill list as `review`. It still counts as solid.
+
 Per chapter, ignoring retired questions:
 - `READY`: the chapter has at least one `high` question, every `high` question is `solid`, and no question at all is `failed`. A registered `high` question that was never asked is not `solid`, so it keeps the chapter `NOT READY`.
 - `NOT READY`: otherwise.
@@ -317,11 +320,12 @@ python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .def
 On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
 
 Present, in this order and leaving out any part the script did not print:
-1. The readiness table.
-2. The "Drill next" list (failed first, then stale, then unasked, then shaky; higher severity first).
-3. **Patterns**: labels flagged in two or more answers, across sessions. Put each into words (e.g. "NUMBER-MISMATCH in 5 answers, 4 of them in Ch4: your Chapter 4 figures drift. Memorize Table 4.2.").
-4. **By member** (team mode): each member's own results and what they should drill.
-5. **Map coverage**: the map items no question has touched yet. Mention the objectives and method decisions not yet asked about; the panel can ask about any of them.
+1. The defense date and the pace: the days left, and how many solid answers a day make every chapter READY in time.
+2. The readiness table.
+3. The "Drill next" list (failed first, then stale, then unasked, then shaky, then review; higher severity first).
+4. **Patterns**: labels flagged in two or more answers, across sessions. Put each into words (e.g. "NUMBER-MISMATCH in 5 answers, 4 of them in Ch4: your Chapter 4 figures drift. Memorize Table 4.2.").
+5. **By member** (team mode): each member's own results and what they should drill.
+6. **Map coverage**: the map items no question has touched yet. Mention the objectives and method decisions not yet asked about; the panel can ask about any of them.
 
 If the script prints **Warnings**, act on them, then run it again:
 - A graded QID that is not registered: add its row to the Questions table.
@@ -329,6 +333,7 @@ If the script prints **Warnings**, act on them, then run it again:
 - No chapter list: the ledger was started before intake registered the thesis map's weak spots. Register them now, as `panelready-intake` describes under **Registering the weak spots**, reading only the thesis map (its Fix and Exposure lists hold everything needed; do not read the thesis again). If the Exposure list gives no severities (an older map), use `high` for objectives that are `NOT ANSWERED` or `PARTIAL` and for the top five items, and `med` for the rest. Tell the user that readiness now counts these weak spots, so chapters that looked READY may not be any more.
 - Rows with more cells than the header: add the missing columns to the header row (see **Attempts table**).
 - An unknown label: use the label names from `panelready-check` from now on. Do not edit the old row.
+- A defense date that is not a date: rewrite the line as `Defense date: YYYY-MM-DD`, asking the user if you do not know the date.
 
 ### Progress report
 For a Word progress report for the adviser, or the one-page defense card, read `parts/report.md` in this skill's folder and follow it.
@@ -386,6 +391,10 @@ In team mode, `panelready-spar` should:
 The thesis's body chapters, in order (intake fills this in). A chapter with no questions shows as NOT STARTED.
 
 Chapters:
+
+The defense date as YYYY-MM-DD, once the student knows it. Readiness then counts the days left.
+
+Defense date:
 
 ## Questions
 

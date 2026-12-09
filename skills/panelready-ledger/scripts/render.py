@@ -633,6 +633,33 @@ def text_height(text, width, pt, bold=False):
     return line_count(text, width, pt, bold) * pt * 1.22 * 1.1  # Calibri's line height, at the styles' spacing of 1.1
 
 
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def iso_date(text):
+    """The first YYYY-MM-DD date in text, or None."""
+    m = re.search(r"\b(\d{4})-(\d{2})-(\d{2})\b", text or "")
+    try:
+        return datetime.date(*map(int, m.groups())) if m else None
+    except ValueError:
+        return None
+
+
+def long_date(d):
+    return "%s %d %s %d" % (WEEKDAYS[d.weekday()], d.day, MONTHS[d.month - 1], d.year)
+
+
+def ledger_defense(folder):
+    """The Defense date line of the ledger next to the map, for the card; None if there is none."""
+    path = os.path.join(folder, "ledger.md")
+    if not os.path.isfile(path):
+        return None
+    m = re.search(r"^[-*\s]*Defense date:\**\s*(.*)$", read_md(path), re.M | re.I)
+    return iso_date(m.group(1)) if m else None
+
+
 def card_heading(text):
     return para(run(text), style="Heading2", keep_next=True, before=200, after=60)
 
@@ -707,7 +734,8 @@ def card_layout(data, limit, source_name):
     facts = [f for f in (data["meta"].get("version", ""), "proposal defense" if data["proposal"] else "") if f]
     intro = "Read it the night before. Every item comes from your thesis map, with its page%s." % (
         " (map %s)" % ", ".join(facts) if facts else "")
-    card.add(para(run("DEFENSE CARD", bold=True, color=MUTED, size=16), after=0), 10.4)
+    kicker = "DEFENSE CARD" + (" · " + long_date(data["defense"]).upper() if data.get("defense") else "")
+    card.add(para(run(kicker, bold=True, color=MUTED, size=16), after=0), 10.4)
     card.add(para(runs(title, bold=True, size=26), after=40), text_height(title, CARD_W, 13, bold=True) + 2)
     card.add(para(run(intro, **muted), after=0), text_height(intro, CARD_W, 9))
 
@@ -781,9 +809,10 @@ def card_layout(data, limit, source_name):
     return title, card
 
 
-def card_document(md, source_name):
+def card_document(md, source_name, defense=None):
     """One page for the night before, from the map alone: what to say first, and what to know by heart."""
     data = card_data(md)
+    data["defense"] = defense
     for limit in CARD_LEVELS:
         title, card = card_layout(data, limit, source_name)
         if card.height <= CARD_HEIGHT:
@@ -797,7 +826,7 @@ VERDICT = {"READY": ("Ready", "ok"), "NOT READY": ("Not ready", "no"), "NOT STAR
            "NO HIGH-SEVERITY QUESTIONS YET": ("No high-severity questions yet", "partial")}
 PRACTICE = {"solid": ("Solid", "ok"), "shaky": ("Shaky", "partial"), "failed": ("Failed", "no"),
             "stale": ("Practice again: the thesis changed", "partial"), "unasked": ("Not practiced yet", "low"),
-            "retired": ("Retired", "low")}
+            "retired": ("Retired", "low"), "review": ("Review: solid %d days ago", "low")}
 DRILL_LIMIT = 10
 
 
@@ -816,6 +845,21 @@ def load_readiness():
     return readiness
 
 
+def countdown_text(rd, questions, defense, today):
+    """The defense date, the days left and the pace, in a sentence or two; marks solid questions due for review."""
+    c = rd.countdown(questions, defense, today)
+    if c["days"] < 0:
+        return "Defense: %s. This date has passed; if the defense moved, update it in the ledger." % long_date(defense)
+    if c["days"] == 0:
+        return "Defense: today, %s." % long_date(defense)
+    text = "Defense: %s, %s." % (long_date(defense), "tomorrow" if c["days"] == 1 else "in %d days" % c["days"])
+    if not c["questions"]:
+        return text + " No question keeps a chapter from ready."
+    n = c["questions"]
+    return text + (" %d question%s a chapter from ready: at least %d more solid answer%s, about %d a day."
+                   % (n, "s keep" if n != 1 else " keeps", c["answers"], "s" if c["answers"] != 1 else "", c["per_day"]))
+
+
 def report_document(ledger_path, map_md, map_name, today):
     rd = load_readiness()
     led = rd.parse(ledger_path)
@@ -828,7 +872,7 @@ def report_document(ledger_path, map_md, map_name, today):
     if title:
         out.append(para(runs(title, bold=True), after=40))
     facts = [x for x in ("Map %s" % meta["version"] if meta.get("version") else "",
-                         "proposal defense" if meta.get("stage", "").lower() == "proposal" else "", today) if x]
+                         "proposal defense" if meta.get("stage", "").lower() == "proposal" else "", today.isoformat()) if x]
     out.append(para(run(" · ".join(facts), color=MUTED), after=120))
 
     graded = [a for a in led["attempts"] if a["grade"] in rd.GRADES]
@@ -847,6 +891,9 @@ def report_document(ledger_path, map_md, map_name, today):
     out.append(para(run(summary)))
     if chapters:
         out.append(para(run("Chapters ready: %d of %d." % (ready, len(chapters)), bold=True)))
+    defense = iso_date(led["defense"])
+    if defense:
+        out.append(para(run(countdown_text(rd, questions, defense, today))))
 
     out.append(para(run("Readiness by chapter"), style="Heading1"))
     if chapters:
@@ -892,9 +939,12 @@ def report_document(ledger_path, map_md, map_name, today):
     if drill:
         rows = []
         for n, (qid, q) in enumerate(drill[:DRILL_LIMIT], 1):
-            text, tone = PRACTICE[q["status"]]
-            if q["status"] == "shaky" and q["rows"][-1][1] == "SOLID":
+            status = rd.drill_status(q)
+            text, tone = PRACTICE[status]
+            if status == "shaky" and q["rows"][-1][1] == "SOLID":
                 text = "Solid once: needs a second session"
+            elif status == "review":
+                text = text % (today - q["last"]).days
             question = led["bank"][qid]["question"] if qid in led["bank"] else q["topic"]
             rows.append([run(str(n), color=MUTED, size=SMALL), run(q["chapter"], size=SMALL), runs(question, size=SMALL),
                          badge(SEVERITY[q["severity"]], q["severity"]), badge(text, tone)])
@@ -902,15 +952,17 @@ def report_document(ledger_path, map_md, map_name, today):
                         ["No.", "Chapter", "Question", "Severity", "Status"], rows))
         if len(drill) > DRILL_LIMIT:
             out.append(para(run("And %d more in the ledger." % (len(drill) - DRILL_LIMIT), italic=True, color=MUTED)))
-        out.append(para(run("Failed questions first, then questions with no valid answer yet, then shaky ones; higher "
-                            "severity first.", color=MUTED, size=SMALL)))
+        review = any(rd.drill_status(q) == "review" for _, q in drill)
+        out.append(para(run("Failed first, then no valid answer yet, then shaky, then solid ones not practiced for two "
+                            "weeks; higher severity first." if review else "Failed questions first, then questions with "
+                            "no valid answer yet, then shaky ones; higher severity first.", color=MUTED, size=SMALL)))
     else:
         out.append(para(run("Nothing left to drill: every question was answered solidly in two different sessions.",
                             color=MUTED)))
 
     out.append(para(run("Made by PanelReady from %s%s on %s. Readiness means the student's practice answers are "
                         "consistent with the thesis. It does not predict the defense."
-                        % (os.path.basename(ledger_path), " and " + map_name if map_md is not None else "", today),
+                        % (os.path.basename(ledger_path), " and " + map_name if map_md is not None else "", today.isoformat()),
                         italic=True, color=MUTED), before=360))
     return title or "Defense progress report", wrap("".join(out))
 
@@ -999,6 +1051,8 @@ def main(argv):
                     "(.defense/revisions.md) or the ledger (.defense/ledger.md)")
     ap.add_argument("-o", "--out", help="where to write it (default: next to the file, .docx)")
     ap.add_argument("--map", help="with the ledger: the thesis map that lists the fix items (default: thesis-map.md next to the ledger)")
+    ap.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today(),
+                    help="with the ledger: count the days to the defense from this date (YYYY-MM-DD) instead of today")
     args = ap.parse_args(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -1015,15 +1069,14 @@ def main(argv):
         map_md = read_md(map_path) if os.path.isfile(map_path) else None
         if map_md is None:
             print("note: %s not found, so the report leaves out the fix items" % map_path, file=sys.stderr)
-        title, document_xml = report_document(args.source, map_md, os.path.basename(map_path),
-                                              datetime.date.today().isoformat())
+        title, document_xml = report_document(args.source, map_md, os.path.basename(map_path), args.today)
         save(args.out or os.path.join(folder, "progress-report.docx"), title, document_xml, "progress report",
              "PanelReady progress report")
         return
     out = args.out or os.path.splitext(args.source)[0] + ".docx"
     title, document_xml = document(md, os.path.basename(args.source))
     save(out, title, document_xml, "thesis map", "PanelReady thesis map")
-    title, document_xml = card_document(md, os.path.basename(args.source))
+    title, document_xml = card_document(md, os.path.basename(args.source), ledger_defense(folder))
     save(os.path.join(os.path.dirname(out), "defense-card.docx"), title, document_xml, "defense card", "PanelReady defense card")
     # Earlier versions wrote an HTML page; remove it so an outdated copy is not opened by mistake.
     old = os.path.splitext(out)[0] + ".html"

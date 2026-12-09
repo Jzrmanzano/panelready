@@ -97,7 +97,7 @@ flowchart LR
 1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, and the related studies, research gap and contribution from Chapter 2, each with a locator. It traces each objective to the results that answer it (in a proposal, to the method that will answer it), redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat, a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser, and a one-page defense card for the night before (`.defense/defense-card.docx`). Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
-4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet. `/ledger report` turns it into a Word progress report for your adviser.
+4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet. Give it your defense date and it counts the days left and the solid answers a day you need. `/ledger report` turns it into a Word progress report for your adviser.
 
 <p align="center"><img src="assets/map-preview.png" alt="The first page of the Word copy of the thesis map for the sample capstone: a summary, the objectives with their status and page, a red 'Fix before the defense' list, and the first weak spot with its likely question" width="720"></p>
 <p align="center"><sub>The Word copy of the map for a sample capstone: objectives, fixes and weak spots first, each with its page.</sub></p>
@@ -322,7 +322,16 @@ Then it checks that the talk states each objective with its answer, names your l
 
 Every Word copy of the map comes with a **defense card**, `.defense/defense-card.docx`: one page to read the night before. It has your contribution in your thesis's own words, each objective with its answer and page, the numbers to know by heart, and the limitations to name before a panelist raises them. A number that a "Fix before the defense" item touches is marked, so you do not memorize a figure your thesis gets wrong.
 
-`/ledger report` makes a **progress report** for your adviser, `.defense/progress-report.docx`: how much you have practiced, readiness per chapter, the errors in the thesis still to fix, and the questions to drill next. In a chat app, attach [`chat/panelready-report.md`](chat/panelready-report.md) and [`chat/render.py`](chat/render.py) and type `ledger report`. A script writes both files, so they use almost none of your usage limit.
+Tell PanelReady your defense date, at intake or any time after, and `/ledger` starts with a countdown:
+
+```
+Defense: 2026-12-18, in 9 days.
+Pace: 3 questions keep a chapter from READY (high severity and not yet solid, or failed). They need at least 6 more solid answers: 1 a day.
+```
+
+It also brings back answers you got right more than two weeks ago, marked `review`, so they are fresh on the day. The date goes on the defense card and the progress report too.
+
+`/ledger report` makes a **progress report** for your adviser, `.defense/progress-report.docx`: how much you have practiced, the days left, readiness per chapter, the errors in the thesis still to fix, and the questions to drill next. In a chat app, attach [`chat/panelready-report.md`](chat/panelready-report.md) and [`chat/render.py`](chat/render.py) and type `ledger report`. A script writes both files, so they use almost none of your usage limit.
 
 ## After the defense: the revision matrix
 
@@ -337,6 +346,17 @@ Revise your thesis, run `/intake` on the new version (it records what changed), 
 | 3 | Add unit and integration testing | 🟡 **Partly addressed.** Added unit testing (Table 3.4); integration testing is still missing. | p. 26 |
 
 A comment you kept on purpose can be marked as explained, with your reason. Once nothing is left open, the Word copy is ready to submit. In a chat app, attach [`chat/panelready-revisions.md`](chat/panelready-revisions.md) and [`chat/render.py`](chat/render.py) in that chat.
+
+If you practiced with PanelReady, `/revisions` also compares the panel's comments with your practice, so you can see whether it prepared you for the panel you got:
+
+```
+Panel comments and your practice (defense 2026-12-18):
+  6 of 9 comments on thesis map items were practiced before the defense; 8 of 9 were in the question bank or the map's weak spots.
+  Practiced:              PC1, PC2, PC4, PC5, PC7, PC9
+  Flagged, not practiced: PC3 (M4), PC8 (L2)
+  Not anticipated:        PC6 (M3)
+  Not on the thesis map:  PC10, PC11
+```
 
 ## Help test PanelReady
 
@@ -359,7 +379,7 @@ Then try these steps over a few days. Start a new chat in the project for every 
 5. **See your progress:** `ledger`. Does the readiness for each chapter make sense to you?
 6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes? To time your talk, attach your script with `panelready-talk.md` and `talk.py`, and give your time limit.
 7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
-8. Optional, **after a defense:** `revisions` with the panel's comments and `panelready-revisions.md` attached. Is each comment tied to the right part of your thesis?
+8. Optional, **after a defense:** `revisions` with the panel's comments and `panelready-revisions.md` attached. Is each comment tied to the right part of your thesis? Put its line "N of M comments on thesis map items were practiced" in the feedback form: it tells us whether PanelReady prepares students for what real panels ask.
 
 In Gemini, start every chat by typing `@` and picking the skill, attach `thesis-map.md` and `ledger.md` instead of keeping them in project files, and skip step 2 (Gemini makes no Word copy).
 
