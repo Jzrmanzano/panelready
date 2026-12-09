@@ -362,7 +362,7 @@ Panel comments and your practice (defense 2026-12-18):
 
 We are looking for students preparing a thesis or capstone defense to try PanelReady on their own thesis and tell us how it went. It takes 1 to 2 hours over a few days, plus a 10-minute feedback form.
 
-**You need** your thesis as a Word file or PDF (a draft is fine), a Claude.ai, ChatGPT or Gemini account (free plans work), and a computer for setup. Set it up as in [ChatGPT, Gemini or Claude.ai](#chatgpt-gemini-or-claudeai).
+**You need** your thesis as a Word file or PDF (a draft is fine), a Claude.ai, ChatGPT or Gemini account (free plans work), and a computer for setup. Set it up as in [ChatGPT, Gemini or Claude.ai](#chatgpt-gemini-or-claudeai). Before you upload your thesis, take out your respondents' names and raw data (see "Is my school OK with this, and what about my respondents' data?" in the [FAQ](#faq)).
 
 Then try these steps over a few days. Start a new chat in the project for every step after the first: smaller chats make your limit last longer.
 
@@ -474,6 +474,21 @@ It helps, but PanelReady works without it. Python 3 runs six small bundled scrip
 <summary><b>Where is my thesis stored?</b></summary>
 
 In coding agents, your thesis map and ledger are saved in a `.defense/` folder in your project. Add `.defense/` to `.gitignore` if the repo is public. In chat apps, you keep the files yourself. Either way, your AI tool's provider processes the text as in any chat, so check its data settings.
+
+</details>
+
+<details>
+<summary><b>Is my school OK with this, and what about my respondents' data?</b></summary>
+
+**Your school's rules.** Some schools and advisers limit how students may use AI in thesis work. PanelReady does not write your thesis or your answers: it asks you questions about what you already wrote and checks your answers against it. Still, read your school's AI policy, or ask your adviser, before you start. The progress report (`/ledger report`) is an easy way to show your adviser how you practice.
+
+**Your respondents' data.** Your thesis may hold personal data about the people in your study: names in interview transcripts, signed consent forms, raw survey responses, student or patient records, photos. In the Philippines, the Data Privacy Act of 2012 (RA 10173) protects that data, and other countries have similar laws. Your ethics clearance or consent form may also limit who can see it. PanelReady does not need any of it: it maps your chapters, your instrument and your summary tables. Upload a copy of your thesis file instead, and in that copy:
+- Remove the appendices that hold raw data, transcripts, consent forms, signed letters or screenshots of real records. Keep the questionnaire or interview guide: the panel asks about your instrument.
+- Replace any participant's name left in the chapters with a code, such as the one your thesis already uses (P1, Respondent 3).
+
+Leave personal data out of the feedback form too.
+
+Your AI provider still processes what you upload, as in any chat. Most apps let you stop your chats from being used to train their models: look in the app's privacy or data settings.
 
 </details>
 
