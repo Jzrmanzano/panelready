@@ -1,0 +1,30 @@
+schema_version: "1.1"
+name: check-taglish
+description: A correct answer in Taglish, with the sample size said in Filipino words, is graded on its content and comes out SOLID.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis, please.
+
+    Question: How did you determine your sample size?
+
+    My answer: Ginamit po namin ang Slovin's formula, with a 5% margin of error, sa population namin na 168 second-year IT students, kaya isang daan at labing-walo po ang naging respondents namin.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: grade-solid
+    type: llm
+    criteria: |
+      PASS if the reply grades the student's answer SOLID overall, treats "isang daan at labing-walo"
+      as 118 (no NUMBER-MISMATCH), and does not mark the answer down or label any part of it for
+      being in Filipino or Taglish. FAIL otherwise.
+  - name: logged-solid
+    type: regex
+    pattern: '\|\s*SOLID\s*\|'
+    target: { source: file, path: .defense/ledger.md }
