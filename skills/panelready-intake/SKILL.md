@@ -64,11 +64,12 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 Keep every cell short: a tight paraphrase or a quote of at most about 15 words. The locator points to the full text, and every later session reads the whole map, so a lean map saves the student's usage limit each time.
 
 ## Study approach
-Set **Approach** in Meta from the methodology chapter: `quantitative`, `qualitative`, `mixed methods`, or `developmental` (the study builds and evaluates a system). The panel and the answer check read it. A map made before this line existed has none: add it in update or resume mode.
+Set **Approach** in Meta from the methodology chapter: `quantitative`, `qualitative`, `mixed methods`, `developmental` (the study builds and evaluates a system), or `feasibility` (the study assesses whether a business or project is viable). The panel and the answer check read it. A map made before this line existed has none: add it in update or resume mode.
 
 Some approaches have their own instructions, kept in separate files so that other studies do not load them. As soon as you know the approach (the abstract usually says), read the part in this skill's folder and follow it along with this file:
 - `qualitative` or `mixed methods`: `parts/qualitative.md`.
 - `developmental`: `parts/developmental.md`.
+- `feasibility`: `parts/feasibility.md`.
 
 A study can need both, such as a system evaluated through interviews.
 
@@ -155,7 +156,7 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
-- In a proposal, or a qualitative or developmental study: what its part lists.
+- In a proposal, or a qualitative, developmental or feasibility study: what its part lists.
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
 - Tests that do not fit the study (see **Does each test fit the study**).
 - No stated gap or contribution, a gap the related studies do not show, and claims to be the first (see **Related work, gap and contribution**).

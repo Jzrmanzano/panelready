@@ -221,6 +221,10 @@ const PARTS = {
     title: 'developmental studies, which build and evaluate a system',
     use: 'add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat)',
   },
+  feasibility: {
+    title: 'feasibility studies (market, technical, management and financial studies of a business or project)',
+    use: 'add it to the Project files only if the thesis is a feasibility study (in Gemini, attach it in each chat)',
+  },
   proposal: {
     title: 'a proposal defense (a thesis with no results yet)',
     use: 'add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat)',
@@ -408,7 +412,7 @@ function chat(opts) {
   console.log('  extract.py       attach in the intake, slides or revisions chat only (reads .docx, .pptx and .pdf)');
   console.log('  render.py        attach in the intake, revisions and report chats only (Word files: the thesis map and defense card,');
   console.log('                   the revision matrix, the progress report)');
-  console.log('  stats.py         attach in the intake chat only (rechecks the p-values and Slovin sample size the thesis reports)');
+  console.log('  stats.py         attach in the intake chat only (rechecks the p-values, Slovin sample size and NPV, IRR and payback the thesis reports)');
   console.log('  refs.py          attach in the intake chat only (checks citations against the reference list)');
   console.log('  talk.py          attach only in the chat where you check your talk (times it slide by slide)');
 }

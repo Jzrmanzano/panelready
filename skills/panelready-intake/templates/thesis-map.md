@@ -4,7 +4,7 @@
 - Title:
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
-- Approach: quantitative | qualitative | mixed methods | developmental
+- Approach: quantitative | qualitative | mixed methods | developmental | feasibility
 - Stage: proposal | final
 - Version: v1
 - Source file:
