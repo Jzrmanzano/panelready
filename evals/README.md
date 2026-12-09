@@ -20,6 +20,7 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `ledger-reuses-question-id` | A reworded question reuses its existing question ID |
 | `intake-revised-thesis` | A revised thesis updates the map without renumbering and resets only the affected question |
 | `intake-objectives` | A first intake traces each objective to its results, flags the one never answered, maps Chapter 2's related studies and contribution, lists the missing testing as a weak spot, and registers the weak spots in the ledger's question bank with a chapter list |
+| `intake-proposal` | A first intake of a proposal (Chapters 1-3, no results) traces each objective to its planned method instead of flagging it NOT ANSWERED, flags the objective with no method, maps the timeline, and registers the weak spots for Chapters 1-3 only |
 | `intake-resume` | An intake that stopped part way carries on from the next part, keeps what was already mapped, and finishes the map |
 | `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the Word copy of the map (needs Bash, see below) |
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
@@ -60,7 +61,7 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)) or `slides` (adds `defense-deck.md`).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`) or `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
 
 If you change `fixtures/thesis.md`, rebuild the Word copy and the resume parts from it:

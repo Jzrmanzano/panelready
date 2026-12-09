@@ -31,8 +31,8 @@ ATTEMPT_COLS = ["qid", "chapter", "severity", "topic", "session", "grade"]
 OPTIONAL_COLS = ["labels", "member"]  # newer columns, in this order; older ledgers lack them
 QUESTION_COLS = ["qid", "chapter", "severity", "map ids", "question"]
 MAP_BLOCKS = [("O", "Objectives"), ("F", "Fix items"), ("R", "Related studies"), ("G", "Gap and contribution"),
-              ("C", "Claims"), ("N", "Numbers"), ("M", "Method decisions"), ("L", "Limitations"),
-              ("S", "Scope exclusions"), ("T", "Terms")]
+              ("C", "Claims"), ("N", "Numbers"), ("M", "Method decisions"), ("P", "Plan"), ("L", "Limitations"),
+              ("S", "Scope exclusions"), ("T", "Terms")]  # P: a proposal's timeline, budget, resources and access
 SEV_ORDER = {"high": 0, "med": 1, "low": 2}
 
 
@@ -146,8 +146,8 @@ def parse_map(path):
             if not raw.strip().startswith("|"):
                 continue
             row = split_row(raw)
-            m = re.fullmatch(r"([OFRGCNMLST])(\d+)", row[0].upper())
-            if not m or len(row) < 2 or not row[1] or row[1].upper().startswith("[REMOVED"):
+            m = re.fullmatch(r"([OFRGCNMPLST])(\d+)", row[0].upper())
+            if not m or len(row) < 2 or not row[1] or any(c.upper().startswith("[REMOVED") for c in row[1:]):
                 continue
             if row[0].upper() not in ids[m.group(1)]:
                 ids[m.group(1)].append(row[0].upper())

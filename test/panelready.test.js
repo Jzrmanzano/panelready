@@ -34,7 +34,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'revisions']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'revisions']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -45,8 +45,9 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   }
   // The core chat file only points to the parts: their instructions are not in it.
   const core = buildChatBundle();
-  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change/);
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings/);
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
+  assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
 test('intake ships to chat apps as its own file, with the template only it uses', () => {
@@ -178,8 +179,8 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-qualitative.md',
-    'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
+    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
 });
 
 // ---- readiness.py ----
@@ -309,6 +310,20 @@ test('readiness.py --map counts related studies and the research gap and contrib
   const out = runReadiness(bank + LOG8 + '| Q-new | Ch2 | med | t | s1 | SHAKY | OVERCLAIM | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
   assert.match(out, /\n {2}Related studies +1 of 3 +not yet: R2, R3\n {2}Gap and contribution +1 of 3 +not yet: G1, G2\n {2}Claims /,
     'R and G items are counted, in map order');
+});
+
+test('readiness.py --map counts a proposal\'s plan items, after the method decisions', { skip: noPython }, () => {
+  const map = ['# Thesis Map', '## Method decisions', '| ID | Choice | Justification as stated | Locator |', '|---|---|---|---|',
+    '| M1 | Survey | - | §3.2 |', '## Plan', '| ID | What the proposal says | Kind | Locator |', '|---|---|---|---|',
+    '| P1 | Data gathering, January 2027 | timeline | p. 31 |', '| P2 | Letter to the registrar, not yet sent | access | §3.3 |',
+    '| P3 | [REMOVED v2] PHP 4,000 for hosting | budget | p. 32 |', '## Limitations', '| ID | Limitation | Locator |', '|---|---|---|',
+    '| L1 | One campus | §1.6 |'].join('\n');
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'map.md'), map);
+  const bank = 'Chapters: Ch1, Ch2, Ch3\n\n' + BANK + '| Q-C3-timeline | Ch3 | med | P1 | Is two weeks enough? |\n\n';
+  const out = runReadiness(bank + LOG8 + '| Q-C3-timeline | Ch3 | med | t | s1 | SHAKY | UNSUPPORTED | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
+  assert.match(out, /\n {2}Method decisions +0 of 1 +not yet: M1\n {2}Plan +1 of 2 +not yet: P2\n {2}Limitations +0 of 1 +not yet: L1\n$/,
+    'plan items are counted after the method decisions; the removed P3 is left out');
 });
 
 test('readiness.py: a reset question needs two new SOLIDs; a retired one stops counting', { skip: noPython }, () => {
@@ -616,6 +631,25 @@ test('render.py marks status only in the Status column, keeps an escaped pipe, a
   // Someone else's file with that name is left alone.
   const kept = renderMap(template, (d) => fs.writeFileSync(path.join(d, 'thesis-map.html'), '<p>my notes</p>'));
   assert.ok(fs.existsSync(path.join(kept.dir, 'thesis-map.html')));
+});
+
+test('render.py shows a proposal\'s objectives as planned, partly planned or not planned', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const { xml } = renderMap(template
+    .replace('- Stage: proposal | final', '- Stage: proposal')
+    .replace('- Objectives: 0 answered, 0 partial, 0 not answered', '- Objectives: 2 planned, 1 partly planned, 1 not planned')
+    .replace('| ID | Objective or research question | Locator | Answered by | Where answered | Status |',
+      '| ID | Objective or research question | Locator | Planned in | Where planned | Status |')
+    .replace('| O1 | | | | | ANSWERED / PARTIAL / NOT ANSWERED |', [
+      '| O1 | Build EnrollEase | §1.2 | M1, M5 | §3.1, §3.6 | PLANNED |',
+      '| O3 | Compare enrollment time | §1.2 | M4 | §3.4 (no analysis named) | PARTLY PLANNED |',
+      '| O4 | Assess staff workload | §1.2 | - | - | NOT PLANNED |'].join('\n')));
+  assert.match(xml, /Research proposal: objectives are traced to the plan\./);
+  assert.match(xml, styledRun('15803D', 'Planned'), 'planned in green');
+  assert.match(xml, styledRun('B45309', 'Partly planned'), 'partly planned in amber');
+  assert.match(xml, styledRun('B91C1C', 'Not planned'), 'not planned in red');
+  assert.match(xml, /<w:color w:val="B91C1C"\/>(?:(?!<\/w:r>).)*>●<\/w:t>(?:(?!<\/w:p>).)*Objectives: 2 planned/, 'a not-planned objective makes the summary dot red');
+  assert.match(xml, /<w:color w:val="5B6472"\/>(?:(?!<\/w:r>).)*>§3\.4 \(no analysis named\)<\/w:t>/, '"Where planned" is a locator column');
 });
 
 // ---- stats.py ----

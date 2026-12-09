@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
   fresh)
     cp "$src/thesis.md" thesis.md   # no .defense/ yet: a first intake
+    exit 0 ;;
+  proposal)
+    cp "$src/proposal.md" proposal.md   # Chapters 1-3 only, no results yet: a first intake of a proposal
     exit 0 ;;
   docx)
     cp "$src/thesis.docx" thesis.docx   # a first intake from Word (built by make_docx.py)

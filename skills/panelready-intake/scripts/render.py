@@ -16,8 +16,10 @@ import zipfile
 from xml.sax.saxutils import escape
 
 OPEN_SECTIONS = ("objectives", "fix before the defense", "exposure list")
-STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"))
-LOCATOR_HEADERS = ("locator", "where answered")
+# An objective's status: answered in a final thesis, planned in a proposal. "Not ..." and "partly ..." come first.
+STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"),
+          ("not planned", "no", "Not planned"), ("partly planned", "partial", "Partly planned"), ("planned", "ok", "Planned"))
+LOCATOR_HEADERS = ("locator", "where answered", "where planned")
 SEVERITY = {"high": "High", "med": "Medium", "low": "Low"}
 
 INK, MUTED, RULE = "0E1525", "5B6472", "D7DCE3"
@@ -197,7 +199,8 @@ def cell_runs(text, header):
 
 def column_widths(head, body, order):
     """Fixed widths for IDs, pages and status; the rest shares the line by how much text it holds."""
-    fixed = {"id": 620, "locator": 1300, "status": 1350, "kind": 1250, "map ids": 1000, "answered by": 1000}
+    fixed = {"id": 620, "locator": 1300, "status": 1350, "kind": 1250, "map ids": 1000, "answered by": 1000,
+             "planned in": 1000}
     widths, weights = {}, {}
     for i in order:
         name = head[i].lower()
@@ -306,7 +309,8 @@ def glance(lines):
         low = text.lower()
         tone = None
         if low.startswith("objectives"):
-            tone = "no" if re.search(r"[1-9]\d* not answered", low) else "partial" if re.search(r"[1-9]\d* partial", low) else "ok"
+            tone = ("no" if re.search(r"[1-9]\d* not (answered|planned)", low)
+                    else "partial" if re.search(r"[1-9]\d* (partial|partly planned)", low) else "ok")
         elif low.startswith("fix before"):
             tone = "no" if re.search(r":\s*[1-9]", low) else "ok"
         elif low.startswith("weak spots"):
@@ -327,6 +331,8 @@ def document(md, source_name):
     approach = meta.get("approach", "")
     if approach and "|" not in approach:
         detail += " %s study." % (approach[:1].upper() + approach[1:])
+    if meta.get("stage", "").lower() == "proposal":
+        detail += " Research proposal: objectives are traced to the plan."
     if meta.get("version"):
         detail += " Map %s%s." % (meta["version"], " from " + meta["source file"] if meta.get("source file") else "")
     out = [para(run(title), style="Title")]

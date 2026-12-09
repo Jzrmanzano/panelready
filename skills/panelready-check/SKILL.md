@@ -55,7 +55,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
 ## Study approach
-In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. In a mock panel, read it once for the session.
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. If the map's `Stage` is `proposal`, also read `parts/proposal.md`. In a mock panel, read it once for the session.
 
 ## Related work and what is new
 "What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:

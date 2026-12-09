@@ -219,6 +219,10 @@ const PARTS = {
     title: 'developmental studies, which build and evaluate a system',
     use: 'add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat)',
   },
+  proposal: {
+    title: 'a proposal defense (a thesis with no results yet)',
+    use: 'add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat)',
+  },
   revisions: {
     title: 'a revised thesis (intake update mode)',
     use: 'attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis',
