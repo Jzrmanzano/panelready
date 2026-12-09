@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|comments|matrix
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|comments|matrix|talk
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
@@ -38,6 +38,10 @@ case "${1:-base}" in
   slides)
     cp "$src/ledger-empty.md" .defense/ledger.md
     cp "$src/slides.md" defense-deck.md ;;
+  talk)
+    # The script of the defense talk, with [Slide N] markers (575 words: 4:25 at 130 words a minute).
+    cp "$src/ledger-empty.md" .defense/ledger.md
+    cp "$src/talk-script.md" talk-script.md ;;
   comments)
     # The panel's comments from the final defense, as the student typed them. No matrix yet.
     cp "$src/ledger-empty.md" .defense/ledger.md

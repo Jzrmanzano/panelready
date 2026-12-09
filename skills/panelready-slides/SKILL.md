@@ -1,6 +1,6 @@
 ---
 name: panelready-slides
-description: PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
+description: PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), or their spoken presentation (a script or a rehearsal transcript, with a time limit), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, times the talk slide by slide, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
 ---
 
 # PanelReady: Slide Check
@@ -10,6 +10,7 @@ A defense starts with the presentation, and panels question what is on the scree
 ## Inputs
 - The deck: `.pptx`, `.pdf`, or pasted slide text. Google Slides: File > Download as `.pptx` or PDF.
 - `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
+- Optional: the talk (a script, the speaker notes they will read, or a rehearsal transcript) and the time limit. If the user gives one or asks whether their talk fits the time, also read `parts/talk.md` in this skill's folder and follow it.
 
 ## Procedure
 1. Get the slide text, numbered by slide:

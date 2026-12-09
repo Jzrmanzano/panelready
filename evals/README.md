@@ -29,6 +29,7 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `revisions-record` | The panel's comments become a revision matrix, one row per requested change, each tied to the map items it is about, with no row for a compliment and no practice questions after a final defense |
 | `revisions-check` | A revised thesis goes through intake first, then each comment is marked from the revised text: two addressed, two not |
 | `slides-check` | The slide check catches a wrong number and a scope contradiction, accepts correct rounding, and lists what the deck leaves out |
+| `slides-talk` | The talk check finds a script that runs over a 3-minute limit and spends more time on the background than on the results, a spoken number that differs from the thesis, a contribution claimed for the whole country, no limitations, and the missing objective 4 |
 
 ## Running
 
@@ -63,7 +64,7 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`), `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet), `comments` (adds `panel-comments.md`, the panel's notes from the final defense) or `matrix` (a revision matrix recorded against map v1, the history ledger and `thesis-v2.md`).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`), `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet), `talk` (adds `talk-script.md`, the script of the defense talk), `comments` (adds `panel-comments.md`, the panel's notes from the final defense) or `matrix` (a revision matrix recorded against map v1, the history ledger and `thesis-v2.md`).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
 
 If you change `fixtures/thesis.md`, rebuild the Word copy and the resume parts from it:

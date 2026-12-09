@@ -33,7 +33,7 @@ PanelReady is built for that moment.
 |---|---|
 | 🔍 **Checks you against your thesis** | Every answer is compared with a map of your thesis (claims, numbers, method choices, limitations), each with a chapter, page or table locator. |
 | 🎯 **Finds weak spots first** | Before you practice, it lists the errors a panel can catch on the spot (figures that don't add up, p-values that don't fit their test statistic, a Slovin sample size your own formula doesn't give, sources missing from your references, chapters that contradict each other) and ranks what the panel is likely to ask, such as objectives your results never answer, tests that don't fit your design, and a contribution claim your Chapter 2 doesn't back. |
-| 🖥️ **Checks your slides too** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. |
+| 🖥️ **Checks your slides and your talk** | Every number, chart and speaker note in your deck is checked against the thesis, so the panel never sees a figure that differs from Chapter 4. Your script or rehearsal transcript is timed slide by slide against your time limit. |
 | 📒 **Tracks readiness with data** | Every graded answer is logged. A script, not a feeling, decides when a chapter is ready. |
 | 👥 **Covers group capstones** | Team mode finds the parts that only one member can explain. |
 | 📝 **Keeps the revision matrix** | After the defense, it ties each panel comment to your thesis, checks your revised thesis against it, and makes the Word table your school asks for. |
@@ -129,7 +129,7 @@ Then run your first session:
 2. `/spar` for a full mock defense (live mode, 12 questions).
 3. Read the debrief, then re-drill weak answers with `/spar coach` or `/check`.
 4. `/ledger` after every session.
-5. `/slides deck.pptx` once your presentation is ready.
+5. `/slides deck.pptx` once your presentation is ready, and `/slides script.docx 15` to time your talk against a 15-minute limit.
 6. After the defense, `/revisions` with the panel's comments.
 
 ### Claude Code
@@ -222,7 +222,7 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder: `.clau
 | `/intake <file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Builds the thesis map and ranks likely weak spots |
 | `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Runs a mock defense, one question at a time |
 | `/check <q> \| <answer>` | `check <q> \| <answer>` | "PanelReady check my answer" | Grades one answer against your thesis |
-| `/slides <deck>` | `slides` + attach deck | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out |
+| `/slides <deck> [script] [minutes]` | `slides` + attach deck or script | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out; times your talk slide by slide |
 | `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 | `/revisions [comments]` | `revisions` + attach `panelready-revisions.md` | "PanelReady revision matrix" | Turns the panel's comments into a revision matrix and checks your revised thesis against it |
@@ -273,6 +273,25 @@ Your presentation is the first thing the panel questions. `/slides deck.pptx` re
 
 It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones.
 
+### Your talk
+
+The panel hears your talk, not just your slides. Give `/slides` your script (or the speaker notes you will read, or the transcript of a recorded rehearsal, such as a meeting app's `.vtt` file) and your time limit. A bundled script times it slide by slide: from the timestamps in a transcript, or from the word count at 130 words a minute. It also checks what you say against your thesis:
+
+```
+Talk: 2,240 words, 17:14. Time estimated from the words at 130 words a minute.
+Limit: 15:00, so 2:14 over (15%).
+
+Slide    Words    Time  Share
+...
+3          610    4:42    27%
+
+Flags:
+  OVER LIMIT  2:14 over the 15:00 limit: cut about 290 words, or move them to the Q&A
+  LONG SLIDE  slide 3 takes 4:42, 27% of the talk (more than twice the average slide)
+```
+
+Then it checks that the talk states each objective with its answer, names your limitations, and gives your contribution in one sentence, and it flags spoken figures that differ from your thesis ("about 120 respondents" when Table 4.1 says 118). Mark where each slide starts with a line such as `[Slide 3]`; a transcript's "next slide, please" works too. In a chat app, attach [`chat/panelready-talk.md`](chat/panelready-talk.md) and [`chat/talk.py`](chat/talk.py) with your script.
+
 ## After the defense: the revision matrix
 
 Most schools ask for a revision matrix after a defense: each panel comment, what you changed, and the page. Give `/revisions` the panel's comments (typed, pasted, or a Word or PDF file). It splits them into one row per requested change, ties each to the part of your thesis map it is about (an objective, a method decision, a number), and makes a Word copy, `.defense/revisions.docx`, grouped by panelist, with a signature line for each panel member. After a proposal defense, each comment also becomes a practice question, because the panel will ask how you addressed it.
@@ -306,7 +325,7 @@ Then try these steps over a few days. Start a new chat in the project for every 
    - Afterwards, download `ledger.md` and put it in the project files, replacing any older copy.
 4. **Check one answer:** `check <question> | <your answer>`, with a question you are worried about. Is the grade fair, and does it point to the right place in your thesis?
 5. **See your progress:** `ledger`. Does the readiness for each chapter make sense to you?
-6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes?
+6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes? To time your talk, attach your script with `panelready-talk.md` and `talk.py`, and give your time limit.
 7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
 8. Optional, **after a defense:** `revisions` with the panel's comments and `panelready-revisions.md` attached. Is each comment tied to the right part of your thesis?
 
@@ -394,7 +413,7 @@ To make your limit last:
 <details>
 <summary><b>Do I need Python?</b></summary>
 
-It helps, but PanelReady works without it. Python 3 runs five small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copy of the map, one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports, and your Slovin sample size, and one checks your citations against your reference list and how recent your sources are. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and those checks, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
+It helps, but PanelReady works without it. Python 3 runs six small bundled scripts: one converts Word and PDF files so locators keep their heading and page numbers, one computes exact `/ledger` readiness, one makes the Word copies of the map and the revision matrix, one recomputes the p-value of every t, F, r, chi-square and z result your thesis reports, and your Slovin sample size, one checks your citations against your reference list and how recent your sources are, and one times your talk slide by slide. Without Python, the AI reads your files directly, applies the readiness rules by hand, skips the Word copy and those checks, and tells you it did. PDFs also need the free `pypdf` package. Run `npx panelready doctor` to see what you have. ChatGPT and Claude.ai can run the scripts with their built-in Python tools. Gemini cannot, and it will not use a skill that contains them, so leave them out there.
 
 </details>
 

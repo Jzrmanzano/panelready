@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'update']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'talk', 'update']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -107,6 +107,7 @@ test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
   assert.strictEqual(read('chat', 'stats.py'), read('skills', 'panelready-intake', 'scripts', 'stats.py'));
   assert.strictEqual(read('chat', 'refs.py'), read('skills', 'panelready-intake', 'scripts', 'refs.py'));
+  assert.strictEqual(read('chat', 'talk.py'), read('skills', 'panelready-slides', 'scripts', 'talk.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -187,7 +188,8 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready-update.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md', 'readiness.py', 'refs.py',
+    'render.py', 'stats.py', 'talk.py']);
 });
 
 // ---- readiness.py ----
@@ -847,4 +849,74 @@ test('refs.py says when there is no reference list', { skip: noPython }, () => {
   const r = refs([file]);
   assert.strictEqual(r.status, 1);
   assert.match(r.stderr, /No reference list found.*--refs/);
+});
+
+// ---- talk.py ----
+
+const TALK = path.join(ROOT, 'skills', 'panelready-slides', 'scripts', 'talk.py');
+const say = (n) => Array(n).fill('word').join(' ');
+
+function talk(text, args = [], name = 'talk.md') {
+  const file = path.join(tmp(), name);
+  fs.writeFileSync(file, text);
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, TALK, file, ...args], { encoding: 'utf8' });
+  return { ...r, stdout: (r.stdout || '').replace(/\r\n/g, '\n') };
+}
+
+const TALK_SCRIPT = `# My defense script\n\n[Slide 1]\n\n[Slide 2]\n${say(130)}\n\nSlide 3: Background\n${say(390)}\n\n## Slide 4\n${say(130)}\n\nSlide 6\n${say(65)}\n`;
+
+test('talk.py times a script slide by slide against the limit, and flags long and silent slides', { skip: noPython }, () => {
+  const r = talk(TALK_SCRIPT, ['--limit', '5']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.match(out, /^Talk: 715 words, 5:30\. Time estimated from the words at 130 words a minute\.\nLimit: 5:00, so 0:30 over \(10%\)\.\n/,
+    'headings and slide titles are not counted as spoken');
+  assert.match(out, /\nSlide +Words +Time +Share\n1 +0 +0:00 +0%\n2 +130 +1:00 +18%\n3 +390 +3:00 +55%\n4 +130 +1:00 +18%\n6 +65 +0:30 +9%\n/);
+  assert.match(out, /OVER LIMIT +0:30 over the 5:00 limit: cut about \d+ words/);
+  assert.match(out, /LONG SLIDE +slide 3 takes 3:00, 55% of the talk/);
+  assert.match(out, /NO WORDS +slides 1, 5 \(fine for a title or closing slide\)/);
+  assert.match(talk(TALK_SCRIPT, ['--limit', '6']).stdout, /NEAR LIMIT +5:30 of the 6:00 limit/);
+  assert.match(talk(TALK_SCRIPT, ['--took', '7:00']).stdout, /at your read-through's pace: 715 words in 7:00 is 102 words a minute\.\nNo time limit given/);
+  // A marker followed by a sentence is spoken; one followed by a short title is not.
+  const spoken = talk('Slide 1: Good morning, panel. We are the EnrollEase team.\nSlide 2 shows our objectives and how we answered them\n').stdout;
+  assert.match(spoken, /\n1 +8 +/);
+  assert.match(spoken, /\n2 +8 +/);
+});
+
+test('talk.py counts only the speaker notes of a converted deck', { skip: noPython }, () => {
+  const r = talk(read('evals', 'fixtures', 'slides.md'), ['--limit', '5']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Talk: 10 words, 0:05\. .*Only the speaker notes are counted/);
+  assert.match(r.stdout, /\n5 +10 +0:05 +100%\n/);
+  assert.match(r.stdout, /NO WORDS +slides 1, 2, 3, 4/);
+});
+
+test('talk.py takes the real time from a transcript, follows "next slide" cues, and flags fast slides', { skip: noPython }, () => {
+  const vtt = ['WEBVTT', '', '1', '00:00:00.000 --> 00:00:30.000', `<v Ana Santos>Good morning panel. ${say(60)}</v>`, '',
+    '2', '00:00:30.000 --> 00:01:00.000', `<v Ana Santos>${say(40)} Next slide, please. ${say(20)}</v>`, '',
+    '3', '00:01:00.000 --> 00:01:20.000', `<v Ana Santos>On the next slide you will see ${say(54)}. Let us go to the next slide. ${say(30)}</v>`, ''].join('\n');
+  const r = talk(vtt, ['--limit', '1', '--wpm', '100'], 'talk.vtt');
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.match(out, /^Talk: 219 words, 1:20\. Time from the transcript's timestamps: 164 words a minute overall\. \(--wpm and --took are not used/);
+  assert.match(out, /\nSlide +Words +Time +Share +Pace\n1 +103 +0:50 +62% +124 wpm\n2 +86 +0:24 +30% +217 wpm\n3 +30 +0:06 +8% +288 wpm\n/,
+    '"on the next slide" is not a cue; "go to the next slide" is; the speaker tag is not counted');
+  assert.match(out, /OVER LIMIT +0:20 over the 1:00 limit/);
+  assert.match(out, /FAST +slide 2 at 217 words a minute/);
+  assert.match(out, /FAST +164 words a minute overall/);
+  // A speaker name and the time on their own line, as some apps write a transcript.
+  const otter = talk(`Speaker 1  0:00\n${say(100)}\n\nSpeaker 1  1:00\n[next slide] ${say(100)}\n\nSpeaker 2  2:00\nWe finished at 10:30\n`, [], 'talk.txt');
+  assert.match(otter.stdout, /\n1 +100 +1:00 +49% +100 wpm\n2 +105 +1:03 +51% +100 wpm\n/);
+});
+
+test('talk.py says when a talk has no slide markers or no words, and asks for a converted file', { skip: noPython }, () => {
+  assert.match(talk('Just some talk with no markers at all, about the study.\n').stdout, /No slide markers found, so only the total is shown/);
+  const empty = talk('\n\n');
+  assert.strictEqual(empty.status, 1);
+  assert.match(empty.stdout, /No spoken words found/);
+  const docx = talk('not really', [], 'script.docx');
+  assert.strictEqual(docx.status, 1);
+  assert.match(docx.stderr, /convert it first with extract\.py/);
+  assert.match(talk(TALK_SCRIPT, ['--limit', 'soon']).stderr, /give minutes, e\.g\. 15/);
 });
