@@ -8,6 +8,8 @@ file, or of `panelready.md` for a template that is not here.
 `scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the revision matrix and
 give the user the `revisions.docx` it writes; otherwise skip it. Never write that document yourself.
 `scripts/extract.py` means the attached `extract.py`.
+`scripts/readiness.py` means the `readiness.py` in the Project or attached: run it if you have a Python tool;
+otherwise skip the comparison with the practice and say so.
 
 ---
 
@@ -32,7 +34,7 @@ Most schools ask for a revision matrix after a defense: each panel comment, the 
 - `.defense/revisions.md` exists and the user has revised the thesis: **Check the revisions**.
 
 ### Record the comments
-1. Copy `templates/revisions.md` (in this skill's folder) to `.defense/revisions.md`. Fill in Meta, and set `Recorded against map:` to the map's `Version`.
+1. Copy `templates/revisions.md` (in this skill's folder) to `.defense/revisions.md`. Fill in Meta, with the date of defense as `YYYY-MM-DD`, and set `Recorded against map:` to the map's `Version`.
 2. Split the notes into one row per requested change, in the panel's order: a comment that asks for two changes is two rows. Keep each close to the panel's own words, at most about 25 words, and never add a request the panel did not make. A remark that asks for nothing ("the interface is well designed") is not a row.
 3. Fill each row:
    - **ID**: `PC1`, `PC2`, and so on, never renumbered.
@@ -40,8 +42,13 @@ Most schools ask for a revision matrix after a defense: each panel comment, the 
    - **Map IDs**: the map items the comment is about: the objective, method decision, number, claim, limitation or related study it names or questions. `-` for a comment on something the map does not hold (formatting, grammar, a diagram or section to add).
    - **Chapter**: where the change belongs (`Ch3`), or `all` for the whole manuscript.
    - **Status**: `OPEN`, with Action taken and Page empty.
-4. If another defense follows (the comments are from a proposal defense, or the school holds a final check), the panel will ask how each comment was addressed. Register a question for each comment that has Map IDs in the ledger's Questions table (see `panelready-ledger`), e.g. `| Q-C3-pc2-slovin | Ch3 | high | M2, N1 | The panel asked you to justify Slovin's formula. What did you change, and where? |`. Severity `high` if it concerns an objective, a method decision, a number, a claim or the contribution, otherwise `med`. Reuse a question with the same chapter and Map IDs instead of adding one.
-5. Make the Word copy (see **The Word copy**) and reply: the number of comments per panelist, the map items they touch, anything you could not read or place, and the next steps: revise the thesis, run intake on the revised version, then come back to check it.
+4. If another defense follows (the comments are from a proposal defense, or the school holds a final check), the panel will ask how each comment was addressed. Register a question for each comment that has Map IDs in the ledger's Questions table (see `panelready-ledger`), e.g. `| Q-C3-pc2-slovin | Ch3 | high | M2, N1 | The panel asked you to justify Slovin's formula. What did you change, and where? |`. Severity `high` if it concerns an objective, a method decision, a number, a claim or the contribution, otherwise `med`. Put the comment's ID in the QID, as in the example (`pc2`): the comparison with the practice leaves these questions out. Reuse a question with the same chapter and Map IDs instead of adding one.
+5. If the ledger has graded answers, compare the comments with the practice, using the script bundled in this skill's folder:
+   ```
+   python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .defense/thesis-map.md --revisions .defense/revisions.md
+   ```
+   It sorts the comments on thesis map items into those practiced before the defense, those in the question bank or the map's weak spots but never practiced, and those nobody anticipated.
+6. Make the Word copy (see **The Word copy**) and reply: the number of comments per panelist, the map items they touch, anything you could not read or place, and the next steps: revise the thesis, run intake on the revised version, then come back to check it. If you ran the comparison, add one line with its first figure ("Your practice covered 6 of the 9 comments on your thesis map") and name the comments nobody anticipated.
 
 ### Check the revisions
 1. The revised thesis must go through intake first, because intake's update mode is what records what changed. If the map's `Version` is still the one in `Checked against map:` (or, before any check, `Recorded against map:`), run `panelready-intake` on the revised thesis, then come back.

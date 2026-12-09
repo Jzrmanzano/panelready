@@ -4,6 +4,10 @@ The thesis's body chapters, in order (intake fills this in). A chapter with no q
 
 Chapters:
 
+The defense date as YYYY-MM-DD, once the student knows it. Readiness then counts the days left.
+
+Defense date:
+
 ## Questions
 
 One row per distinct question. Reuse the QID whenever the same question comes up again. Never rename or delete a QID.

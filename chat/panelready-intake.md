@@ -22,7 +22,7 @@ Builds `.defense/thesis-map.md`, the single source of truth that every other Pan
 
 ### Inputs
 - The thesis: `.docx`, `.pdf`, `.md`, `.txt`, or pasted text.
-- Optional: slides, abstract, the panel's names or fields.
+- Optional: slides, abstract, the panel's names or fields, the defense date.
 
 #### Reading the file
 Convert `.docx` and `.pdf` files with the script bundled in this skill's folder, then read the result:
@@ -178,7 +178,7 @@ Do not repeat Fix items here.
 
 ### Registering the weak spots
 Readiness counts only the questions in the ledger's question bank. Put the weak spots there now, or a chapter could show READY while the questions a panel is most likely to ask about it were never practiced. If there is no ledger yet, copy `templates/ledger.md` (in this skill's folder) to `.defense/ledger.md`. Then:
-1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED.
+1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED. If the student gave the defense date, fill the `Defense date:` line too, as `YYYY-MM-DD`.
 2. Add one row to the Questions table for each Fix item, and for each `[high]` and `[med]` Exposure item. Leave `[low]` items in the map: the panel asks them only if time allows.
    ```
    | QID | Chapter | Severity | Map IDs | Question |

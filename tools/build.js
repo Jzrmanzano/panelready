@@ -12,6 +12,7 @@ const SHARED = {
   'skills/panelready-intake/scripts/extract.py': ['skills/panelready-slides/scripts/extract.py', 'skills/panelready-revisions/scripts/extract.py'],
   'skills/panelready-intake/scripts/render.py': ['skills/panelready-revisions/scripts/render.py', 'skills/panelready-ledger/scripts/render.py'],
   'skills/panelready-ledger/templates/ledger.md': ['skills/panelready-intake/templates/ledger.md'],
+  'skills/panelready-ledger/scripts/readiness.py': ['skills/panelready-revisions/scripts/readiness.py'],
 };
 
 function build() {
