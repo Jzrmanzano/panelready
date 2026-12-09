@@ -12,7 +12,8 @@ const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const SCRIPT = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'readiness.py');
 const EXTRACT = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'extract.py');
-const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-slides', 'panelready-spar', 'panelready-team'];
+const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-revisions', 'panelready-slides', 'panelready-spar', 'panelready-team'];
+const SEPARATE = ['panelready-intake', 'panelready-revisions'];
 const OLD_NAMES = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
@@ -34,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'revisions']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'talk', 'update']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -45,22 +46,27 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   }
   // The core chat file only points to the parts: their instructions are not in it.
   const core = buildChatBundle();
-  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change/);
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings/);
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
+  assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
-test('intake ships to chat apps as its own file, with the template only it uses', () => {
-  assert.deepStrictEqual(separateSkills(), ['panelready-intake']);
+test('intake and revisions ship to chat apps as their own files, with the templates only they use', () => {
+  assert.deepStrictEqual(separateSkills(), SEPARATE);
   const core = buildChatBundle();
   const intake = buildChatSkill('panelready-intake');
-  assert.ok(!core.includes('<!-- skill: panelready-intake -->'), 'intake is not in the core');
-  for (const s of SKILLS.filter((n) => n !== 'panelready-intake')) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
+  for (const s of SEPARATE) assert.ok(!core.includes(`<!-- skill: ${s} -->`), `${s} is not in the core`);
+  for (const s of SKILLS.filter((n) => !SEPARATE.includes(n))) assert.ok(core.includes(`<!-- skill: ${s} -->`), `${s} is in the core`);
   assert.ok(intake.includes('<!-- skill: panelready-intake -->'));
   assert.match(core, /### templates\/ledger\.md/);
   assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
   assert.match(intake, /### templates\/thesis-map\.md/);
   assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
-  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\)[\s\S]*ask the user to attach it/);
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  const revisions = buildChatSkill('panelready-revisions');
+  assert.match(revisions, /<!-- skill: panelready-revisions -->[\s\S]*### templates\/revisions\.md\n/);
+  assert.match(revisions, /`scripts\/render\.py` means the attached `render\.py`/);
+  assert.doesNotMatch(core, /templates\/revisions\.md\n/, 'the matrix template travels with the revisions skill');
 });
 
 test('skills and commands only reference skills that exist, never the old names', () => {
@@ -101,6 +107,7 @@ test('committed chat bundle is up to date (run: npm run build)', () => {
   assert.strictEqual(read('chat', 'render.py'), read('skills', 'panelready-intake', 'scripts', 'render.py'));
   assert.strictEqual(read('chat', 'stats.py'), read('skills', 'panelready-intake', 'scripts', 'stats.py'));
   assert.strictEqual(read('chat', 'refs.py'), read('skills', 'panelready-intake', 'scripts', 'refs.py'));
+  assert.strictEqual(read('chat', 'talk.py'), read('skills', 'panelready-slides', 'scripts', 'talk.py'));
   assert.ok(read('chat', 'INSTRUCTIONS.md').length < 8000, 'INSTRUCTIONS.md must fit a project instructions box');
 });
 
@@ -116,6 +123,8 @@ test('install copies whole skill folders and Claude Code commands, deduping shar
     '.claude/commands/spar.md',
     '.agents/skills/panelready-ledger/templates/ledger.md',
     '.agents/skills/panelready-team/SKILL.md',
+    '.claude/skills/panelready-revisions/scripts/render.py',
+    '.claude/commands/revisions.md',
   ]) assert.ok(fs.existsSync(path.join(dir, p)), p);
   assert.match(r.stdout, /Cursor: shares/);
 });
@@ -178,8 +187,9 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-qualitative.md',
-    'panelready-revisions.md', 'panelready.md', 'readiness.py', 'refs.py', 'render.py', 'stats.py']);
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
+    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md', 'readiness.py', 'refs.py',
+    'render.py', 'stats.py', 'talk.py']);
 });
 
 // ---- readiness.py ----
@@ -309,6 +319,20 @@ test('readiness.py --map counts related studies and the research gap and contrib
   const out = runReadiness(bank + LOG8 + '| Q-new | Ch2 | med | t | s1 | SHAKY | OVERCLAIM | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
   assert.match(out, /\n {2}Related studies +1 of 3 +not yet: R2, R3\n {2}Gap and contribution +1 of 3 +not yet: G1, G2\n {2}Claims /,
     'R and G items are counted, in map order');
+});
+
+test('readiness.py --map counts a proposal\'s plan items, after the method decisions', { skip: noPython }, () => {
+  const map = ['# Thesis Map', '## Method decisions', '| ID | Choice | Justification as stated | Locator |', '|---|---|---|---|',
+    '| M1 | Survey | - | §3.2 |', '## Plan', '| ID | What the proposal says | Kind | Locator |', '|---|---|---|---|',
+    '| P1 | Data gathering, January 2027 | timeline | p. 31 |', '| P2 | Letter to the registrar, not yet sent | access | §3.3 |',
+    '| P3 | [REMOVED v2] PHP 4,000 for hosting | budget | p. 32 |', '## Limitations', '| ID | Limitation | Locator |', '|---|---|---|',
+    '| L1 | One campus | §1.6 |'].join('\n');
+  const { dir } = runReadiness('');
+  fs.writeFileSync(path.join(dir, 'map.md'), map);
+  const bank = 'Chapters: Ch1, Ch2, Ch3\n\n' + BANK + '| Q-C3-timeline | Ch3 | med | P1 | Is two weeks enough? |\n\n';
+  const out = runReadiness(bank + LOG8 + '| Q-C3-timeline | Ch3 | med | t | s1 | SHAKY | UNSUPPORTED | |\n', ['--map', path.join(dir, 'map.md')]).stdout;
+  assert.match(out, /\n {2}Method decisions +0 of 1 +not yet: M1\n {2}Plan +1 of 2 +not yet: P2\n {2}Limitations +0 of 1 +not yet: L1\n$/,
+    'plan items are counted after the method decisions; the removed P3 is left out');
 });
 
 test('readiness.py: a reset question needs two new SOLIDs; a retired one stops counting', { skip: noPython }, () => {
@@ -618,6 +642,68 @@ test('render.py marks status only in the Status column, keeps an escaped pipe, a
   assert.ok(fs.existsSync(path.join(kept.dir, 'thesis-map.html')));
 });
 
+test('render.py shows a proposal\'s objectives as planned, partly planned or not planned', { skip: noPython }, () => {
+  const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
+  const { xml } = renderMap(template
+    .replace('- Stage: proposal | final', '- Stage: proposal')
+    .replace('- Objectives: 0 answered, 0 partial, 0 not answered', '- Objectives: 2 planned, 1 partly planned, 1 not planned')
+    .replace('| ID | Objective or research question | Locator | Answered by | Where answered | Status |',
+      '| ID | Objective or research question | Locator | Planned in | Where planned | Status |')
+    .replace('| O1 | | | | | ANSWERED / PARTIAL / NOT ANSWERED |', [
+      '| O1 | Build EnrollEase | §1.2 | M1, M5 | §3.1, §3.6 | PLANNED |',
+      '| O3 | Compare enrollment time | §1.2 | M4 | §3.4 (no analysis named) | PARTLY PLANNED |',
+      '| O4 | Assess staff workload | §1.2 | - | - | NOT PLANNED |'].join('\n')));
+  assert.match(xml, /Research proposal: objectives are traced to the plan\./);
+  assert.match(xml, styledRun('15803D', 'Planned'), 'planned in green');
+  assert.match(xml, styledRun('B45309', 'Partly planned'), 'partly planned in amber');
+  assert.match(xml, styledRun('B91C1C', 'Not planned'), 'not planned in red');
+  assert.match(xml, /<w:color w:val="B91C1C"\/>(?:(?!<\/w:r>).)*>●<\/w:t>(?:(?!<\/w:p>).)*Objectives: 2 planned/, 'a not-planned objective makes the summary dot red');
+  assert.match(xml, /<w:color w:val="5B6472"\/>(?:(?!<\/w:r>).)*>§3\.4 \(no analysis named\)<\/w:t>/, '"Where planned" is a locator column');
+});
+
+test('render.py turns a revision matrix into the table schools ask for, grouped by panelist, with signature lines', { skip: noPython }, () => {
+  const rows = [
+    '| PC1 | Dr. Ana Santos | Justify Slovin\'s formula & state the confidence level | M2, N7 | Ch3 | Added the justification and the 95% confidence level. | §3.3, p. 23 | ADDRESSED |',
+    '| PC2 | Dr. Ana Santos | Answer Objective 4 or drop it | O4 | Ch4 | No result on staff workload in Chapters 4 or 5. | | NOT ADDRESSED |',
+    '| PC3 | Prof. Ben Cruz | Add unit and integration testing | O1, M1 | Ch3 | Added unit testing; integration testing still missing. | p. 26 | PARTLY ADDRESSED |',
+    '| PC4 | Prof. Ben Cruz | Use APA 7 for the references | - | all | | | OPEN |',
+    '| PC5 | Prof. Ben Cruz | Use random sampling for the trial | M4 | Ch3 | Retained convenience sampling: only one college was allowed. | §3.4 | EXPLAINED |'];
+  const template = read('skills', 'panelready-revisions', 'templates', 'revisions.md');
+  const md = template
+    .replace('- Thesis:', '- Thesis: EnrollEase')
+    .replace('- Defense: proposal | final', '- Defense: final')
+    .replace('- Date of defense:', '- Date of defense: 2026-12-05')
+    .replace(/- Panel: \(.*\)/, '- Panel: Dr. Ana Santos, Chair; Prof. Ben Cruz, Member')
+    .replace('| PC1 | | | | | | | OPEN |', rows.join('\n'));
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'revisions.md'), md);
+  const [cmd, args] = PY;
+  const r = spawnSync(cmd, [...args, RENDER, path.join(dir, 'revisions.md')], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  const docx = path.join(dir, 'revisions.docx');
+  const dump = spawnSync(cmd, [...args, '-c', DUMP_DOCX, docx], { encoding: 'utf8' });
+  assert.strictEqual(dump.status, 0, dump.stderr);
+  const xml = dump.stdout;
+  assert.match(xml, styledRun('B91C1C', ' Not yet addressed '), 'a comment not addressed is labelled in red');
+  assert.match(xml, styledRun('B45309', ' Partly addressed '), 'a partly addressed one in amber');
+  assert.match(xml, styledRun('5B6472', ' Open '), 'an open one in grey');
+  assert.doesNotMatch(xml, />\s*(Addressed|Explained)\s*</, 'a finished comment shows its action only, ready to submit');
+  assert.match(xml, /<w:gridSpan w:val="4"\/>(?:(?!<\/w:tr>).)*>Prof\. Ben Cruz<\/w:t>/, 'a panelist heads their comments across the table');
+  assert.match(xml, /Justify Slovin&apos;s formula &amp; state|Justify Slovin's formula &amp; state/);
+  const lines = extract(docx).stdout.split('\n');
+  for (const line of ['# Revision Matrix', 'Final defense, 2026-12-05', '| No. | Comment or suggestion | Action taken | Page |',
+    '| 1 | Justify Slovin\'s formula & state the confidence level | Added the justification and the 95% confidence level. | §3.3, p. 23 |',
+    '| 5 | Use random sampling for the trial | Retained convenience sampling: only one college was allowed. | §3.4 |',
+    'Dr. Ana Santos, Chair', 'Prof. Ben Cruz, Member']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  assert.ok(!lines.some((l) => /M2, N7|Ch3 \|/.test(l)), 'map IDs and chapters stay in the Markdown, out of the submitted copy');
+  // The empty template renders without its example row.
+  fs.writeFileSync(path.join(dir, 'empty.md'), template);
+  assert.strictEqual(spawnSync(cmd, [...args, RENDER, path.join(dir, 'empty.md')], { encoding: 'utf8' }).status, 0);
+  assert.match(extract(path.join(dir, 'empty.docx')).stdout, /No comments recorded yet\./);
+});
+
 // ---- stats.py ----
 
 const STATS = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'stats.py');
@@ -763,4 +849,74 @@ test('refs.py says when there is no reference list', { skip: noPython }, () => {
   const r = refs([file]);
   assert.strictEqual(r.status, 1);
   assert.match(r.stderr, /No reference list found.*--refs/);
+});
+
+// ---- talk.py ----
+
+const TALK = path.join(ROOT, 'skills', 'panelready-slides', 'scripts', 'talk.py');
+const say = (n) => Array(n).fill('word').join(' ');
+
+function talk(text, args = [], name = 'talk.md') {
+  const file = path.join(tmp(), name);
+  fs.writeFileSync(file, text);
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, TALK, file, ...args], { encoding: 'utf8' });
+  return { ...r, stdout: (r.stdout || '').replace(/\r\n/g, '\n') };
+}
+
+const TALK_SCRIPT = `# My defense script\n\n[Slide 1]\n\n[Slide 2]\n${say(130)}\n\nSlide 3: Background\n${say(390)}\n\n## Slide 4\n${say(130)}\n\nSlide 6\n${say(65)}\n`;
+
+test('talk.py times a script slide by slide against the limit, and flags long and silent slides', { skip: noPython }, () => {
+  const r = talk(TALK_SCRIPT, ['--limit', '5']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.match(out, /^Talk: 715 words, 5:30\. Time estimated from the words at 130 words a minute\.\nLimit: 5:00, so 0:30 over \(10%\)\.\n/,
+    'headings and slide titles are not counted as spoken');
+  assert.match(out, /\nSlide +Words +Time +Share\n1 +0 +0:00 +0%\n2 +130 +1:00 +18%\n3 +390 +3:00 +55%\n4 +130 +1:00 +18%\n6 +65 +0:30 +9%\n/);
+  assert.match(out, /OVER LIMIT +0:30 over the 5:00 limit: cut about \d+ words/);
+  assert.match(out, /LONG SLIDE +slide 3 takes 3:00, 55% of the talk/);
+  assert.match(out, /NO WORDS +slides 1, 5 \(fine for a title or closing slide\)/);
+  assert.match(talk(TALK_SCRIPT, ['--limit', '6']).stdout, /NEAR LIMIT +5:30 of the 6:00 limit/);
+  assert.match(talk(TALK_SCRIPT, ['--took', '7:00']).stdout, /at your read-through's pace: 715 words in 7:00 is 102 words a minute\.\nNo time limit given/);
+  // A marker followed by a sentence is spoken; one followed by a short title is not.
+  const spoken = talk('Slide 1: Good morning, panel. We are the EnrollEase team.\nSlide 2 shows our objectives and how we answered them\n').stdout;
+  assert.match(spoken, /\n1 +8 +/);
+  assert.match(spoken, /\n2 +8 +/);
+});
+
+test('talk.py counts only the speaker notes of a converted deck', { skip: noPython }, () => {
+  const r = talk(read('evals', 'fixtures', 'slides.md'), ['--limit', '5']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^Talk: 10 words, 0:05\. .*Only the speaker notes are counted/);
+  assert.match(r.stdout, /\n5 +10 +0:05 +100%\n/);
+  assert.match(r.stdout, /NO WORDS +slides 1, 2, 3, 4/);
+});
+
+test('talk.py takes the real time from a transcript, follows "next slide" cues, and flags fast slides', { skip: noPython }, () => {
+  const vtt = ['WEBVTT', '', '1', '00:00:00.000 --> 00:00:30.000', `<v Ana Santos>Good morning panel. ${say(60)}</v>`, '',
+    '2', '00:00:30.000 --> 00:01:00.000', `<v Ana Santos>${say(40)} Next slide, please. ${say(20)}</v>`, '',
+    '3', '00:01:00.000 --> 00:01:20.000', `<v Ana Santos>On the next slide you will see ${say(54)}. Let us go to the next slide. ${say(30)}</v>`, ''].join('\n');
+  const r = talk(vtt, ['--limit', '1', '--wpm', '100'], 'talk.vtt');
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout;
+  assert.match(out, /^Talk: 219 words, 1:20\. Time from the transcript's timestamps: 164 words a minute overall\. \(--wpm and --took are not used/);
+  assert.match(out, /\nSlide +Words +Time +Share +Pace\n1 +103 +0:50 +62% +124 wpm\n2 +86 +0:24 +30% +217 wpm\n3 +30 +0:06 +8% +288 wpm\n/,
+    '"on the next slide" is not a cue; "go to the next slide" is; the speaker tag is not counted');
+  assert.match(out, /OVER LIMIT +0:20 over the 1:00 limit/);
+  assert.match(out, /FAST +slide 2 at 217 words a minute/);
+  assert.match(out, /FAST +164 words a minute overall/);
+  // A speaker name and the time on their own line, as some apps write a transcript.
+  const otter = talk(`Speaker 1  0:00\n${say(100)}\n\nSpeaker 1  1:00\n[next slide] ${say(100)}\n\nSpeaker 2  2:00\nWe finished at 10:30\n`, [], 'talk.txt');
+  assert.match(otter.stdout, /\n1 +100 +1:00 +49% +100 wpm\n2 +105 +1:03 +51% +100 wpm\n/);
+});
+
+test('talk.py says when a talk has no slide markers or no words, and asks for a converted file', { skip: noPython }, () => {
+  assert.match(talk('Just some talk with no markers at all, about the study.\n').stdout, /No slide markers found, so only the total is shown/);
+  const empty = talk('\n\n');
+  assert.strictEqual(empty.status, 1);
+  assert.match(empty.stdout, /No spoken words found/);
+  const docx = talk('not really', [], 'script.docx');
+  assert.strictEqual(docx.status, 1);
+  assert.match(docx.stderr, /convert it first with extract\.py/);
+  assert.match(talk(TALK_SCRIPT, ['--limit', 'soon']).stderr, /give minutes, e\.g\. 15/);
 });

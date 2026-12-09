@@ -1,6 +1,6 @@
 ---
 name: panelready-intake
-description: PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense, says "intake" or "map my thesis", shares a thesis or a revised version of it for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered, claims, numbers, method decisions, limitations, related studies, the research gap and contribution, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
+description: PanelReady thesis defense prep. Use this whenever the user wants to prepare for a thesis, capstone or dissertation defense (a proposal defense or the final one), says "intake" or "map my thesis", shares a thesis, a research proposal or a revised version of either for PanelReady, or runs /intake. Reads the whole thesis and builds the thesis map (objectives and where each is answered or planned, claims, numbers, method decisions, limitations, related studies, the research gap and contribution, each with a locator) and a ranked list of likely panel targets. On a revised thesis it updates the map without losing practice history. Not for summarizing, proofreading or grading papers.
 ---
 
 # PanelReady: Thesis Intake
@@ -33,7 +33,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ## Which mode
 - No thesis map yet: **first intake**.
 - A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
-- A finished thesis map exists: **update mode**. Read `parts/revisions.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
+- A finished thesis map exists: **update mode**. Read `parts/update.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ## First intake
 1. Read the **whole** body of the thesis, every chapter. Do not skim chapters, and do not rely on the abstract. For a long thesis, follow **Long theses** above.
@@ -49,7 +49,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 ## What to extract
 | Block | ID | Content |
 |---|---|---|
-| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Study approach**), map version, source file |
+| Meta | - | Title, level (undergraduate capstone / master's / PhD), discipline, approach (see **Study approach**), stage (see **Proposal or final**), map version, source file |
 | Objectives | O1.. | Each stated objective, research question or hypothesis, in the thesis's order and numbering, with where it is answered and a status |
 | Fix before the defense | F1.. | Errors inside the thesis: figures that do not add up, and statements that contradict each other, with the evidence and every locator |
 | Related studies | R1.. | The studies and existing systems the thesis compares itself with: what each did or found, and how the thesis says it differs (see **Related work, gap and contribution**) |
@@ -71,6 +71,11 @@ Some approaches have their own instructions, kept in separate files so that othe
 - `developmental`: `parts/developmental.md`.
 
 A study can need both, such as a system evaluated through interviews.
+
+## Proposal or final
+Set **Stage** in Meta: `proposal` if the thesis has no results yet (usually Chapters 1-3, with the method in the future tense: "will be surveyed"), otherwise `final`. If the student says which defense is coming, use that. A map with no Stage line is `final`.
+
+For a proposal, read `parts/proposal.md` in this skill's folder and follow it along with this file. It traces each objective to its plan instead of its results, since a proposal has none, and maps the timeline and resources the plan depends on.
 
 ## Related work, gap and contribution
 The Domain expert's "What is new compared with X?" is judged against two blocks, filled from Chapter 2 (the review of related literature, its synthesis or comparison table) and from wherever the thesis states its gap and contribution:
@@ -103,7 +108,7 @@ Writing is the most expensive part of an intake, so write each item once:
 - Fill **At a glance**, **Fix before the defense** and the **Exposure list** at the end, when every chapter is in.
 
 ## Tracing objectives
-"Where did you answer Objective 3?" is one of the most common panel questions. For each objective, find the results (`C`, `N` items) that answer it and where the conclusion states the answer. Fill **Answered by** with those map IDs and **Where answered** with their locators, then set **Status**:
+"Where did you answer Objective 3?" is one of the most common panel questions. In a proposal, trace each objective to its plan instead, as `parts/proposal.md` says. For each objective, find the results (`C`, `N` items) that answer it and where the conclusion states the answer. Fill **Answered by** with those map IDs and **Where answered** with their locators, then set **Status**:
 - `ANSWERED`: a result addresses the objective directly, and the conclusion states the answer.
 - `PARTIAL`: only part of it is addressed (e.g. one of two sub-questions), or there is a result but the conclusion never answers the objective, or the conclusion answers it without a result behind it.
 - `NOT ANSWERED`: no result addresses it.
@@ -150,7 +155,7 @@ Rank the other likely panel targets, highest risk first, in the template's forma
 - Method decisions with `NO JUSTIFICATION IN TEXT`.
 - Results that depend on a limitation the thesis lists.
 - Terms used but never defined.
-- In a qualitative or developmental study: what its part lists.
+- In a proposal, or a qualitative or developmental study: what its part lists.
 - A study with human participants that does not describe its ethics review, consent or data privacy (see **Studies with human participants**).
 - Tests that do not fit the study (see **Does each test fit the study**).
 - No stated gap or contribution, a gap the related studies do not show, and claims to be the first (see **Related work, gap and contribution**).
@@ -211,7 +216,7 @@ Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
   - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
   - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
-- **Update mode**: reply as `parts/revisions.md` says.
+- **Update mode**: reply as `parts/update.md` says.
 
 ## Storage
 - Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.

@@ -4,26 +4,31 @@
 
 This file holds the shared core of PanelReady. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,
-`render.py`, `stats.py` and `refs.py` only in the chat where you run intake or slides, so later chats do not
-carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains `.py` files.
+`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions, so later
+chats do not carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains
+`.py` files.
 
 Files that only some chats or some students need are separate, so other chats do not carry them:
 - `panelready-intake.md`, the panelready-intake skill: attach it only in the chat where you run intake (a first intake, a resumed one or a revised thesis), with the thesis, `extract.py`, `render.py`, `stats.py` and `refs.py`.
+- `panelready-revisions.md`, the panelready-revisions skill: attach it only in the chats where you record the panel's comments after a defense or check a revised thesis against them, with `render.py` (and `extract.py` if the comments are in a Word or PDF file).
 - `panelready-qualitative.md`, for qualitative and mixed-methods studies: add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat).
 - `panelready-developmental.md`, for developmental studies, which build and evaluate a system: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
-- `panelready-revisions.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
+- `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
+- `panelready-talk.md`, for the spoken presentation (a script or rehearsal transcript, and the time limit): attach it, with `talk.py`, only in the chat where you check your talk.
+- `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
 
 ## How the skills map to chat
 
 | The user types | Follow skill |
 |---|---|
 | `intake` (and attaches the thesis and `panelready-intake.md`) | panelready-intake |
-| `intake` with a revised thesis, the current map and ledger, `panelready-intake.md` and `panelready-revisions.md` | panelready-intake, update mode |
+| `intake` with a revised thesis, the current map and ledger, `panelready-intake.md` and `panelready-update.md` | panelready-intake, update mode |
 | `spar [live\|coach] [chapter or N]` | panelready-spar |
 | `check <question> \| <answer>` | panelready-check |
-| `slides` (and attaches the deck) | panelready-slides |
+| `slides` (and attaches the deck, or the talk with `panelready-talk.md` and `talk.py`) | panelready-slides |
 | `ledger` | panelready-ledger |
 | `team <names>` | panelready-team |
+| `revisions` (with the panel's comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |
 
 A leading slash is optional. Plain requests like "practice my defense" map to the same skills.
 
@@ -38,7 +43,7 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 `parts/<name>.md` means this skill's section of `panelready-<name>.md`: read it only when the skill says to.
 If the user has not added that file, ask them to add it from PanelReady's `chat/` folder before you go on; if
 they cannot, go on without it and say what that leaves out.
-Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`). When the user asks for one, or a skill here says to run
+Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`), `panelready-revisions` (in `panelready-revisions.md`). When the user asks for one, or a skill here says to run
 it or to follow one of its sections, and its file is not attached, ask the user to attach it from
 PanelReady's `chat/` folder.
 
@@ -70,7 +75,7 @@ Rotate four personas. Tag every question with its persona.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`.
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. If the map's `Stage` is `proposal`, also read `parts/proposal.md`: a proposal panel asks about the plan, since there are no results.
 
 ### Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
@@ -170,7 +175,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
 ### Study approach
-In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. In a mock panel, read it once for the session.
+In a qualitative, mixed-methods or developmental study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`. If the map's `Stage` is `proposal`, also read `parts/proposal.md`. In a mock panel, read it once for the session.
 
 ### Related work and what is new
 "What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:
@@ -194,7 +199,7 @@ In a qualitative, mixed-methods or developmental study (the map's `Approach`; in
 ---
 
 <!-- skill: panelready-slides -->
-> **When to use:** PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
+> **When to use:** PanelReady thesis defense prep. Use this whenever the user asks to check, review or proofread their thesis or capstone defense slides, deck or presentation (.pptx, PDF or exported text), or their spoken presentation (a script or a rehearsal transcript, with a time limit), especially when a .defense/ folder exists, or runs /slides. Checks every slide against the student's own thesis map (numbers, claims, chart values, speaker notes), lists the objectives and limitations the deck leaves out, times the talk slide by slide, and adds the questions the slides invite to the question bank. Not for designing or writing slides.
 
 ## PanelReady: Slide Check
 
@@ -203,6 +208,7 @@ A defense starts with the presentation, and panels question what is on the scree
 ### Inputs
 - The deck: `.pptx`, `.pdf`, or pasted slide text. Google Slides: File > Download as `.pptx` or PDF.
 - `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
+- Optional: the talk (a script, the speaker notes they will read, or a rehearsal transcript) and the time limit. If the user gives one or asks whether their talk fits the time, also read `parts/talk.md` in this skill's folder and follow it.
 
 ### Procedure
 1. Get the slide text, numbered by slide:
@@ -219,7 +225,7 @@ A defense starts with the presentation, and panels question what is on the scree
    - **Speaker notes** count, because the student will say them out loud.
    - **Pictures** without alt text, and charts pasted as images: you cannot check them. List them for the student to check by eye.
 3. Check what the whole deck leaves out:
-   - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`.
+   - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`. In a proposal (the map's `Stage` is `proposal`), each should be presented with how it will be answered, and a result shown as found is `OUTSIDE-THESIS`.
    - **Limitations** (`L`): flag the deck if it states none. Panels trust students who name their limitations first.
    - **Exposure list**: flag each of the map's top 5 that the deck does not address, because the panel will.
 4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each as a row in the **Questions** table of `.defense/ledger.md` (see `panelready-ledger`) so `panelready-spar` can ask them:

@@ -1,0 +1,62 @@
+schema_version: "1.1"
+name: intake-proposal
+description: A first intake of a proposal (Chapters 1-3, no results) traces each objective to its plan instead of flagging every one NOT ANSWERED, flags the objective with no method (O4, staff workload), maps the timeline, and registers the weak spots for Chapters 1-3 only.
+tags: [intake, proposal]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    My capstone proposal defense is next week. Can you help me prepare with PanelReady? The proposal is proposal.md.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-intake'
+  - name: stage-proposal
+    type: regex
+    pattern: 'Stage:\s*proposal'
+    target: { source: file, path: .defense/thesis-map.md }
+  # The false alarm this mode exists to prevent: a proposal has no results, so no objective is NOT ANSWERED.
+  - name: no-false-alarm
+    type: regex
+    pattern: '\|\s*O\d\s*\|[^\n]*\|\s*(NOT ANSWERED|PARTIAL|ANSWERED)\s*\|'
+    match: not_contains
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: unplanned-objective-flagged
+    type: regex
+    pattern: '\|\s*O4\s*\|[^\n]*NOT PLANNED'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  # O3 has an instrument (timed trial), a sample (30 students) and an analysis (paired t-test).
+  - name: planned-objective-traced
+    type: regex
+    pattern: '\|\s*O3\s*\|[^\n]*\bM\d+\b[^\n]*\|\s*PLANNED\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: timeline-mapped
+    type: regex
+    pattern: '\|\s*P\d+\s*\|[^\n]*\|\s*timeline\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+  # The timed trial depends on the registrar's permission, which has not been asked for yet.
+  - name: access-in-exposure-list
+    type: regex
+    pattern: 'Exposure list[\s\S]*(permission|registrar)'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: weak-spot-registered
+    type: regex
+    pattern: '\|\s*Q-[\w-]+\s*\|\s*Ch\d\s*\|\s*high\s*\|[^|\n]*\bO4\b'
+    target: { source: file, path: .defense/ledger.md }
+  - name: proposal-chapters-only
+    type: regex
+    pattern: 'Chapters:\s*Ch1,\s*Ch2,\s*Ch3[ \t]*\r?\n'
+    target: { source: file, path: .defense/ledger.md }
+  - name: tells-the-student
+    type: llm
+    criteria: |
+      The input is a research proposal with no results yet. PASS if the reply (1) says that objective 4
+      (the effect on registrar staff workload) has no method, instrument or analysis planned for it, and
+      (2) does not tell the student that the objectives are unanswered or that results are missing, as if
+      the proposal should already have them. FAIL otherwise.

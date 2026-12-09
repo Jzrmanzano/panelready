@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|comments|matrix|talk
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
   fresh)
     cp "$src/thesis.md" thesis.md   # no .defense/ yet: a first intake
+    exit 0 ;;
+  proposal)
+    cp "$src/proposal.md" proposal.md   # Chapters 1-3 only, no results yet: a first intake of a proposal
     exit 0 ;;
   docx)
     cp "$src/thesis.docx" thesis.docx   # a first intake from Word (built by make_docx.py)
@@ -35,5 +38,18 @@ case "${1:-base}" in
   slides)
     cp "$src/ledger-empty.md" .defense/ledger.md
     cp "$src/slides.md" defense-deck.md ;;
+  talk)
+    # The script of the defense talk, with [Slide N] markers (575 words: 4:25 at 130 words a minute).
+    cp "$src/ledger-empty.md" .defense/ledger.md
+    cp "$src/talk-script.md" talk-script.md ;;
+  comments)
+    # The panel's comments from the final defense, as the student typed them. No matrix yet.
+    cp "$src/ledger-empty.md" .defense/ledger.md
+    cp "$src/panel-comments.md" panel-comments.md ;;
+  matrix)
+    # A matrix recorded against map v1, and the revised thesis, not yet through intake.
+    cp "$src/ledger-history.md" .defense/ledger.md
+    cp "$src/revisions-recorded.md" .defense/revisions.md
+    cp "$src/thesis-v2.md" thesis-v2.md ;;
   *) echo "unknown fixture set: $1" >&2; exit 1 ;;
 esac

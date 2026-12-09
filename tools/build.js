@@ -9,7 +9,8 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 // Source -> copies. Edit the source only; the build overwrites the copies.
 const SHARED = {
-  'skills/panelready-intake/scripts/extract.py': ['skills/panelready-slides/scripts/extract.py'],
+  'skills/panelready-intake/scripts/extract.py': ['skills/panelready-slides/scripts/extract.py', 'skills/panelready-revisions/scripts/extract.py'],
+  'skills/panelready-intake/scripts/render.py': ['skills/panelready-revisions/scripts/render.py'],
   'skills/panelready-ledger/templates/ledger.md': ['skills/panelready-intake/templates/ledger.md'],
 };
 

@@ -4,6 +4,7 @@
 
 Read this only when a PanelReady skill says to read `parts/developmental.md`, and then only that skill's section.
 In it, `SKILL.md` means that skill's instructions: its section of `panelready.md`, or the skill's own file, such as `panelready-intake.md`.
+`scripts/<name>.py` means the attached `<name>.py`: run it if you have a Python tool; otherwise do what the step says to do without it.
 For the user: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
 
 ---

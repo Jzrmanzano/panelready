@@ -1,23 +1,29 @@
 #!/usr/bin/env python3
-"""Turn a PanelReady thesis map into a Word document the student can open, print and share.
+"""Turn a PanelReady thesis map, or a revision matrix, into a Word document the student can open, print and share.
 
 Usage: python3 render.py .defense/thesis-map.md [-o .defense/thesis-map.docx]   (Windows: py -3 render.py ...)
+       python3 render.py .defense/revisions.md
 
-Standard library only. The document puts objectives, fixes and weak spots first, gives every
-item its page, and uses Word headings, so the navigation pane lists every section. It opens in
-Word, Google Docs, WPS and LibreOffice, on a computer or a phone. A script writes it, so it
-costs the AI no tokens beyond running this command.
+Standard library only. The thesis map puts objectives, fixes and weak spots first, gives every
+item its page, and uses Word headings, so the navigation pane lists every section. A revision
+matrix (a file whose title is "Revision Matrix") becomes the table schools ask for after a
+defense: each panel comment, the action taken and the page, grouped by panelist, with a
+signature line for each panel member. Both open in Word, Google Docs, WPS and LibreOffice, on
+a computer or a phone. A script writes them, so they cost the AI no tokens beyond this command.
 """
 import argparse
 import os
 import re
 import sys
 import zipfile
+from collections import OrderedDict
 from xml.sax.saxutils import escape
 
 OPEN_SECTIONS = ("objectives", "fix before the defense", "exposure list")
-STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"))
-LOCATOR_HEADERS = ("locator", "where answered")
+# An objective's status: answered in a final thesis, planned in a proposal. "Not ..." and "partly ..." come first.
+STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"),
+          ("not planned", "no", "Not planned"), ("partly planned", "partial", "Partly planned"), ("planned", "ok", "Planned"))
+LOCATOR_HEADERS = ("locator", "where answered", "where planned")
 SEVERITY = {"high": "High", "med": "Medium", "low": "Low"}
 
 INK, MUTED, RULE = "0E1525", "5B6472", "D7DCE3"
@@ -27,6 +33,9 @@ HEAD_FILL, FIX_FILL = "F1F3F6", "FCEFEF"
 PAGE_W, MARGIN = 11906, 1134  # A4 in twentieths of a point, 2 cm margins
 TEXT_W = PAGE_W - 2 * MARGIN
 SMALL = 18  # table text, in half-points (9 pt)
+SECTION_XML = ('<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="%d" w:h="16838"/>'
+               '<w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="567" w:footer="567" w:gutter="0"/>'
+               "</w:sectPr>" % (PAGE_W, MARGIN, MARGIN, MARGIN, MARGIN))
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 R_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
@@ -197,7 +206,8 @@ def cell_runs(text, header):
 
 def column_widths(head, body, order):
     """Fixed widths for IDs, pages and status; the rest shares the line by how much text it holds."""
-    fixed = {"id": 620, "locator": 1300, "status": 1350, "kind": 1250, "map ids": 1000, "answered by": 1000}
+    fixed = {"id": 620, "locator": 1300, "status": 1350, "kind": 1250, "map ids": 1000, "answered by": 1000,
+             "planned in": 1000}
     widths, weights = {}, {}
     for i in order:
         name = head[i].lower()
@@ -306,7 +316,8 @@ def glance(lines):
         low = text.lower()
         tone = None
         if low.startswith("objectives"):
-            tone = "no" if re.search(r"[1-9]\d* not answered", low) else "partial" if re.search(r"[1-9]\d* partial", low) else "ok"
+            tone = ("no" if re.search(r"[1-9]\d* not (answered|planned)", low)
+                    else "partial" if re.search(r"[1-9]\d* (partial|partly planned)", low) else "ok")
         elif low.startswith("fix before"):
             tone = "no" if re.search(r":\s*[1-9]", low) else "ok"
         elif low.startswith("weak spots"):
@@ -327,6 +338,8 @@ def document(md, source_name):
     approach = meta.get("approach", "")
     if approach and "|" not in approach:
         detail += " %s study." % (approach[:1].upper() + approach[1:])
+    if meta.get("stage", "").lower() == "proposal":
+        detail += " Research proposal: objectives are traced to the plan."
     if meta.get("version"):
         detail += " Map %s%s." % (meta["version"], " from " + meta["source file"] if meta.get("source file") else "")
     out = [para(run(title), style="Title")]
@@ -364,11 +377,110 @@ def document(md, source_name):
     out.append(para(run("Made by PanelReady from %s. The map records what the thesis says, with the page for each "
                         "item. It is practice material, not a verdict on the thesis." % source_name,
                         italic=True, color=MUTED), before=360))
-    section = ('<w:sectPr><w:footerReference w:type="default" r:id="rId2"/><w:pgSz w:w="%d" w:h="16838"/>'
-               '<w:pgMar w:top="%d" w:right="%d" w:bottom="%d" w:left="%d" w:header="567" w:footer="567" w:gutter="0"/>'
-               "</w:sectPr>" % (PAGE_W, MARGIN, MARGIN, MARGIN, MARGIN))
     return title, ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="%s" xmlns:r="%s">'
-                   "<w:body>%s%s</w:body></w:document>" % (W_NS, R_NS, "".join(out), section))
+                   "<w:body>%s%s</w:body></w:document>" % (W_NS, R_NS, "".join(out), SECTION_XML))
+
+
+# ---------------------------------------------------------------- the revision matrix
+
+# A comment that is not done yet shows a label in place of a finished action. ADDRESSED and EXPLAINED show the action only.
+NOT_DONE = {"open": ("Open", "low"), "partly addressed": ("Partly addressed", "partial"),
+            "not addressed": ("Not yet addressed", "no")}
+
+
+def is_matrix(md):
+    return parse(md)[0].strip().lower().startswith("revision matrix")
+
+
+def matrix_records(lines):
+    """The Comments table as dicts keyed by lower-case header, without the template's empty row."""
+    rows = [split_row(l) for l in lines if l.strip().startswith("|")]
+    rows = [r for r in rows if not all(c and set(c) <= set("-: ") for c in r)]
+    if not rows:
+        return []
+    head = [h.lower() for h in rows[0]]
+    records = [dict(zip(head, r + [""] * (len(head) - len(r)))) for r in rows[1:]]
+    return [r for r in records if r.get("comment", "").strip()]
+
+
+def matrix_table(records):
+    widths = [650, 3880, 3880, TEXT_W - 650 - 2 * 3880]
+    border = '<w:%s w:val="single" w:sz="4" w:space="0" w:color="%s"/>'
+    out = ['<w:tbl><w:tblPr><w:tblW w:w="%d" w:type="dxa"/><w:tblBorders>%s</w:tblBorders>'
+           '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="90" w:type="dxa"/>'
+           '<w:bottom w:w="60" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+           % (TEXT_W, "".join(border % (side, RULE) for side in ("top", "left", "bottom", "right", "insideH", "insideV"))),
+           "<w:tblGrid>%s</w:tblGrid>" % "".join('<w:gridCol w:w="%d"/>' % w for w in widths)]
+
+    def cell(width, content, fill=None, span=1):
+        props = '<w:tcW w:w="%d" w:type="dxa"/>' % width
+        if span > 1:
+            props += '<w:gridSpan w:val="%d"/>' % span
+        if fill:
+            props += '<w:shd w:val="clear" w:color="auto" w:fill="%s"/>' % fill
+        return "<w:tc><w:tcPr>%s</w:tcPr>%s</w:tc>" % (props, para(content, after=0))
+
+    out.append('<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>%s</w:tr>' % "".join(
+        cell(w, run(h, bold=True, size=SMALL), HEAD_FILL)
+        for w, h in zip(widths, ("No.", "Comment or suggestion", "Action taken", "Page"))))
+    # Comments grouped by panelist, in the order each panelist first appears.
+    groups = OrderedDict()
+    for r in records:
+        groups.setdefault(r.get("panelist", "").strip() or "panel", []).append(r)
+    show_names = list(groups) != ["panel"]
+    for n, (panelist, rows) in enumerate(groups.items()):
+        if show_names:
+            name = "Panel" if panelist.lower() == "panel" else panelist
+            out.append('<w:tr><w:trPr><w:cantSplit/></w:trPr>%s</w:tr>'
+                       % cell(TEXT_W, run(name, bold=True, size=SMALL), "F7F8FA", span=4))
+        for r in rows:
+            number = re.sub(r"^[A-Za-z]+", "", r.get("id", "").strip()) or r.get("id", "")
+            status = r.get("status", "").strip().lower()
+            action = runs(r.get("action taken", ""), size=SMALL)
+            if status in NOT_DONE:
+                label, tone = NOT_DONE[status]
+                action = run(" %s " % label, bold=True, size=SMALL, color=COLOR[tone], shade=WASH[tone]) + (
+                    run(" ", size=SMALL) + action if action else "")
+            out.append("<w:tr><w:trPr><w:cantSplit/></w:trPr>%s</w:tr>" % "".join((
+                cell(widths[0], run(number, size=SMALL, color=MUTED)),
+                cell(widths[1], runs(r.get("comment", ""), size=SMALL)),
+                cell(widths[2], action),
+                cell(widths[3], runs(r.get("page", ""), size=SMALL)))))
+    out.append("</w:tbl>")
+    return "".join(out)
+
+
+def matrix_document(md):
+    _, sections = parse(md)
+    by_name = {t.lower(): lines for t, lines in sections}
+    meta = meta_dict(by_name.get("meta", []))
+    records = matrix_records(by_name.get("comments", []))
+    out = [para(run("Revision Matrix"), style="Title")]
+    if meta.get("thesis"):
+        out.append(para(runs(meta["thesis"], bold=True), after=40))
+    defense = meta.get("defense", "") if "|" not in meta.get("defense", "") else ""
+    when = ", ".join(x for x in ((defense[:1].upper() + defense[1:] + " defense") if defense else "",
+                                 meta.get("date of defense", "")) if x)
+    if when:
+        out.append(para(run(when, color=MUTED), after=40))
+    out.append(para("", after=120))
+    out.append(matrix_table(records) if records else para(run("No comments recorded yet.", italic=True, color=MUTED)))
+
+    members = [m.strip() for m in meta.get("panel", "").split(";") if m.strip()]
+    if not members:
+        members = [p for p in OrderedDict.fromkeys(r.get("panelist", "").strip() for r in records)
+                   if p and p.lower() not in ("panel", "-")]
+    if members:
+        out.append(para(run("Panel members", bold=True), before=480, after=0, keep_next=True))
+        for k, member in enumerate(members):
+            last = k == len(members) - 1
+            out.append(para(run("_" * 40, color=MUTED), before=600, after=0, keep_next=True))
+            out.append(para(runs(member), after=0, keep_next=True))
+            out.append(para(run("Signature over printed name          Date: ______________", color=MUTED, size=SMALL),
+                            after=0, keep_next=not last))
+    title = meta.get("thesis") or "Revision matrix"
+    return title, ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="%s" xmlns:r="%s">'
+                   "<w:body>%s%s</w:body></w:document>" % (W_NS, R_NS, "".join(out), SECTION_XML))
 
 
 STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -387,16 +499,17 @@ STYLES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:pPr><w:spacing w:after="0"/><w:jc w:val="right"/></w:pPr><w:rPr><w:color w:val="{muted}"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>
 </w:styles>""".format(w=W_NS, ink=INK, muted=MUTED)
 
-FOOTER = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="%s"><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
-          '<w:r><w:t xml:space="preserve">PanelReady thesis map · page </w:t></w:r>'
-          '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>' % W_NS)
+def footer(label):
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:ftr xmlns:w="%s"><w:p><w:pPr><w:pStyle w:val="Footer"/></w:pPr>'
+            '<w:r><w:t xml:space="preserve">%s · page </w:t></w:r>'
+            '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p></w:ftr>' % (W_NS, escape(label)))
 
 SETTINGS = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:settings xmlns:w="%s"><w:compat>'
             '<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>'
             "</w:compat></w:settings>" % W_NS)  # without it, Word opens the file in "Compatibility Mode"
 
 
-def write_docx(path, title, document_xml):
+def write_docx(path, title, document_xml, kind="thesis map", footer_label="PanelReady thesis map"):
     parts = {
         "[Content_Types].xml": (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -418,7 +531,7 @@ def write_docx(path, title, document_xml):
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" '
             'xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>%s</dc:title><dc:creator>PanelReady</dc:creator>'
-            "</cp:coreProperties>" % escape(clean(title + ": thesis map"))),
+            "</cp:coreProperties>" % escape(clean("%s: %s" % (title, kind)))),
         "word/_rels/document.xml.rels": (
             '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="%s">'
             '<Relationship Id="rId1" Type="%s/styles" Target="styles.xml"/>'
@@ -428,7 +541,7 @@ def write_docx(path, title, document_xml):
         "word/document.xml": document_xml,
         "word/styles.xml": STYLES,
         "word/settings.xml": SETTINGS,
-        "word/footer1.xml": FOOTER,
+        "word/footer1.xml": footer(footer_label),
     }
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in parts.items():
@@ -436,20 +549,25 @@ def write_docx(path, title, document_xml):
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(prog="render.py", description="Turn a PanelReady thesis map into a Word document.")
-    ap.add_argument("map", help="the thesis map, usually .defense/thesis-map.md")
+    ap = argparse.ArgumentParser(prog="render.py", description="Turn a PanelReady thesis map or revision matrix into a Word document.")
+    ap.add_argument("map", help="the thesis map (.defense/thesis-map.md) or the revision matrix (.defense/revisions.md)")
     ap.add_argument("-o", "--out", help="where to write it (default: next to the map, .docx)")
     args = ap.parse_args(argv[1:])
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     if not os.path.isfile(args.map):
-        sys.exit("%s: file not found. Run the intake first." % args.map)
+        sys.exit("%s: file not found. Run the intake first (or, for a revision matrix, record the panel's comments)." % args.map)
     with open(args.map, encoding="utf-8-sig") as f:  # -sig: editors such as Notepad may add a BOM
         md = f.read()
     out = args.out or os.path.splitext(args.map)[0] + ".docx"
-    title, document_xml = document(md, os.path.basename(args.map))
+    if is_matrix(md):
+        title, document_xml = matrix_document(md)
+        kind, label = "revision matrix", "Revision matrix"
+    else:
+        title, document_xml = document(md, os.path.basename(args.map))
+        kind, label = "thesis map", "PanelReady thesis map"
     try:
-        write_docx(out, title, document_xml)
+        write_docx(out, title, document_xml, kind, label)
     except PermissionError:
         sys.exit("Could not write %s: it is probably open in Word. Close it and run this again." % out)
     print("wrote %s" % out)
