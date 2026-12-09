@@ -94,10 +94,10 @@ flowchart LR
     G -->|panel comments| H["📝 Revision matrix"]
 ```
 
-1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, and the related studies, research gap and contribution from Chapter 2, each with a locator. It traces each objective to the results that answer it (in a proposal, to the method that will answer it), redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat and a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser. Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
+1. **Intake.** PanelReady reads the *whole* thesis and builds a thesis map: every claim, number, method decision, limitation and defined term, and the related studies, research gap and contribution from Chapter 2, each with a locator. It traces each objective to the results that answer it (in a proposal, to the method that will answer it), redoes the thesis's arithmetic, and ranks the likely panel targets. You get a short summary in the chat, a Word copy of the whole map (`.defense/thesis-map.docx`) to open in Word, Google Docs or WPS, print, or share with your adviser, and a one-page defense card for the night before (`.defense/defense-card.docx`). Word and PDF files keep their heading and page numbers, so locators read like "§1.5", "Table 4.1" or "p. 34".
 2. **Spar.** A four-person panel questions you one question at a time, with follow-ups when an answer is vague or contradicts your thesis.
 3. **Check.** Each answer is split into separate claims, and each claim gets a verdict with a locator. The whole answer is graded SOLID, SHAKY or FAILED.
-4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet.
+4. **Ledger.** Every grade is appended to your ledger, with the verdicts that sank it. A question bank keeps the same ID for the same question, however it is worded, so your attempts add up. Intake puts every weak spot it found into the bank before you practice. A chapter is **READY** only when every high-severity question was SOLID in **two different sessions** and nothing is FAILED, so a weak spot you have not been asked about yet keeps its chapter NOT READY, and a chapter nobody has asked about shows as NOT STARTED. The ledger also points out mistakes you keep repeating (say, wrong numbers in three sessions), and which parts of your thesis the panel has not touched yet. `/ledger report` turns it into a Word progress report for your adviser.
 
 <p align="center"><img src="assets/map-preview.png" alt="The first page of the Word copy of the thesis map for the sample capstone: a summary, the objectives with their status and page, a red 'Fix before the defense' list, and the first weak spot with its likely question" width="720"></p>
 <p align="center"><sub>The Word copy of the map for a sample capstone: objectives, fixes and weak spots first, each with its page.</sub></p>
@@ -128,7 +128,7 @@ Then run your first session:
 1. `/intake thesis.docx` and check that the map read your thesis correctly.
 2. `/spar` for a full mock defense (live mode, 12 questions).
 3. Read the debrief, then re-drill weak answers with `/spar coach` or `/check`.
-4. `/ledger` after every session.
+4. `/ledger` after every session, and `/ledger report` when your adviser asks how you are doing.
 5. `/slides deck.pptx` once your presentation is ready, and `/slides script.docx 15` to time your talk against a 15-minute limit.
 6. After the defense, `/revisions` with the panel's comments.
 
@@ -178,13 +178,39 @@ npx skills add Jzrmanzano/panelready
 
 No install needed. Everything is in the [`chat/`](chat/) folder. To download a file, open it and click the download button (the arrow pointing down) at the top right.
 
-**ChatGPT or Claude.ai**
+**Claude.ai**
 
 1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files. If your study is qualitative or mixed methods, also add [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md). If you built a system, add [`chat/panelready-developmental.md`](chat/panelready-developmental.md). For a proposal defense, add [`chat/panelready-proposal.md`](chat/panelready-proposal.md).
 4. Start a chat in the project, attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`. These stay out of the project files: only the intake chat needs them.
-5. Download `thesis-map.md` (and the Word copy, `thesis-map.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
+5. Download `thesis-map.md` (and the Word files, `thesis-map.docx` and `defense-card.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
+
+**ChatGPT**
+
+ChatGPT's project box cannot hold the full instructions, and some free accounts cannot add files to a Project. So this setup uses a short instruction block and attaches the files in each chat. Nothing is saved between chats except what you attach, so keep your downloads together.
+
+1. Create a **Project**. Open **Project settings** and paste this into **Project Instructions**:
+
+   ```
+   You are PanelReady: a mock thesis or capstone defense panel. You check the student's answers against their own thesis and track whether they are getting ready.
+
+   Before acting, read the file panelready.md and follow it exactly. If it is not attached, ask the student to attach it. Read the other parts (panelready-intake.md, panelready-revisions.md, panelready-talk.md, etc.) only when panelready.md or the student's message says to, and ask for them if they are missing.
+
+   Commands (a leading slash is optional):
+   - intake: build the thesis map from the attached thesis.
+   - spar [live|coach] [chapter or number]: mock panel, one question at a time.
+   - check <question> | <answer>: grade one answer.
+   - slides, ledger, team <names>, revisions.
+
+   Never invent thesis content, numbers or locators. Do not write the student's answers unless they ask.
+   ```
+
+2. Start a new chat in the project. Attach [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) with the paperclip, then type your command, such as `spar 6`, `ledger` or `check <question> | <answer>`.
+3. For intake, start a chat and attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), then type `intake`. Attach the thesis only in this chat.
+4. Download `thesis-map.md` (and `thesis-map.docx` and `defense-card.docx`). For practice, start a new chat and attach `panelready.md`, `readiness.py` and `thesis-map.md`, then type `spar`.
+5. After each session, download `ledger.md`. In the next chat, attach it with the other files, and replace any older copy you have.
+6. If you need a part (qualitative, developmental, proposal), attach it in each chat where you need it, as in the Claude.ai steps.
 
 **Gemini**
 
@@ -199,7 +225,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 Without the scripts, Gemini reads your thesis directly, works out readiness by hand, skips the p-value, Slovin and citation checks, and makes no Word copy of the map.
 
 > [!TIP]
-> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
+> Chat apps cannot save files between chats. PanelReady gives you `thesis-map.md` and `ledger.md` to keep: put the latest copies in the project files, or in ChatGPT and Gemini, attach them in each new chat. Keep your thesis **out** of the project files and the skill. Files there can be read in every chat, and a whole thesis would use up your limit on every message. It only needs to be in the intake chat.
 
 <details>
 <summary>Your plan supports uploading skills directly?</summary>
@@ -223,7 +249,7 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder: `.clau
 | `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Runs a mock defense, one question at a time |
 | `/check <q> \| <answer>` | `check <q> \| <answer>` | "PanelReady check my answer" | Grades one answer against your thesis |
 | `/slides <deck> [script] [minutes]` | `slides` + attach deck or script | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out; times your talk slide by slide |
-| `/ledger` | `ledger` | "PanelReady ledger" | Shows readiness per chapter and what to drill next |
+| `/ledger [report]` | `ledger` (`ledger report` + attach `panelready-report.md`, `render.py`) | "PanelReady ledger" | Shows readiness per chapter and what to drill next; `report` makes a Word progress report for your adviser |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 | `/revisions [comments]` | `revisions` + attach `panelready-revisions.md` | "PanelReady revision matrix" | Turns the panel's comments into a revision matrix and checks your revised thesis against it |
 
@@ -292,6 +318,12 @@ Flags:
 
 Then it checks that the talk states each objective with its answer, names your limitations, and gives your contribution in one sentence, and it flags spoken figures that differ from your thesis ("about 120 respondents" when Table 4.1 says 118). Mark where each slide starts with a line such as `[Slide 3]`; a transcript's "next slide, please" works too. In a chat app, attach [`chat/panelready-talk.md`](chat/panelready-talk.md) and [`chat/talk.py`](chat/talk.py) with your script.
 
+## The night before, and your adviser
+
+Every Word copy of the map comes with a **defense card**, `.defense/defense-card.docx`: one page to read the night before. It has your contribution in your thesis's own words, each objective with its answer and page, the numbers to know by heart, and the limitations to name before a panelist raises them. A number that a "Fix before the defense" item touches is marked, so you do not memorize a figure your thesis gets wrong.
+
+`/ledger report` makes a **progress report** for your adviser, `.defense/progress-report.docx`: how much you have practiced, readiness per chapter, the errors in the thesis still to fix, and the questions to drill next. In a chat app, attach [`chat/panelready-report.md`](chat/panelready-report.md) and [`chat/render.py`](chat/render.py) and type `ledger report`. A script writes both files, so they use almost none of your usage limit.
+
 ## After the defense: the revision matrix
 
 Most schools ask for a revision matrix after a defense: each panel comment, what you changed, and the page. Give `/revisions` the panel's comments (typed, pasted, or a Word or PDF file). It splits them into one row per requested change, ties each to the part of your thesis map it is about (an objective, a method decision, a number), and makes a Word copy, `.defense/revisions.docx`, grouped by panelist, with a signature line for each panel member. After a proposal defense, each comment also becomes a practice question, because the panel will ask how you addressed it.
@@ -341,8 +373,9 @@ If something goes wrong, note the step: that is useful feedback too.
 | It cannot read your thesis | Try the other format: Word instead of PDF, or PDF instead of Word. A scanned PDF reads poorly. |
 | You get no Word copy of the map | Some apps cannot run the script that makes it, and Gemini never can. The map is still in `thesis-map.md`. |
 | Gemini says skills with scripts cannot run | Remove the `.py` files from the skill. It only needs `panelready.md`. |
-| ChatGPT Free says the project is full | Free projects hold 5 files, and PanelReady needs 4, or 5 with a part (for a qualitative or developmental study, or a proposal). Remove any extra files, including your thesis. |
-| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is in its files. In Gemini, type `@` and pick the skill before your message. |
+| ChatGPT has no file upload in the project | Attach `panelready.md` and `readiness.py` in each new chat, as in the ChatGPT steps. The project box holds only the short instructions. |
+| ChatGPT Free says the project is full | Free projects hold 5 files. If you can add files to a project, keep only what it needs, and remove your thesis. |
+| It answers like a normal chatbot, not a panel | Check that you are chatting inside the project, and that `panelready.md` is attached to the chat (or in the project files, in Claude.ai). In Gemini, type `@` and pick the skill before your message. |
 
 Your thesis goes only to the AI app you use, never to us (see "Where is my thesis stored?" in the [FAQ](#faq)). When you are done, fill in the **[feedback form](https://forms.gle/FG4Lu8vwBmKmRojj7)**. Describe problems in your own words rather than pasting text from your thesis.
 
@@ -396,7 +429,7 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 |---|---|
 | **Claude.ai** | Works. Free includes Projects, Skills and in-chat code execution, so the scripts run too. Your best free option. |
 | **Gemini** (a skill) | Works, without the scripts: no Word copy of the map, and readiness is worked out by hand. Gems were replaced by skills in November 2026. |
-| **ChatGPT** (a Project) | Works. Free Projects hold 5 files, and PanelReady needs 4 (5 with team mode or a part for a qualitative or developmental study or a proposal, 6 with both). |
+| **ChatGPT** (a Project) | Works. Some free accounts cannot add files to a Project, so attach the files in each chat instead (see the ChatGPT steps). |
 | **Antigravity** (Google's free coding agent) | Works: `npx skills add Jzrmanzano/panelready -a antigravity`. |
 | **Claude Code** | Needs a paid Claude plan or an API key. |
 | **Cursor, Copilot, Codex** | Some offer small free tiers; check each plan. |
@@ -454,7 +487,7 @@ npm run build    # regenerate chat/ and copy shared scripts into each skill
 npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental), a proposal defense, the talk check or a revised thesis, and later modes such as the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
+Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental), a proposal defense, the talk check, a revised thesis or the progress report, and later modes such as the pre-defense, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
 
 `npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 

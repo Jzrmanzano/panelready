@@ -4,9 +4,9 @@
 
 This file holds the shared core of PanelReady. Use it in ChatGPT, Gemini, Claude.ai or any chat app that
 cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,
-`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions, so later
-chats do not carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains
-`.py` files.
+`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions or make
+the progress report, so later chats do not carry them. In Gemini, add it to a skill on its own: Gemini will
+not use a skill that contains `.py` files.
 
 Files that only some chats or some students need are separate, so other chats do not carry them:
 - `panelready-intake.md`, the panelready-intake skill: attach it only in the chat where you run intake (a first intake, a resumed one or a revised thesis), with the thesis, `extract.py`, `render.py`, `stats.py` and `refs.py`.
@@ -16,6 +16,7 @@ Files that only some chats or some students need are separate, so other chats do
 - `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
 - `panelready-talk.md`, for the spoken presentation (a script or rehearsal transcript, and the time limit): attach it, with `talk.py`, only in the chat where you check your talk.
 - `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
+- `panelready-report.md`, for the progress report for your adviser and the defense card (Word files): attach it, with `render.py`, only in the chat where you make the report or the card.
 
 ## How the skills map to chat
 
@@ -26,7 +27,7 @@ Files that only some chats or some students need are separate, so other chats do
 | `spar [live\|coach] [chapter or N]` | panelready-spar |
 | `check <question> \| <answer>` | panelready-check |
 | `slides` (and attaches the deck, or the talk with `panelready-talk.md` and `talk.py`) | panelready-slides |
-| `ledger` | panelready-ledger |
+| `ledger` (or `ledger report`, with `panelready-report.md` and `render.py`) | panelready-ledger |
 | `team <names>` | panelready-team |
 | `revisions` (with the panel's comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |
 
@@ -328,6 +329,9 @@ If the script prints **Warnings**, act on them, then run it again:
 - No chapter list: the ledger was started before intake registered the thesis map's weak spots. Register them now, as `panelready-intake` describes under **Registering the weak spots**, reading only the thesis map (its Fix and Exposure lists hold everything needed; do not read the thesis again). If the Exposure list gives no severities (an older map), use `high` for objectives that are `NOT ANSWERED` or `PARTIAL` and for the top five items, and `med` for the rest. Tell the user that readiness now counts these weak spots, so chapters that looked READY may not be any more.
 - Rows with more cells than the header: add the missing columns to the header row (see **Attempts table**).
 - An unknown label: use the label names from `panelready-check` from now on. Do not edit the old row.
+
+### Progress report
+For a Word progress report for the adviser, or the one-page defense card, read `parts/report.md` in this skill's folder and follow it.
 
 ### Storage
 - Coding agents: the ledger lives at `.defense/ledger.md` in the user's project.

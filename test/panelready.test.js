@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'talk', 'update']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -124,6 +124,7 @@ test('install copies whole skill folders and Claude Code commands, deduping shar
     '.agents/skills/panelready-ledger/templates/ledger.md',
     '.agents/skills/panelready-team/SKILL.md',
     '.claude/skills/panelready-revisions/scripts/render.py',
+    '.claude/skills/panelready-ledger/scripts/render.py',
     '.claude/commands/revisions.md',
   ]) assert.ok(fs.existsSync(path.join(dir, p)), p);
   assert.match(r.stdout, /Cursor: shares/);
@@ -188,7 +189,8 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md', 'readiness.py', 'refs.py',
+    'panelready-qualitative.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
+    'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
 });
 
@@ -702,6 +704,96 @@ test('render.py turns a revision matrix into the table schools ask for, grouped 
   fs.writeFileSync(path.join(dir, 'empty.md'), template);
   assert.strictEqual(spawnSync(cmd, [...args, RENDER, path.join(dir, 'empty.md')], { encoding: 'utf8' }).status, 0);
   assert.match(extract(path.join(dir, 'empty.docx')).stdout, /No comments recorded yet\./);
+});
+
+// ---- the defense card and the progress report ----
+
+const RENDER_LEDGER = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'render.py');
+
+function renderIn(dir, script, file, extra = []) {
+  const [cmd, args] = PY;
+  return spawnSync(cmd, [...args, script, path.join(dir, file), ...extra], { encoding: 'utf8' });
+}
+
+test('render.py writes a one-page defense card with the map: contribution, answers, numbers, limitations', { skip: noPython }, () => {
+  const { dir, stdout } = renderMap(read('evals', 'fixtures', 'thesis-map-fix.md'));
+  assert.match(stdout, /wrote .*defense-card\.docx/);
+  const lines = extract(path.join(dir, 'defense-card.docx')).stdout.split('\n');
+  for (const line of ['## Your contribution',
+    '"EnrollEase is the first fully online enrollment system for a state college in the region" §2.2',
+    '| Objective | Answer | Page |',
+    '| O3 Compare enrollment time with the manual process | EnrollEase reduced average enrollment time from 47 to 18 minutes | §4.2, Table 4.2, §5.1 |',
+    '| O4 Assess the effect of EnrollEase on registrar staff workload | Not answered |  |',
+    '| 72% | Reduction in average enrollment time, as stated Check F1 | §4.2 |',
+    '| 118 respondents | Usability survey sample | §3.3, Table 4.1 |',
+    '| The timed trial used 30 students from the College of Engineering only | §1.6 |']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  // In a final thesis a method is not an answer: O1 shows only what is missing.
+  assert.ok(lines.includes('| O1 Develop a web-based enrollment system (EnrollEase) | Partial (method only; no chapter describes the finished system, and §5.1 does not state it) | §3.1 |'));
+  assert.ok(lines.some((l) => /^F1 The stated reduction .*72% reduction\. Correct it/.test(l)), 'the fix behind a flagged number is spelled out');
+  const at = (prefix) => lines.findIndex((l) => l.startsWith(prefix));
+  assert.ok(at('| The timed trial') < at('| Online payment'), 'the limitation in the higher-ranked weak spot comes first');
+});
+
+test('the defense card shows a proposal\'s plan, says when there is no contribution, and shrinks to fit one page', { skip: noPython }, () => {
+  const fix = read('evals', 'fixtures', 'thesis-map-fix.md');
+  const proposal = renderMap(fix.replace('- Version: v1', '- Stage: proposal\n- Version: v1')
+    .replace('| Answered by | Where answered |', '| Planned in | Where planned |')
+    .replace(/\| PARTIAL \|$/gm, '| PARTLY PLANNED |')
+    .replace(/\| G3 \|.*\n/, ''));
+  const lines = extract(path.join(proposal.dir, 'defense-card.docx')).stdout.split('\n');
+  assert.ok(lines.includes('## Objectives and how you will answer them'));
+  assert.ok(lines.some((l) => l.startsWith('| O1 Develop a web-based enrollment system (EnrollEase) | Partly planned Agile Scrum development')),
+    'in a proposal the plan is the answer');
+  assert.ok(lines.includes('Not stated Your thesis states no contribution. Prepare one sentence: what does your study add that the studies in Chapter 2 do not?'));
+  // Ten long objectives: the card keeps eight, clips long cells, and points to the rest.
+  const long = 'to determine the level of acceptability of the proposed system in terms of functionality, reliability, usability and efficiency as evaluated by IT experts and end users';
+  const rows = Array.from({ length: 10 }, (_, i) => `| O${i + 1} | ${long} | §1.2 | C1 | §4.2 | ANSWERED |`).join('\n');
+  const big = renderMap(fix.replace(/\| O1 \|[\s\S]*?\| O4 \|.*\n/, rows + '\n'));
+  const text = extract(path.join(big.dir, 'defense-card.docx')).stdout;
+  assert.match(text, /\| O8 to determine the level of acceptability of the proposed system in terms… \|/);
+  assert.match(text, /And 2 more objectives in thesis-map\.docx\./);
+});
+
+test('render.py turns the ledger into a progress report: readiness, open fix items and the drill list', { skip: noPython }, () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'thesis-map.md'), read('evals', 'fixtures', 'thesis-map-fix.md'));
+  fs.writeFileSync(path.join(dir, 'ledger.md'), read('examples', 'ledger.sample.md')
+    .replace('| Q-C5-scope |', '| Q-C4-fix-time | Ch4 | high | F1, N3, N4, N8 | How much faster is enrollment with EnrollEase? |\n| Q-C5-scope |'));
+  const r = renderIn(dir, RENDER_LEDGER, 'ledger.md');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /wrote .*progress-report\.docx/);
+  const docx = path.join(dir, 'progress-report.docx');
+  const [cmd, args] = PY;
+  assert.strictEqual(spawnSync(cmd, [...args, '-c', DUMP_DOCX, docx], { encoding: 'utf8' }).status, 0, 'every part is well-formed XML');
+  const lines = extract(docx).stdout.split('\n');
+  for (const line of ['# Defense progress report', 'EnrollEase: A Web-Based Enrollment System for Northfield State College',
+    'Practice so far: 4 sessions (2026-12-01 to 2026-12-03), 8 answers graded: 5 solid, 1 shaky, 2 failed.', 'Chapters ready: 1 of 5.',
+    '| Ch2 | 0 | 0 | 0 | 0 | 0 | Not started |', '| Ch3 | 2 | 1 | 1 | 0 | 0 | Ready |', '| Ch4 | 3 | 0 | 0 | 1 | 2 | Not ready |',
+    '# Errors to fix before the defense (1 still open)',
+    '| §4.2, Table 4.2 | F1 The stated reduction in enrollment time does not match Table 4.2 | (47 - 18) / 47 = 61.7%, but §4.2 states a 72% reduction | Not practiced yet |',
+    '| 1 | Ch4 | Why this baseline and not a stronger one? | High | Failed |',
+    '| 2 | Ch4 | Your system is 92% accurate. Accurate against what? | High | Practice again: the thesis changed |',
+    '| 6 | Ch5 | Would your results hold on other campuses? | Low | Solid once: needs a second session |']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  assert.ok(lines.some((l) => /^Made by PanelReady from ledger\.md and thesis-map\.md on \d{4}-\d{2}-\d{2}\. .*It does not predict the defense\./.test(l)));
+});
+
+test('the progress report says what is missing without a map, and needs readiness.py beside render.py', { skip: noPython }, () => {
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'ledger.md'), read('skills', 'panelready-ledger', 'templates', 'ledger.md'));
+  const r = renderIn(dir, RENDER_LEDGER, 'ledger.md');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stderr, /thesis-map\.md not found/);
+  const text = extract(path.join(dir, 'progress-report.docx')).stdout;
+  assert.match(text, /No answers graded yet/);
+  assert.match(text, /No thesis map was found next to the ledger/);
+  // The intake skill's copy has no readiness.py next to it: it says so instead of failing with a traceback.
+  const intake = renderIn(dir, RENDER, 'ledger.md');
+  assert.strictEqual(intake.status, 1);
+  assert.match(intake.stderr, /needs readiness\.py in the same folder as render\.py/);
 });
 
 // ---- stats.py ----

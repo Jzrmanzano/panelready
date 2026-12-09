@@ -76,6 +76,9 @@ If the script prints **Warnings**, act on them, then run it again:
 - Rows with more cells than the header: add the missing columns to the header row (see **Attempts table**).
 - An unknown label: use the label names from `panelready-check` from now on. Do not edit the old row.
 
+## Progress report
+For a Word progress report for the adviser, or the one-page defense card, read `parts/report.md` in this skill's folder and follow it.
+
 ## Storage
 - Coding agents: the ledger lives at `.defense/ledger.md` in the user's project.
 - Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): start from the ledger the user uploads. After logging, give them the full updated `ledger.md` to download (or one code block if you cannot create files) and tell them to replace their old copy. Never drop old rows.
