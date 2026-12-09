@@ -198,19 +198,17 @@ def build_questions(bank, attempts):
     return questions
 
 
-def print_chapters(questions, chapter_list):
+def chapter_rows(questions, chapter_list):
+    """[(chapter, question count, counts per status, verdict)], in the Chapters line's order. render.py uses it too."""
     chapters = OrderedDict((chapter_key(c), (c, [])) for c in chapter_list)
     for q in questions.values():
         key = chapter_key(q["chapter"])
         chapters.setdefault(key, (q["chapter"], []))
         if q["status"] != "retired":
             chapters[key][1].append(q)
-
-    statuses = ("solid", "shaky", "failed", "stale", "unasked")
-    width = max([10] + [len(name) + 2 for name, _ in chapters.values()])
-    print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}{'Unasked':>9}  Readiness")
+    rows = []
     for name, items in chapters.values():
-        c = {s: sum(1 for q in items if q["status"] == s) for s in statuses}
+        c = {s: sum(1 for q in items if q["status"] == s) for s in ("solid", "shaky", "failed", "stale", "unasked")}
         highs = [q for q in items if q["severity"] == "high"]
         if not items:
             verdict = "NOT STARTED"
@@ -220,7 +218,26 @@ def print_chapters(questions, chapter_list):
             verdict = "READY"
         else:
             verdict = "NOT READY"
-        print(f"{name:<{width}}{len(items):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
+        rows.append((name, len(items), c, verdict))
+    return rows
+
+
+def print_chapters(questions, chapter_list):
+    rows = chapter_rows(questions, chapter_list)
+    width = max([10] + [len(name) + 2 for name, *_ in rows])
+    print(f"{'Chapter':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}{'Unasked':>9}  Readiness")
+    for name, n, c, verdict in rows:
+        print(f"{name:<{width}}{n:>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}{c['unasked']:>9}  {verdict}")
+
+
+# Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones; higher severity first.
+DRILL_ORDER = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3}
+
+
+def drill_list(questions):
+    """[(qid, question)] still to drill, most urgent first. render.py uses it too."""
+    todo = [(qid, q) for qid, q in questions.items() if q["status"] in DRILL_ORDER]
+    return sorted(todo, key=lambda t: (DRILL_ORDER[t[1]["status"]], SEV_ORDER[t[1]["severity"]]))
 
 
 def print_patterns(attempts):
@@ -303,10 +320,7 @@ def main(path, map_path=None):
     if retired:
         print(f"\nRetired (not counted): {', '.join(retired)}")
 
-    # Failed first, then questions with no valid answer yet (stale, unasked), then shaky ones.
-    order = {"failed": 0, "stale": 1, "unasked": 2, "shaky": 3}
-    todo = [(qid, q) for qid, q in questions.items() if q["status"] in order]
-    todo.sort(key=lambda t: (order[t[1]["status"]], SEV_ORDER[t[1]["severity"]]))
+    todo = drill_list(questions)
     if todo:
         print("\nDrill next:")
         for qid, q in todo[:3]:

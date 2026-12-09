@@ -233,6 +233,10 @@ const PARTS = {
     title: 'a revised thesis (intake update mode)',
     use: 'attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis',
   },
+  report: {
+    title: 'the progress report for your adviser and the defense card (Word files)',
+    use: 'attach it, with `render.py`, only in the chat where you make the report or the card',
+  },
 };
 
 function partFiles(name) {
@@ -271,7 +275,8 @@ const SEPARATE_SKILLS = {
     use: 'attach it only in the chat where you run intake (a first intake, a resumed one or a revised thesis), with the thesis, `extract.py`, `render.py`, `stats.py` and `refs.py`',
     notes: [
       '`scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and',
-      'give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.',
+      'give the user the `thesis-map.docx` and `defense-card.docx` it writes; otherwise skip it. Never write those',
+      'documents yourself.',
       '`scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them if you have a',
       'Python tool; otherwise skip them and say so.',
     ],
@@ -335,9 +340,9 @@ function buildChatBundle() {
   out.push('');
   out.push('This file holds the shared core of PanelReady. Use it in ChatGPT, Gemini, Claude.ai or any chat app that');
   out.push('cannot load SKILL.md folders: add it to a Project together with `readiness.py`. Attach `extract.py`,');
-  out.push('`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions, so later');
-  out.push('chats do not carry them. In Gemini, add it to a skill on its own: Gemini will not use a skill that contains');
-  out.push('`.py` files.');
+  out.push('`render.py`, `stats.py` and `refs.py` only in the chat where you run intake, slides or revisions or make');
+  out.push('the progress report, so later chats do not carry them. In Gemini, add it to a skill on its own: Gemini will');
+  out.push('not use a skill that contains `.py` files.');
   out.push('');
   out.push('Files that only some chats or some students need are separate, so other chats do not carry them:');
   for (const name of separateSkills()) out.push(`- \`${name}.md\`, the ${name} skill: ${SEPARATE_SKILLS[name].use}.`);
@@ -352,7 +357,7 @@ function buildChatBundle() {
   out.push('| `spar [live\\|coach] [chapter or N]` | panelready-spar |');
   out.push('| `check <question> \\| <answer>` | panelready-check |');
   out.push('| `slides` (and attaches the deck, or the talk with `panelready-talk.md` and `talk.py`) | panelready-slides |');
-  out.push('| `ledger` | panelready-ledger |');
+  out.push('| `ledger` (or `ledger report`, with `panelready-report.md` and `render.py`) | panelready-ledger |');
   out.push('| `team <names>` | panelready-team |');
   out.push('| `revisions` (with the panel\'s comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |');
   out.push('');
@@ -399,7 +404,8 @@ function chat(opts) {
   for (const name of partNames()) console.log(`  panelready-${name}.md  for ${PARTS[name].title}: ${PARTS[name].use}`);
   console.log('  readiness.py     add to the Project files (exact readiness when the app can run Python; not in Gemini)');
   console.log('  extract.py       attach in the intake, slides or revisions chat only (reads .docx, .pptx and .pdf)');
-  console.log('  render.py        attach in the intake and revisions chats only (Word copies of the thesis map and the revision matrix)');
+  console.log('  render.py        attach in the intake, revisions and report chats only (Word files: the thesis map and defense card,');
+  console.log('                   the revision matrix, the progress report)');
   console.log('  stats.py         attach in the intake chat only (rechecks the p-values and Slovin sample size the thesis reports)');
   console.log('  refs.py          attach in the intake chat only (checks citations against the reference list)');
   console.log('  talk.py          attach only in the chat where you check your talk (times it slide by slide)');

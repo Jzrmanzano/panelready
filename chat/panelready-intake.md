@@ -6,7 +6,8 @@ This file holds the panelready-intake skill. For the user: attach it only in the
 `panelready.md`, whose rules for chat apps apply here too. `templates/...` means the appendix at the end of this
 file, or of `panelready.md` for a template that is not here.
 `scripts/render.py` means the attached `render.py`: if you have a Python tool, run it on the thesis map and
-give the user the `thesis-map.docx` it writes; otherwise skip it. Never write that document yourself.
+give the user the `thesis-map.docx` and `defense-card.docx` it writes; otherwise skip it. Never write those
+documents yourself.
 `scripts/stats.py` and `scripts/refs.py` mean the attached `stats.py` and `refs.py`: run them if you have a
 Python tool; otherwise skip them and say so.
 
@@ -195,7 +196,7 @@ The map file is written for the other PanelReady skills. The student reads your 
 ```
 python3 <this skill's folder>/scripts/render.py .defense/thesis-map.md
 ```
-It writes `.defense/thesis-map.docx`, which opens in Word, Google Docs or WPS, on a computer or a phone: objectives, fixes and weak spots first, every item with its page, and the reference tables after them. The script writes the file, so it costs no tokens: never write the document yourself. If Python is not available, skip it and say so.
+It writes `.defense/thesis-map.docx`, which opens in Word, Google Docs or WPS, on a computer or a phone: objectives, fixes and weak spots first, every item with its page, and the reference tables after them. It also writes `.defense/defense-card.docx`, one page for the night before: the contribution, each objective with its answer and page, the numbers to know by heart and the limitations to name first. The script writes both, so they cost no tokens: never write either document yourself. If Python is not available, skip it and say so.
 
 Then reply in this shape. Use real counts and page numbers, short sentences, and leave out any part that is empty:
 
@@ -220,19 +221,19 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 
 Your question bank now holds <count> questions from these weak spots. A chapter counts as READY once each of its high-severity questions is answered SOLID in two sessions.
 
-Open `.defense/thesis-map.docx` to see the whole map. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
+Open `.defense/thesis-map.docx` to see the whole map. `.defense/defense-card.docx` is one page to read the night before. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````
 - Keep the reply under about 40 lines; the detail lives in the map. Do not paste the map's tables.
 - Status marks: ✅ `ANSWERED`, ⚠️ `PARTIAL`, ❌ `NOT ANSWERED`.
 - Order the Fix list by how easily a panelist would catch it. Quote at most 15 words from the thesis.
 - In a chat app, write the commands without the slash (`spar`, `check`), and replace the last line with two:
-  - Keeping the files: "Download `thesis-map.md`, `ledger.md` and `thesis-map.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
+  - Keeping the files: "Download `thesis-map.md`, `ledger.md`, `thesis-map.docx` and `defense-card.docx`." Name only the files you gave. If you gave them as code blocks, say instead: "Copy the map and the ledger above into text files named `thesis-map.md` and `ledger.md`, and keep them."
   - Next step, in a Project (ChatGPT, Claude.ai): "Add `thesis-map.md` and `ledger.md` to this Project's files, replacing any older copies, then start a new chat in the Project and type `spar`." If the thesis is in the Project's files, add: "You can now remove your thesis from the Project files: the map replaces it, and files there can be read in every chat, which uses up your limit." In Gemini, where PanelReady is a skill and there is no Project: "Start a new chat, type `@` and pick the PanelReady skill, attach `thesis-map.md` and `ledger.md`, and type `spar`."
 - **Update mode**: reply as `parts/update.md` says.
 
 ### Storage
-- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copy at `.defense/thesis-map.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
-- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map and the ledger in full and give each once, at the end, as a download (or one code block each if you cannot create files). Tell the user to keep them and add them to the Project's files (in Gemini, to attach them in each new chat). If you can run Python, also give them `thesis-map.docx` made with `render.py`.
+- Coding agents (Claude Code, Codex, Cursor, Gemini CLI and others): save to `.defense/` in the user's project, with the Word copies at `.defense/thesis-map.docx` and `.defense/defense-card.docx`. Put any scratch files you make along the way (helper scripts, images pulled from the PDF) in `.defense/tmp/`, and never write outside the project folder.
+- Chat apps with no persistent project folder (ChatGPT, Gemini, Claude.ai): use the `thesis-map.md` and `ledger.md` the user uploaded. You cannot edit a file in place, so build the map and the ledger in full and give each once, at the end, as a download (or one code block each if you cannot create files). Tell the user to keep them and add them to the Project's files (in Gemini, to attach them in each new chat). If you can run Python, also give them `thesis-map.docx` and `defense-card.docx`, made with `render.py`.
 
 ### Rules
 - Never fabricate thesis content, numbers or locators.
