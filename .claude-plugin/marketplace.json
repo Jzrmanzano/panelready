@@ -9,7 +9,7 @@
     {
       "name": "panelready",
       "description": "Mock defense panel that checks your answers against your own thesis, with a readiness ledger and team mode.",
-      "version": "0.8.0",
+      "version": "0.9.0",
       "category": "learning",
       "source": "./"
     }
