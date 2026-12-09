@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'proposal', 'talk', 'update', 'report']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -48,6 +48,7 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   const core = buildChatBundle();
   assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings/);
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
+  assert.match(buildChatPart('feasibility'), /\n## panelready-intake\n[\s\S]*stats\.py[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
@@ -189,7 +190,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-intake.md', 'panelready-proposal.md',
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-proposal.md',
     'panelready-qualitative.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
@@ -921,6 +922,36 @@ test('stats.py reads a file of results and uses the alpha it is given', { skip: 
   fs.writeFileSync(file, '﻿p. 44: t(28) = 2.10, p = .008\n\n');
   assert.match(stats(['-f', file]), /^INCONSISTENT +p\. 44/m, 'both significant at .05');
   assert.match(stats(['-f', file, '--alpha', '.01']), /^DECISION FLIPS +p\. 44.*at alpha 0\.01, but it is not/m);
+});
+
+test('stats.py recomputes a feasibility study\'s NPV, IRR, payback, ROI and break-even point', { skip: noPython }, () => {
+  // At 12%: 420,000/1.12 + 480,000/1.12^2 + 520,000/1.12^3 + 560,000/1.12^4 + 600,000/1.12^5 = 1,824,125.03, less 1,500,000.
+  const flows = 'flows = -1,500,000; 420,000; 480,000; 520,000; 560,000; 600,000; rate = 12%';
+  const out = stats([`Table 6.9: ${flows}; NPV = 324,125; IRR = 19.9%; payback = 3 years and 2 months; discounted payback = 4.1 years`,
+    'p. 88: investment = P1,500,000, flows = 420,000; 480,000; 520,000; 560,000; 600,000, rate = 12%, NPV = 289,395',
+    `p. 89: ${flows}; NPV = 1,824,125`, `p. 90: ${flows}; NPV = (25,000); IRR = 10%`, `p. 91: ${flows}; payback = 2.91 years`,
+    'p. 92: flows = -1,500,000; 100,000; 100,000; payback = 3 years', 'flows = -100; -50; IRR = 5%', 'NPV = 324,125',
+    'Table 6.12: ROI = 16.7%, net income = 250,000, investment = 1,500,000', 'Table 6.13: BEP = 10,000 units, fixed costs = 600,000, price = 150, variable cost = 90',
+    'BEP in sales = P1,500,000, fixed costs = 600,000, price = 150, variable cost = 90', 'BEP = 9,000 units, fixed costs = 600,000, price = 150, variable cost = 90',
+    'BEP = 5,000, fixed costs = 600,000, price = 80, variable cost = 90']);
+  assert.match(out, /^OK +Table 6\.9: NPV = 324,125 +\[NPV at 12% = 324,125\.03 \(year 0 not discounted\)\]$/m);
+  assert.match(out, /^OK +Table 6\.9: IRR = 19\.9% +\[IRR = 19\.87% \(NPV is 0 at that rate\)\]$/m);
+  assert.match(out, /^OK +Table 6\.9: payback = 3 years and 2 months +\[payback = 3\.14 years \(3 years and 1\.7 months\)\]$/m);
+  assert.match(out, /^OK +Table 6\.9: discounted payback = 4\.1 years +\[discounted payback = 4\.05 years/m);
+  assert.match(out, /^INCONSISTENT +p\. 88: NPV = 289,395 .*fits only if year 0 was discounted too, as Excel's NPV\(\) does/m, 'the investment can be given apart');
+  assert.match(out, /^INCONSISTENT +p\. 89: NPV = 1,824,125 .*the present value of the inflows alone, before the investment is subtracted\]$/m);
+  assert.match(out, /^DECISION FLIPS +p\. 90: NPV = \(25,000\) .*; reported as negative, but the recomputed NPV is positive\]$/m);
+  assert.match(out, /^DECISION FLIPS +p\. 90: IRR = 10% .*; reported below the 12% rate, but the recomputed IRR is above it\]$/m);
+  assert.match(out, /^INCONSISTENT +p\. 91: payback = 2\.91 years .*the investment divided by the average yearly inflow, right only when the inflows are equal\]$/m);
+  assert.match(out, /^IMPOSSIBLE +p\. 92: payback = 3 years +\[the cash flows never recover the investment within the 2 years given\]$/m);
+  assert.match(out, /^IMPOSSIBLE +IRR = 5% +\[the cash flows never change sign, so they have no IRR\]$/m);
+  assert.match(out, /^UNREADABLE +NPV = 324,125 +\[give the cash flows from year 0/m);
+  assert.match(out, /^OK +Table 6\.12: ROI = 16\.7% +\[ROI = 250,000\.00 \/ 1,500,000\.00 = 16\.67%\]$/m);
+  assert.match(out, /^OK +Table 6\.13: BEP = 10,000 units +\[BEP = 600,000\.00 \/ \(150\.00 - 90\.00\) = 10,000\.00 units, or 1,500,000\.00 in sales\]$/m);
+  assert.match(out, /^OK +BEP in sales = P1,500,000 /m);
+  assert.match(out, /^INCONSISTENT +BEP = 9,000 units /m);
+  assert.match(out, /^IMPOSSIBLE +BEP = 5,000 +\[the price does not cover the variable cost/m);
+  assert.match(out, /^Checked 17: 2 DECISION FLIPS, 3 IMPOSSIBLE, 4 INCONSISTENT, 7 OK, 1 UNREADABLE$/m);
 });
 
 test('stats.py recomputes a Slovin sample size from N and e', { skip: noPython }, () => {
