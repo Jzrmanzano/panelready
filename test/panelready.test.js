@@ -1051,6 +1051,23 @@ test('refs.py checks numbered citations, ranges included, and skips ranges of va
   assert.doesNotMatch(stdout, /\[255\]|\[8\]/, 'a range of values and code in the appendices are not citations');
 });
 
+test('refs.py reads Filipino and non-Latin citations', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## 2.1 Kaugnay na Pag-aaral', '',
+    'Mas gusto ng mga estudyante ang online (Reyes at iba pa, 2021). Ayon kina Reyes at Cruz (2021), mas mabilis ito. ' +
+    'Pumayag ang mga guro (Mendoza, 2020, na sinipi sa Garcia, 2020). Иванов (2015) and 王小明 (2018) agree.', '',
+    '# References', '',
+    'Garcia, A. (2020). Teachers and enrollment.', '',
+    'Reyes, A., & Cruz, B. (2021). Online enrollment.', '',
+    'Иванов, И. И. (2015). Затраты.', '',
+    '王小明. (2018). 标题.', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: author-date\. 4 sources cited in the text, 4 references listed\.$/m);
+  assert.doesNotMatch(stdout, /not in the references|never cited|Year differs/,
+    '"at iba pa", "Reyes at Cruz", "na sinipi sa", Cyrillic and Chinese names all resolve');
+});
+
 test('refs.py says when there is no reference list', { skip: noPython }, () => {
   const file = path.join(tmp(), 'thesis.md');
   fs.writeFileSync(file, '# thesis.docx\n\nNo list here (Santos, 2019).\n');
