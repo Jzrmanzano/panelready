@@ -1068,6 +1068,22 @@ test('refs.py reads Filipino and non-Latin citations', { skip: noPython }, () =>
     '"at iba pa", "Reyes at Cruz", "na sinipi sa", Cyrillic and Chinese names all resolve');
 });
 
+test('refs.py tells two works by one author in one year apart: 2021a and 2021b', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## 2.1 Related Studies', '',
+    'Online systems help (Garcia, 2021a). Registrars agree (Santos, 2019b). Cruz (2020) said so, and so did Lim (2018c).', '',
+    '# References', '',
+    'Cruz, M. (2020a). Slow enrollment. Journal.', '', 'Cruz, M. (2020b). Fast enrollment. Journal.', '',
+    'Garcia, L. (2021a). Online systems. Journal.', '', 'Garcia, L. (2021b). Registrars at work. Journal.', '',
+    'Lim, T. (2018a). Queues. Journal.', '', 'Lim, T. (2018b). Lines. Journal.', '',
+    'Santos, J. (2019). Online enrollment. Journal.', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /never cited .*\(1\):\n {2}Garcia, L\. \(2021b\)/, 'citing 2021a does not count for 2021b');
+  assert.match(stdout, /Year differs from the references \(2\):\n {2}Cruz \(2020\) .* references have: Cruz, M \(2020a\); Cruz, M \(2020b\)\n {2}Lim \(2018c\) .* references have: Lim, T \(2018a\); Lim, T \(2018b\)/);
+  assert.doesNotMatch(stdout, /Santos/, '"Santos (2019b)" for the one Santos (2019) entry is the same work');
+});
+
 test('refs.py finds a reference list headed in Filipino, and ends it at the appendices', { skip: noPython }, () => {
   const file = path.join(tmp(), 'thesis.md');
   fs.writeFileSync(file, ['# thesis.docx', '', '## Kabanata 2', '',
