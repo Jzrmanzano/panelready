@@ -1068,6 +1068,28 @@ test('refs.py reads Filipino and non-Latin citations', { skip: noPython }, () =>
     '"at iba pa", "Reyes at Cruz", "na sinipi sa", Cyrillic and Chinese names all resolve');
 });
 
+test('refs.py finds a reference list headed in Filipino, and ends it at the appendices', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## Kabanata 2', '',
+    'Mabilis ang online enrollment (Santos, 2019). Ayon kay Cruz (2020), tama ito.', '',
+    '# Mga Sanggunian', '',
+    'Cruz, B. (2020). Isang pag-aaral.', '',
+    'Santos, J. (2019). Enrollment.', '',
+    '## Apendiks A', '', 'Talatanungan (Fake, 2001)', '',
+    '## Talambuhay ng Mananaliksik', '', 'Ipinanganak sa Batac (Ilocos, 1999).', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: author-date\. 2 sources cited in the text, 2 references listed\.$/m,
+    'the appendix and the biography are not references');
+  const code = 'import sys; sys.path.insert(0, sys.argv[1]); from extract import pdf_heading_level as h\n' +
+    'cases = [("TALASANGGUNIAN",1),("MGA SANGGUNIAN",1),("BIBLIOGRAPIYA",1),("MGA APENDIKS",1),("APENDIKS A",2),' +
+    '("DAHONG-DAGDAG C",2),("Apendiks ang talatanungan na ginamit",0)]\n' +
+    'bad = [c for c in cases if h(c[0]) != c[1]]\nprint(bad); sys.exit(1 if bad else 0)';
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, '-c', code, path.dirname(EXTRACT)], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
 test('refs.py says when there is no reference list', { skip: noPython }, () => {
   const file = path.join(tmp(), 'thesis.md');
   fs.writeFileSync(file, '# thesis.docx\n\nNo list here (Santos, 2019).\n');
