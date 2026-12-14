@@ -45,7 +45,7 @@ On Windows, use `py -3` if `python3` is not found. In a chat app with a Python t
 
 ### Which mode
 - No thesis map yet: **first intake**.
-- A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. To check one figure or statement in an earlier part (for **Fix before the defense**), search for it with Grep instead. Do not use update mode.
+- A thesis map exists and its `Read:` line in Meta starts with `in progress`: an earlier intake stopped part way (for example, at a usage limit). **Resume** it: keep everything already mapped and continue from the first part not yet read. Do not re-read the parts listed as read, or the whole converted thesis: the map already holds what they contain, and reading them again spends the limit that stopped the intake. For the checks in **Fix before the defense** (the Slovin sample size, test results, sums and percentages), take the figures from the map's Numbers and Method decisions. Search an earlier part with Grep only for a figure or statement the map lacks, and never read the part in full after the search. Do not use update mode.
 - A finished thesis map exists: **update mode**. Read `parts/update.md` in this skill's folder and follow it. Never rebuild an existing map from scratch, because the question history in the ledger points at its IDs.
 
 ### First intake
