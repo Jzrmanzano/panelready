@@ -15,5 +15,5 @@ One row per requested change, in the panel's order. Status: OPEN, ADDRESSED, PAR
 |----|----------|---------|---------|---------|--------------|------|--------|
 | PC1 | Dr. Ana Santos | Recheck the enrollment times in Table 4.2: two trial records look mistimed | C1, N4 | Ch4 | | | OPEN |
 | PC2 | Dr. Ana Santos | Answer Objective 4 on registrar staff workload, or drop it | O4 | Ch4 | | | OPEN |
-| PC3 | Prof. Ben Cruz | Report how many respondents finished enrollment without assistance | C2, N6 | Ch4 | | | OPEN |
+| PC3 | Prof. Ben Cruz | Report the share of respondents who finished enrollment without assistance | C2, N6 | Ch4 | | | OPEN |
 | PC4 | Prof. Ben Cruz | Justify Slovin's formula and say how the 118 respondents were picked | M2, N1 | Ch3 | | | OPEN |

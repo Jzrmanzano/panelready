@@ -84,6 +84,17 @@ test('skills and commands only reference skills that exist, never the old names'
   }
 });
 
+test('each command is for the user to type, and loads its skill first', () => {
+  // The model sees a command and its skill side by side. When it picked the command, it sometimes never
+  // loaded the skill, and worked without its rules (eval slides-talk, 2026-12-14). So the model gets only
+  // the skills, and a command a user types loads its skill before anything else.
+  for (const f of fs.readdirSync(path.join(ROOT, 'commands'))) {
+    const text = read('commands', f);
+    assert.match(text, /^---\n(?:.*\n)*?disable-model-invocation: true\n(?:.*\n)*?---\n/, `commands/${f} needs disable-model-invocation: true`);
+    assert.match(text, /\n---\n\nFirst load the `panelready-[a-z]+` skill with the Skill tool, then follow it/, `commands/${f} must load its skill first`);
+  }
+});
+
 test('plugin, marketplace and npm versions agree', () => {
   const pkg = json('package.json');
   const plugin = json('.claude-plugin', 'plugin.json');
