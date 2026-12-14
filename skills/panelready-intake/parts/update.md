@@ -15,14 +15,14 @@ Read this when a finished thesis map exists (its `Read:` line does not start wit
 7. **Register the weak spots** that are new (see SKILL.md), and update the `Chapters:` line if the chapters changed. For a registered question that was never asked and whose weak spot is gone from both lists (the revision fixed it), append a `RETIRED` row with the new map version as Session (e.g. `map-v2`) and Topic `no longer a weak spot`.
 8. Make the Word copy as set out in **Presenting the map** in SKILL.md, and reply as below.
 
-## From proposal to final thesis
-If the map's Stage is `proposal` and the revised thesis has results, the study is done:
-- Set Stage to `final`. Rename the Objectives columns back to `Answered by` and `Where answered`, and trace every objective to its results as SKILL.md says.
-- A method decision carried out as planned is unchanged, even though the tense changed ("will be surveyed" to "were surveyed"). One done differently (another sample size, instrument or test) changed.
-- A Plan item (`P`) that the final thesis no longer states is removed, as in step 2, so the questions about it are retired in step 5.
+## From one defense to the next
+The defenses come in order: proposal, pre-defense, final. If the revised thesis is for a later one than the map's Stage (see **Which defense** in SKILL.md), set Stage to the new one, then:
+- Trace every objective again: for a final thesis to its results, as SKILL.md says; for a pre-defense, as `parts/pre-defense.md` says (read it). If the Objectives columns are `Planned in` and `Where planned`, rename them back to `Answered by` and `Where answered`.
+- A method decision carried out as planned is unchanged, even though the tense changed ("will be surveyed" to "were surveyed"). One done differently (another sample size, instrument or test) changed. For a pre-defense, record the change as its part says.
+- A Plan item (`P`) that the revised thesis no longer states (done, or dropped) is removed, as in step 2, so the questions about it are retired in step 5.
 - Add the new chapters to the ledger's `Chapters:` line.
 
-If the revised thesis is still a proposal, read `parts/proposal.md` and trace the objectives to the plan again.
+If the revised thesis is for the same defense as before, read its part (`parts/proposal.md` or `parts/pre-defense.md`) and trace the objectives again.
 
 ## Reply
-Open with "**Your map is updated to v2.**" (and, from a proposal, say that the map is now for the final defense), then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots. If `.defense/revisions.md` holds panel comments (a revision matrix), add one line: the next step is `/revisions` (in a chat app, `revisions` with `panelready-revisions.md` attached, in this chat), which checks which comments this version addresses.
+Open with "**Your map is updated to v2.**" (and, if the Stage changed, say which defense the map is now for), then three short lists: what changed in the thesis (with pages), which practice questions were reset, retired or added, and any objective or Fix item whose status changed. End with the new top 5 weak spots. If `.defense/revisions.md` holds panel comments (a revision matrix), add one line: the next step is `/revisions` (in a chat app, `revisions` with `panelready-revisions.md` attached, in this chat), which checks which comments this version addresses.

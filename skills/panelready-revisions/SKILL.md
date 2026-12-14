@@ -14,7 +14,7 @@ Most schools ask for a revision matrix after a defense: each panel comment, the 
   ```
   On Windows, use `py -3` if `python3` is not found.
 - `.defense/thesis-map.md` and `.defense/ledger.md` (in a chat app: the copies the user uploaded). If there is no map, run `panelready-intake` first.
-- Which defense the comments come from (proposal or final), its date, and the panel members' names and roles. Ask once for whatever the notes do not say.
+- Which defense the comments come from (proposal, pre-defense or final), its date, and the panel members' names and roles. Ask once for whatever the notes do not say.
 
 ## Which step
 - No `.defense/revisions.md`, or the user brings comments from another defense: **Record the comments**. If `.defense/revisions.md` holds an earlier defense's matrix, rename it first (e.g. to `.defense/revisions-proposal.md`).
@@ -29,7 +29,7 @@ Most schools ask for a revision matrix after a defense: each panel comment, the 
    - **Map IDs**: the map items the comment is about: the objective, method decision, number, claim, limitation or related study it names or questions. `-` for a comment on something the map does not hold (formatting, grammar, a diagram or section to add).
    - **Chapter**: where the change belongs (`Ch3`), or `all` for the whole manuscript.
    - **Status**: `OPEN`, with Action taken and Page empty.
-4. If another defense follows (the comments are from a proposal defense, or the school holds a final check), the panel will ask how each comment was addressed. Register a question for each comment that has Map IDs in the ledger's Questions table (see `panelready-ledger`), e.g. `| Q-C3-pc2-slovin | Ch3 | high | M2, N1 | The panel asked you to justify Slovin's formula. What did you change, and where? |`. Severity `high` if it concerns an objective, a method decision, a number, a claim or the contribution, otherwise `med`. Put the comment's ID in the QID, as in the example (`pc2`): the comparison with the practice leaves these questions out. Reuse a question with the same chapter and Map IDs instead of adding one.
+4. If another defense follows (the comments are from a proposal defense or a pre-defense, or the school holds a final check), the panel will ask how each comment was addressed. Register a question for each comment that has Map IDs in the ledger's Questions table (see `panelready-ledger`), e.g. `| Q-C3-pc2-slovin | Ch3 | high | M2, N1 | The panel asked you to justify Slovin's formula. What did you change, and where? |`. Severity `high` if it concerns an objective, a method decision, a number, a claim or the contribution, otherwise `med`. Put the comment's ID in the QID, as in the example (`pc2`): the comparison with the practice leaves these questions out. Reuse a question with the same chapter and Map IDs instead of adding one.
 5. If the ledger has graded answers, compare the comments with the practice, using the script bundled in this skill's folder:
    ```
    python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .defense/thesis-map.md --revisions .defense/revisions.md

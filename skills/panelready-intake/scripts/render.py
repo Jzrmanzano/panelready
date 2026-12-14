@@ -27,10 +27,17 @@ from collections import OrderedDict
 from xml.sax.saxutils import escape
 
 OPEN_SECTIONS = ("objectives", "fix before the defense", "exposure list")
-# An objective's status: answered in a final thesis, planned in a proposal. "Not ..." and "partly ..." come first.
+# An objective's status: answered in a final thesis, planned in a proposal, either in a pre-defense.
+# "Not ..." and "partly ..." come first.
 STATUS = (("not answered", "no", "Not answered"), ("partial", "partial", "Partial"), ("answered", "ok", "Answered"),
           ("not planned", "no", "Not planned"), ("partly planned", "partial", "Partly planned"), ("planned", "ok", "Planned"))
 LOCATOR_HEADERS = ("locator", "where answered", "where planned")
+# The defenses before the final one, where some or all objectives have no results yet and the plan is their answer.
+STAGE_LABEL = {"proposal": "proposal defense", "pre-defense": "pre-defense"}
+STAGE_NOTE = {"proposal": "Research proposal: objectives are traced to the plan.",
+              "pre-defense": "Pre-defense: objectives with no results yet are traced to the plan."}
+CARD_OBJECTIVES = {"proposal": ("Objectives and how you will answer them", "Plan"),
+                   "pre-defense": ("Objectives: the answers so far, and the plan for the rest", "Answer or plan")}
 SEVERITY = {"high": "High", "med": "Medium", "low": "Low"}
 
 INK, MUTED, RULE = "0E1525", "5B6472", "D7DCE3"
@@ -86,6 +93,12 @@ def meta_dict(lines):
         if m and m.group(2).strip() and not m.group(2).strip().startswith("("):
             meta[m.group(1).strip().lower()] = m.group(2).strip()
     return meta
+
+
+def stage_of(meta):
+    """The map's Stage: proposal, pre-defense or final (a map with no Stage line, or the template's, is final)."""
+    stage = meta.get("stage", "").strip().lower()
+    return stage if stage in STAGE_LABEL else "final"
 
 
 def table_rows(lines):
@@ -351,8 +364,8 @@ def document(md, source_name):
     approach = meta.get("approach", "")
     if approach and "|" not in approach:
         detail += " %s study." % (approach[:1].upper() + approach[1:])
-    if meta.get("stage", "").lower() == "proposal":
-        detail += " Research proposal: objectives are traced to the plan."
+    if stage_of(meta) in STAGE_NOTE:
+        detail += " " + STAGE_NOTE[stage_of(meta)]
     if meta.get("version"):
         detail += " Map %s%s." % (meta["version"], " from " + meta["source file"] if meta.get("source file") else "")
     out = [para(run(title), style="Title")]
@@ -472,7 +485,10 @@ def matrix_document(md):
     if meta.get("thesis"):
         out.append(para(runs(meta["thesis"], bold=True), after=40))
     defense = meta.get("defense", "") if "|" not in meta.get("defense", "") else ""
-    when = ", ".join(x for x in ((defense[:1].upper() + defense[1:] + " defense") if defense else "",
+    label = defense[:1].upper() + defense[1:]
+    if label and not label.lower().endswith("defense"):  # "Final defense", but "Pre-defense"
+        label += " defense"
+    when = ", ".join(x for x in (label,
                                  meta.get("date of defense", "")) if x)
     if when:
         out.append(para(run(when, color=MUTED), after=40))
@@ -693,7 +709,7 @@ def card_data(md):
     objectives = records(section_lines(sections, "objectives"))
     fixes = records(section_lines(sections, "fix before"))
     exposure = [i for text, _ in list_items(section_lines(sections, "exposure")) for i in ids_in(text)]
-    proposal = meta.get("stage", "").lower() == "proposal"
+    stage = stage_of(meta)
 
     rows = []
     for oid, rec in objectives:
@@ -701,13 +717,15 @@ def card_data(md):
         # The answer: the claims that answer the objective, or else its numbers.
         answer = [items[i]["_main"] for i in ids if i[0] == "C"]
         answer = answer or ["%s: %s" % (items[i].get("meaning", ""), number_text(items[i])) for i in ids if i[0] == "N"]
-        if proposal:  # a proposal has no results: the plan is the answer. In a final thesis, a method is not one.
+        if stage in STAGE_LABEL:  # with no results yet, the plan is the answer. In a final thesis, a method is not one.
             answer = answer or [items[i]["_main"] for i in ids]
         page, note = page_of(rec.get("where answered", rec.get("where planned", "")))
         status = rec.get("status", "").strip().lower()
         mark = next(((text, tone) for word, tone, text in STATUS if re.match(re.escape(word) + r"\b", status)), None)
+        # Mark what is not answered. In a pre-defense, also mark a planned objective: its plan is not a result.
+        shown = mark and (mark[1] != "ok" or (stage == "pre-defense" and mark[0] == "Planned"))
         rows.append({"id": oid, "text": rec["_main"], "answer": answer, "page": page, "note": note,
-                     "mark": mark if mark and mark[1] != "ok" else None})
+                     "mark": mark if shown else None})
 
     numbers = [i for i in items if i[0] == "N"]
     fix_of = OrderedDict()
@@ -719,7 +737,7 @@ def card_data(md):
     wanted += list(fix_of) + exposure + numbers
     limitations = [i for i in items if i[0] == "L"]
     return {
-        "meta": meta, "items": items, "proposal": proposal, "objectives": rows, "fixes": fixes, "fix_of": fix_of,
+        "meta": meta, "items": items, "stage": stage, "objectives": rows, "fixes": fixes, "fix_of": fix_of,
         "numbers": numbers, "number_rank": [i for i in OrderedDict.fromkeys(wanted) if i in numbers],
         # Limitations in the ranked weak spots are the ones a panelist is likeliest to raise: name those first.
         "limitations": [i for i in OrderedDict.fromkeys(exposure + limitations) if i in limitations],
@@ -731,7 +749,7 @@ def card_layout(data, limit, source_name):
     items, words, small, muted = data["items"], limit["words"], {"size": SMALL}, {"color": MUTED, "size": SMALL}
     card = Card()
     title = data["meta"].get("title", "Thesis map")
-    facts = [f for f in (data["meta"].get("version", ""), "proposal defense" if data["proposal"] else "") if f]
+    facts = [f for f in (data["meta"].get("version", ""), STAGE_LABEL.get(data["stage"], "")) if f]
     intro = "Read it the night before. Every item comes from your thesis map, with its page%s." % (
         " (map %s)" % ", ".join(facts) if facts else "")
     kicker = "DEFENSE CARD" + (" · " + long_date(data["defense"]).upper() if data.get("defense") else "")
@@ -751,8 +769,8 @@ def card_layout(data, limit, source_name):
                 "in Chapter 2 do not?")
         card.add(para(badge("Not stated", "no") + run(text, **small), after=60), text_height("Not stated" + text, CARD_W, 9) + 3)
 
-    card.add(card_heading("Objectives and their answers" if not data["proposal"] else "Objectives and how you will answer them"),
-             Card.HEADING)
+    heading, answer_head = CARD_OBJECTIVES.get(data["stage"], ("Objectives and their answers", "Answer"))
+    card.add(card_heading(heading), Card.HEADING)
     shown = data["objectives"][:limit["objectives"]]
     if shown:
         rows = []
@@ -765,7 +783,7 @@ def card_layout(data, limit, source_name):
             text = clip(o["text"], words)
             rows.append([(run(o["id"] + " ", bold=True, **muted) + runs(text, **small), o["id"] + " " + text),
                          (cell, (mark[0] + " " if mark else "") + answer + note), (run(o["page"], **muted), o["page"])])
-        card.table([3300, CARD_W - 5000, 1700], ["Objective", "Answer" if not data["proposal"] else "Plan", "Page"], rows,
+        card.table([3300, CARD_W - 5000, 1700], ["Objective", answer_head, "Page"], rows,
                    {2: "right"})
         if len(data["objectives"]) > len(shown):
             card.add(para(run("And %d more objectives in thesis-map.docx." % (len(data["objectives"]) - len(shown)),
@@ -872,7 +890,7 @@ def report_document(ledger_path, map_md, map_name, today):
     if title:
         out.append(para(runs(title, bold=True), after=40))
     facts = [x for x in ("Map %s" % meta["version"] if meta.get("version") else "",
-                         "proposal defense" if meta.get("stage", "").lower() == "proposal" else "", today.isoformat()) if x]
+                         STAGE_LABEL.get(stage_of(meta), ""), today.isoformat()) if x]
     out.append(para(run(" · ".join(facts), color=MUTED), after=120))
 
     graded = [a for a in led["attempts"] if a["grade"] in rd.GRADES]

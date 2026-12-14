@@ -2,7 +2,7 @@
 
 ## Meta
 - Thesis:
-- Defense: proposal | final
+- Defense: proposal | pre-defense | final
 - Date of defense:
 - Panel: (each member's name and role, separated by semicolons, e.g. "Dr. Ana Santos, Chair; Prof. Ben Cruz, Member")
 - Recorded against map: v1
