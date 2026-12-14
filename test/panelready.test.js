@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'talk', 'update', 'report']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -50,6 +50,7 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('feasibility'), /\n## panelready-intake\n[\s\S]*stats\.py[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
+  assert.match(buildChatPart('pre-defense'), /\n## panelready-intake\n[\s\S]*`changed from <the plan>[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
 test('intake and revisions ship to chat apps as their own files, with the templates only they use', () => {
@@ -190,7 +191,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-proposal.md',
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
     'panelready-qualitative.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
@@ -711,7 +712,7 @@ test('render.py marks status only in the Status column, keeps an escaped pipe, a
 test('render.py shows a proposal\'s objectives as planned, partly planned or not planned', { skip: noPython }, () => {
   const template = read('skills', 'panelready-intake', 'templates', 'thesis-map.md');
   const { xml } = renderMap(template
-    .replace('- Stage: proposal | final', '- Stage: proposal')
+    .replace('- Stage: proposal | pre-defense | final', '- Stage: proposal')
     .replace('- Objectives: 0 answered, 0 partial, 0 not answered', '- Objectives: 2 planned, 1 partly planned, 1 not planned')
     .replace('| ID | Objective or research question | Locator | Answered by | Where answered | Status |',
       '| ID | Objective or research question | Locator | Planned in | Where planned | Status |')
@@ -737,7 +738,7 @@ test('render.py turns a revision matrix into the table schools ask for, grouped 
   const template = read('skills', 'panelready-revisions', 'templates', 'revisions.md');
   const md = template
     .replace('- Thesis:', '- Thesis: EnrollEase')
-    .replace('- Defense: proposal | final', '- Defense: final')
+    .replace('- Defense: proposal | pre-defense | final', '- Defense: final')
     .replace('- Date of defense:', '- Date of defense: 2026-12-05')
     .replace(/- Panel: \(.*\)/, '- Panel: Dr. Ana Santos, Chair; Prof. Ben Cruz, Member')
     .replace('| PC1 | | | | | | | OPEN |', rows.join('\n'));
@@ -818,6 +819,33 @@ test('the defense card shows a proposal\'s plan, says when there is no contribut
   const text = extract(path.join(big.dir, 'defense-card.docx')).stdout;
   assert.match(text, /\| O8 to determine the level of acceptability of the proposed system in terms… \|/);
   assert.match(text, /And 2 more objectives in thesis-map\.docx\./);
+});
+
+test('a pre-defense map and card show the answers so far and the plan for the rest', { skip: noPython }, () => {
+  const fix = read('evals', 'fixtures', 'thesis-map-fix.md');
+  const pre = renderMap(fix.replace('- Version: v1', '- Stage: pre-defense\n- Version: v1')
+    .replace('| O4 | Assess the effect of EnrollEase on registrar staff workload | §1.2 | - | - | NOT ANSWERED |',
+      '| O4 | Assess the effect of EnrollEase on registrar staff workload | §1.2 | P1 | §3.7 | PLANNED |')
+    .replace('## Limitations', ['## Plan', '| ID | What the thesis says is still to come | Kind | Locator |', '|---|---|---|---|',
+      '| P1 | Interviews with 6 registrar staff, April 2027 | timeline | §3.7 |', '', '## Limitations'].join('\n')));
+  assert.match(pre.xml, /Pre-defense: objectives with no results yet are traced to the plan\./);
+  assert.match(pre.xml, styledRun('15803D', 'Planned'), 'a planned objective in green');
+  const lines = extract(path.join(pre.dir, 'defense-card.docx')).stdout.split('\n');
+  for (const line of ['## Objectives: the answers so far, and the plan for the rest', '| Objective | Answer or plan | Page |',
+    // A result is the answer where there is one; the plan answers an objective with none, and is marked as planned.
+    '| O3 Compare enrollment time with the manual process | EnrollEase reduced average enrollment time from 47 to 18 minutes | §4.2, Table 4.2, §5.1 |',
+    '| O4 Assess the effect of EnrollEase on registrar staff workload | Planned Interviews with 6 registrar staff, April 2027 | §3.7 |']) {
+    assert.ok(lines.includes(line), `missing line: ${line}\n---\n${lines.join('\n')}`);
+  }
+  assert.ok(lines.some((l) => l.includes('(map v1, pre-defense)')), 'the card says which defense it is for');
+
+  // The revision matrix from a pre-defense says "Pre-defense", not "Pre-defense defense".
+  const dir = tmp();
+  fs.writeFileSync(path.join(dir, 'revisions.md'), read('skills', 'panelready-revisions', 'templates', 'revisions.md')
+    .replace('- Defense: proposal | pre-defense | final', '- Defense: pre-defense')
+    .replace('- Date of defense:', '- Date of defense: 2027-02-15'));
+  assert.strictEqual(renderIn(dir, RENDER, 'revisions.md').status, 0);
+  assert.ok(extract(path.join(dir, 'revisions.docx')).stdout.split('\n').includes('Pre-defense, 2027-02-15'));
 });
 
 test('render.py turns the ledger into a progress report: readiness, open fix items and the drill list', { skip: noPython }, () => {

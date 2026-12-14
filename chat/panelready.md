@@ -15,6 +15,7 @@ Files that only some chats or some students need are separate, so other chats do
 - `panelready-developmental.md`, for developmental studies, which build and evaluate a system: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
 - `panelready-feasibility.md`, for feasibility studies (market, technical, management and financial studies of a business or project): add it to the Project files only if the thesis is a feasibility study (in Gemini, attach it in each chat).
 - `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
+- `panelready-pre-defense.md`, for a pre-defense (pre-oral or pre-final: some results in, others still to come): add it to the Project files only while you prepare for a pre-defense (in Gemini, attach it in each chat).
 - `panelready-talk.md`, for the spoken presentation (a script or rehearsal transcript, and the time limit): attach it, with `talk.py`, only in the chat where you check your talk.
 - `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
 - `panelready-report.md`, for the progress report for your adviser and the defense card (Word files): attach it, with `render.py`, only in the chat where you make the report or the card.
@@ -77,7 +78,7 @@ Rotate four personas. Tag every question with its persona.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal`, also read `parts/proposal.md`: a proposal panel asks about the plan, since there are no results.
+In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal` or `pre-defense`, also read `parts/proposal.md` or `parts/pre-defense.md`, to match: those panels ask about the plan, since some or all results are not in yet.
 
 ### Choosing questions
 Intake registers a question for each Fix item and each `high` or `med` Exposure item, so most of the items below are already in the Questions table, many as `unasked`. Ask those under their QID. Order of priority:
@@ -178,7 +179,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 When the answer reaches past a limitation instead of deferring to it (the trial used one college, the answer says "every student"), label it `OVERCLAIM`, not `CONTRADICTS`: a limitation says the evidence stops short, not that the opposite is true. Use `CONTRADICTS` only when the thesis states the opposite, such as a scope exclusion (`S`) the answer claims to cover.
 
 ### Study approach
-In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal`, also read `parts/proposal.md`. In a mock panel, read it once for the session.
+In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before grading, and apply it with the rules here: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal` or `pre-defense`, also read `parts/proposal.md` or `parts/pre-defense.md`, to match. In a mock panel, read it once for the session.
 
 ### Related work and what is new
 "What is new compared with X?" is judged against the map's Related studies (`R`) and Research gap and contribution (`G`) blocks:
@@ -229,7 +230,7 @@ A defense starts with the presentation, and panels question what is on the scree
    - **Speaker notes** count, because the student will say them out loud.
    - **Pictures** without alt text, and charts pasted as images: you cannot check them. List them for the student to check by eye.
 3. Check what the whole deck leaves out:
-   - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`. In a proposal (the map's `Stage` is `proposal`), each should be presented with how it will be answered, and a result shown as found is `OUTSIDE-THESIS`.
+   - **Objectives** (`O`): each should be presented with its answer. Flag every objective the deck never mentions, and every one the deck presents as answered while the map marks it `PARTIAL` or `NOT ANSWERED`. One with no results yet (the map marks it `PLANNED`, `PARTLY PLANNED` or `NOT PLANNED`, in a proposal or a pre-defense) should be presented with how it will be answered, and a result shown for it is `OUTSIDE-THESIS`.
    - **Limitations** (`L`): flag the deck if it states none. Panels trust students who name their limitations first.
    - **Exposure list**: flag each of the map's top 5 that the deck does not address, because the panel will.
 4. Predict up to five panel questions these slides invite (e.g. a striking number, a chart with no baseline). Register each as a row in the **Questions** table of `.defense/ledger.md` (see `panelready-ledger`) so `panelready-spar` can ask them:

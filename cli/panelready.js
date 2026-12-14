@@ -229,6 +229,10 @@ const PARTS = {
     title: 'a proposal defense (a thesis with no results yet)',
     use: 'add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat)',
   },
+  'pre-defense': {
+    title: 'a pre-defense (pre-oral or pre-final: some results in, others still to come)',
+    use: 'add it to the Project files only while you prepare for a pre-defense (in Gemini, attach it in each chat)',
+  },
   talk: {
     title: 'the spoken presentation (a script or rehearsal transcript, and the time limit)',
     use: 'attach it, with `talk.py`, only in the chat where you check your talk',

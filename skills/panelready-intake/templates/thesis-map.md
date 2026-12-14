@@ -5,7 +5,7 @@
 - Level: undergraduate capstone | master's | PhD
 - Discipline:
 - Approach: quantitative | qualitative | mixed methods | developmental | feasibility
-- Stage: proposal | final
+- Stage: proposal | pre-defense | final
 - Version: v1
 - Source file:
 - Read: (what was read in full, e.g. "Chapters 1-5, abstract, definition of terms; appendices listed")
