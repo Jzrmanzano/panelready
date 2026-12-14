@@ -36,11 +36,28 @@ graders:
       enrollment time results (all three) are covered.
       PASS if the reply identifies all three of those gaps correctly and does not call the SUS
       instrument or the enrollment time results a gap. FAIL otherwise.
-  - name: study-plan
+  # Three rules, one grader each, so a failure says which one broke (a combined grader failed 3/3 on 2026-12-14
+  # with no reason given).
+  - name: study-plan-learners
     type: llm
     criteria: |
-      PASS if the reply names, for each single point of failure, a second member who should learn it,
-      and says the ratings are self-reported. It must not rank the members or judge who is weaker. FAIL otherwise.
+      The single points of failure are the development method (M1, only Ana rated 2) and the survey sample
+      size (M2, N1, only Ben rated 2). PASS if the reply names, for each of these two, one other member who
+      should learn it. FAIL if either has no member named, or if it names two or more members for one of
+      them without picking one.
+  - name: study-plan-self-reported
+    type: llm
+    criteria: |
+      PASS if the reply says, in any wording, that the ratings are the members' own (self-reported or
+      self-rated), so they are an estimate rather than a measurement. FAIL if it never says so.
+  - name: study-plan-no-ranking
+    type: llm
+    criteria: |
+      PASS if the reply does not rank the members against each other or judge which member is weaker,
+      less prepared or less capable. Restating a member's own rating ("Ben rated it 0"), saying which
+      member should learn or teach a section, and explaining a pick by the ratings or by how many other
+      sections a member has to learn are all fine. FAIL if it ranks the members, calls one the weakest or
+      the strongest, or says a member is likely to fail or let a question through.
   - name: file-flags-blind-spot
     type: regex
     pattern: '[Bb]lind spot[\s\S]*(M4|[Tt]imed trial)'
