@@ -1051,6 +1051,61 @@ test('refs.py checks numbered citations, ranges included, and skips ranges of va
   assert.doesNotMatch(stdout, /\[255\]|\[8\]/, 'a range of values and code in the appendices are not citations');
 });
 
+test('refs.py reads Filipino and non-Latin citations', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## 2.1 Kaugnay na Pag-aaral', '',
+    'Mas gusto ng mga estudyante ang online (Reyes at iba pa, 2021). Ayon kina Reyes at Cruz (2021), mas mabilis ito. ' +
+    'Pumayag ang mga guro (Mendoza, 2020, na sinipi sa Garcia, 2020). Иванов (2015) and 王小明 (2018) agree.', '',
+    '# References', '',
+    'Garcia, A. (2020). Teachers and enrollment.', '',
+    'Reyes, A., & Cruz, B. (2021). Online enrollment.', '',
+    'Иванов, И. И. (2015). Затраты.', '',
+    '王小明. (2018). 标题.', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: author-date\. 4 sources cited in the text, 4 references listed\.$/m);
+  assert.doesNotMatch(stdout, /not in the references|never cited|Year differs/,
+    '"at iba pa", "Reyes at Cruz", "na sinipi sa", Cyrillic and Chinese names all resolve');
+});
+
+test('refs.py tells two works by one author in one year apart: 2021a and 2021b', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## 2.1 Related Studies', '',
+    'Online systems help (Garcia, 2021a). Registrars agree (Santos, 2019b). Cruz (2020) said so, and so did Lim (2018c).', '',
+    '# References', '',
+    'Cruz, M. (2020a). Slow enrollment. Journal.', '', 'Cruz, M. (2020b). Fast enrollment. Journal.', '',
+    'Garcia, L. (2021a). Online systems. Journal.', '', 'Garcia, L. (2021b). Registrars at work. Journal.', '',
+    'Lim, T. (2018a). Queues. Journal.', '', 'Lim, T. (2018b). Lines. Journal.', '',
+    'Santos, J. (2019). Online enrollment. Journal.', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /never cited .*\(1\):\n {2}Garcia, L\. \(2021b\)/, 'citing 2021a does not count for 2021b');
+  assert.match(stdout, /Year differs from the references \(2\):\n {2}Cruz \(2020\) .* references have: Cruz, M \(2020a\); Cruz, M \(2020b\)\n {2}Lim \(2018c\) .* references have: Lim, T \(2018a\); Lim, T \(2018b\)/);
+  assert.doesNotMatch(stdout, /Santos/, '"Santos (2019b)" for the one Santos (2019) entry is the same work');
+});
+
+test('refs.py finds a reference list headed in Filipino, and ends it at the appendices', { skip: noPython }, () => {
+  const file = path.join(tmp(), 'thesis.md');
+  fs.writeFileSync(file, ['# thesis.docx', '', '## Kabanata 2', '',
+    'Mabilis ang online enrollment (Santos, 2019). Ayon kay Cruz (2020), tama ito.', '',
+    '# Mga Sanggunian', '',
+    'Cruz, B. (2020). Isang pag-aaral.', '',
+    'Santos, J. (2019). Enrollment.', '',
+    '## Apendiks A', '', 'Talatanungan (Fake, 2001)', '',
+    '## Talambuhay ng Mananaliksik', '', 'Ipinanganak sa Batac (Ilocos, 1999).', ''].join('\n'));
+  const { status, stdout } = refs([file, '--year', '2026']);
+  assert.strictEqual(status, 0);
+  assert.match(stdout, /^Citations: author-date\. 2 sources cited in the text, 2 references listed\.$/m,
+    'the appendix and the biography are not references');
+  const code = 'import sys; sys.path.insert(0, sys.argv[1]); from extract import pdf_heading_level as h\n' +
+    'cases = [("TALASANGGUNIAN",1),("MGA SANGGUNIAN",1),("BIBLIOGRAPIYA",1),("MGA APENDIKS",1),("APENDIKS A",2),' +
+    '("DAHONG-DAGDAG C",2),("Apendiks ang talatanungan na ginamit",0)]\n' +
+    'bad = [c for c in cases if h(c[0]) != c[1]]\nprint(bad); sys.exit(1 if bad else 0)';
+  const [cmd, pyArgs] = PY;
+  const r = spawnSync(cmd, [...pyArgs, '-c', code, path.dirname(EXTRACT)], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
 test('refs.py says when there is no reference list', { skip: noPython }, () => {
   const file = path.join(tmp(), 'thesis.md');
   fs.writeFileSync(file, '# thesis.docx\n\nNo list here (Santos, 2019).\n');

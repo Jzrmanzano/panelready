@@ -7,7 +7,7 @@ Usage: python3 refs.py .defense/thesis --year 2026        (the folder extract.py
 (Windows: py -3 refs.py ...)
 
 Reads author-date citations ("(Santos, 2019)", "Santos and Cruz (2020)", "(DOH, 2021)") and
-numbered ones ("[12]", "[3]-[5]"). The body is the text before the References or Bibliography
+numbered ones ("[12]", "[3]-[5]"). The body is the text before the References, Bibliography or Sanggunian
 heading, so appendices after it (code, transcripts) are left out. It lists:
   - sources cited in the text but missing from the references, with the page and a snippet.
     Check each snippet: a place or a law followed by a year can read like a citation.
@@ -25,18 +25,43 @@ import unicodedata
 
 MARKER = re.compile(r"^\[(?:p\. (\S+) · )?PDF page (\d+)\]$")
 HEADING = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
-REF_TITLE = re.compile(r"^(?:[\dIVXivx]+[.)]?\s+)?(?:references?(?:\s+cited|\s+list)?|bibliography|literature\s+cited|works\s+cited)$", re.I)
-AFTER_REFS = re.compile(r"^(?:append|curriculum vitae|about the (?:author|researcher)|biographical)", re.I)
+# The reference list's heading, in English or Filipino ("Talasanggunian", "Mga Sanggunian", "Bibliograpiya").
+REF_TITLE = re.compile(r"^(?:[\dIVXivx]+[.)]?\s+)?(?:references?(?:\s+cited|\s+list)?|bibliography|literature\s+cited|works\s+cited|"
+                       r"(?:(?:talaan|listahan)\s+ng\s+)?(?:mga\s+)?(?:sanggunian|talasanggunian)|bibli[y]?ograpiya)$", re.I)
+# Headings after the list: appendices ("Apendiks", "Dahong-dagdag") and the researcher's biography ("Talambuhay").
+AFTER_REFS = re.compile(r"^(?:mga\s+)?(?:append|apendi|dahong[\s-]dagdag|curriculum vitae|kurikulum vitae|"
+                        r"about the (?:author|researcher)|biographical|talambuhay)", re.I)
 
+
+def capitals():
+    """The letters a name can start with, for a character class: capitals in any script, and the
+    letters of scripts that have no capitals (Chinese, Japanese, Korean, Arabic, Thai...)."""
+    ranges, start = [], None
+    for c in range(0xC0, 0x10001):
+        ok = c < 0x10000 and chr(c).isalpha() and not chr(c).islower()
+        if ok and start is None:
+            start = c
+        elif not ok and start is not None:
+            ranges.append(re.escape(chr(start)) + ("-" + re.escape(chr(c - 1)) if c - 1 > start else ""))
+            start = None
+    return "A-Z" + "".join(ranges)
+
+
+CAP = capitals()
 YEAR = r"(?:1[5-9]\d\d|20\d\d)[a-z]?"
 ND = r"n\.\s?d\.?"
 YEARS = r"(?:%s|%s)(?:\s*,\s*(?:%s|%s))*" % (YEAR, ND, YEAR, ND)
 PAGE_TAIL = r"(?:\s*,\s*(?:pp?|para|paras|ch|chap|sec|slide)\.?\s*[\w–-]+.*)?"
 PARTICLE = r"(?:(?:[Dd]e(?:\s+(?:la|los|las))?|[Dd]el|[Dd]ela|[Dd]ella|[Dd]elos|[Vv]an(?:\s+der)?|[Vv]on|[Dd]a|[Dd]i|[Dd]u|[Ll]e|[Ll]a|[Ss]an|[Ss]ta?\.)\s+)"
-NAME = r"[A-ZÀ-Þ][^\W\d_]*(?:['’-][^\W\d_]+)*"
+NAME = r"[%s][^\W\d_]*(?:['’-][^\W\d_]+)*" % CAP
+# "et al." in English and Filipino; "and" is "at" in Filipino ("Reyes at Cruz", "Reyes at iba pa").
+ETAL = r"(?:et\.?\s*al\.?|at\s+iba\s+pa|at\s+mga\s+kasama)"
+AND = r"(?:and|&|at)"
+# "as cited in" in English and Filipino ("na sinipi sa", "binanggit ni").
+CITED_IN = re.compile(r"\b(?:as\s+)?(?:cited|quoted)\s+in\b|\b(?:na\s+)?(?:sinipi|binanggit|binabanggit)\s+(?:sa|ni|nina|kay|kina)\b", re.I)
 NARRATIVE = re.compile(
-    r"(?<![\w'’-])(?P<auth>%s*%s)(?:\s+(?:and|&)\s+%s*%s)?(?:\s+et\.?\s*al\.?)?(?:['’]s?)?\s+\((?P<years>%s)%s\)"
-    % (PARTICLE, NAME, PARTICLE, NAME, YEARS, PAGE_TAIL))
+    r"(?<![\w'’-])(?P<auth>%s*%s)(?:\s+%s\s+%s*%s)?(?:\s+%s)?(?:['’]s?)?\s+\((?P<years>%s)%s\)"
+    % (PARTICLE, NAME, AND, PARTICLE, NAME, ETAL, YEARS, PAGE_TAIL))
 PAREN = re.compile(r"\(([^()]{2,400})\)")
 PIECE = re.compile(r"^(?P<auth>[^\d]+?)[,\s]\s*(?P<years>%s)%s\s*$" % (YEARS, PAGE_TAIL))
 LEAD_IN = re.compile(r"^\s*(?:e\.g\.,?|i\.e\.,?|see also|see|cf\.|for example,?|also)\s+", re.I)
@@ -46,8 +71,8 @@ NUMBERED = re.compile(r"^\s*(?:\[(\d{1,4})\]|(\d{1,4})\.)\s+\S")
 NUMBER_PREFIX = re.compile(r"^\s*(?:\[\d{1,4}\]|\d{1,4}\.)\s+")
 YEAR_PAREN = re.compile(r"\((?:(1[5-9]\d\d|20\d\d)[a-z]?(?:[,/][^)]*)?|(%s))\)" % ND, re.I)
 YEAR_BARE = re.compile(r"\b(1[5-9]\d\d|20\d\d)\b")
-AUTHOR_START = re.compile(r"^%s*%s(?:[\s-]+%s*%s){0,3}\s*,\s*(?:[A-Z]\.|[A-Z][^\W\d_]+)" % (PARTICLE, NAME, PARTICLE, NAME))
-ORG_START = re.compile(r"^[A-Z][^.()]{2,150}?\.?\s*\((?:1[5-9]\d\d|20\d\d|n\.\s?d)", re.I)
+AUTHOR_START = re.compile(r"^%s*%s(?:[\s-]+%s*%s){0,3}\s*,\s*(?:[%s]\.|[%s][^\W\d_]+)" % (PARTICLE, NAME, PARTICLE, NAME, CAP, CAP))
+ORG_START = re.compile(r"^[%s][^.()]{2,150}?\.?\s*\((?:1[5-9]\d\d|20\d\d|n\.\s?d)" % CAP, re.I)
 # Capitalised words that come before a year in brackets without being an author.
 NOT_AUTHORS = {
     "january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
@@ -58,22 +83,27 @@ NOT_AUTHORS = {
 }
 
 
+# Latin letters that have no accent to strip: "Łukasz" -> "lukasz", "Søren" -> "soren".
+PLAIN = str.maketrans({"ł": "l", "Ł": "L", "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ı": "i",
+                       "æ": "ae", "Æ": "AE", "œ": "oe", "Œ": "OE", "ß": "ss"})
+
+
 def fold(text):
     """Lower case without accents: "García" -> "garcia"."""
     text = unicodedata.normalize("NFKD", text)
-    return "".join(c for c in text if not unicodedata.combining(c)).lower()
+    return "".join(c for c in text if not unicodedata.combining(c)).translate(PLAIN).lower()
 
 
 def name_key(name):
-    """"dela Cruz" and "De la Cruz" -> "delacruz"; "Santos et al." -> "santos"."""
-    name = re.sub(r"\bet\.?\s*al\.?", "", name)
+    """"dela Cruz" and "De la Cruz" -> "delacruz"; "Santos et al." -> "santos". Letters in any script."""
+    name = re.sub(r"\b" + ETAL, "", name)
     name = re.sub(r"['’]s?\s*$", "", name.strip())
-    return "".join(re.findall(r"[a-z]+", fold(name)))
+    return "".join(re.findall(r"[^\W\d_]+", fold(name)))
 
 
 def author_keys(author_part):
     """Every run of up to eight words in the authors, run together, so any author's name matches."""
-    words = re.findall(r"[a-z]+", fold(re.sub(r"['’]", "", author_part)))
+    words = re.findall(r"[^\W\d_]+", fold(re.sub(r"['’]", "", author_part)))
     return {"".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, min(len(words), i + 8) + 1)}
 
 
@@ -82,8 +112,26 @@ def base_year(year):
     return "n.d." if year.startswith("n") else year[:4]
 
 
+def cited_year(year):
+    """A year as cited, with its letter: "2021b", "2021", "n.d."."""
+    year = year.strip().lower()
+    return "n.d." if year.startswith("n") else year[:5]
+
+
 def split_years(text):
-    return [base_year(y) for y in re.split(r"\s*,\s*", text.strip()) if y.strip()]
+    """The years in "2019, 2021b": ["2019", "2021b"]."""
+    return [cited_year(y) for y in re.split(r"\s*,\s*", text.strip()) if y.strip()]
+
+
+def pick_year(entries, year):
+    """Which of an author's entries from the cited year's base year the citation means. "2021b"
+    means the 2021b entry; "2021" means the 2021 entry. With 2021a and 2021b listed, "2021" and
+    "2021c" are unclear: none."""
+    letter = year[4:5] if year[:4].isdigit() else ""
+    if letter:
+        exact = [e for e in entries if e.letter == letter]
+        return exact or (entries if len(entries) == 1 and not entries[0].letter else [])
+    return [e for e in entries if not e.letter] or (entries if len(entries) == 1 else [])
 
 
 # ---------------------------------------------------------------- reading
@@ -162,6 +210,9 @@ class Entry:
         else:  # Harvard: the authors 2019. Title
             b = YEAR_BARE.search(body)
             self.year, authors = (years[0] if years else None), (body[:b.start()] if b else body[:80])
+        # "b" in "Garcia, L. (2021b)": one of several works by the same author that year
+        letter = re.match(r"\((?:1[5-9]\d\d|20\d\d)([a-z])", m.group(0)) if m else None
+        self.letter = letter.group(1) if letter else ""
         self.keys = author_keys(authors)
         self.authors = authors.strip(" .,")
         self.cited = False
@@ -172,7 +223,7 @@ class Entry:
     def short(self):
         """"Mendoza, L., Ramos, P. (2020)": the authors and year, for a year that differs."""
         authors = self.authors if len(self.authors) <= 40 else self.authors[:37].rstrip() + "..."
-        return "%s (%s)" % (authors, self.year or "no year")
+        return "%s (%s%s)" % (authors, self.year or "no year", self.letter)
 
 
 def entries(ref_lines):
@@ -243,15 +294,17 @@ def snippet(text, start, end):
 
 
 def clean_author(auth):
-    """The first author: "Cruz & Reyes" -> "Cruz", "Santos et al." -> "Santos"."""
-    auth = re.sub(r"\bet\.?\s*al\.?", "", auth).strip(" ,;")
-    auth = re.split(r"\s*(?:&|,|\band\b)\s*", auth)[0]
+    """The first author: "Cruz & Reyes" -> "Cruz", "Santos et al." and "Santos at iba pa" -> "Santos"."""
+    auth = re.sub(r"\b" + ETAL, "", auth).strip(" ,;")
+    auth = re.split(r"\s*(?:&|,|\band\b|\bat\b)\s*", auth)[0]
     return re.sub(r"['’]s?$", "", auth)
 
 
 def usable(auth):
-    words = auth.split()
-    return bool(words) and len(words) <= 12 and fold(words[0]).strip(".,") not in NOT_AUTHORS and len(name_key(auth)) >= 2
+    words, key = auth.split(), name_key(auth)
+    # Two letters at least, except in scripts like Chinese, where one character can be a name.
+    return (bool(words) and len(words) <= 12 and fold(words[0]).strip(".,") not in NOT_AUTHORS
+            and (len(key) >= 2 or (key != "" and not key.isascii())))
 
 
 def acronym_of(words):
@@ -273,8 +326,8 @@ def author_date_citations(body_chunks):
                                   snippet(text, m.start(), m.end())))
         for m in PAREN.finditer(text):
             for piece in m.group(1).split(";"):
-                if re.search(r"\bas cited in\b", piece, re.I):
-                    piece = re.split(r"\bas cited in\b", piece, flags=re.I)[-1]
+                if CITED_IN.search(piece):  # only the citing source can be checked
+                    piece = CITED_IN.split(piece)[-1]
                 previous = None
                 while previous != piece:
                     previous, piece = piece, LEAD_IN.sub("", piece)
@@ -383,7 +436,8 @@ def report(text, year, refs_text=None):
     for (key, y), w in works.items():
         keys = [key] + [aliases[a] for a in aliases if name_key(a) == key]
         named = [e for e in refs if any(k in e.keys for k in keys)]
-        same = [e for e in named if e.year and base_year(e.year) == y]
+        same_year = [e for e in named if e.year and base_year(e.year) == base_year(y)]
+        same = pick_year(same_year, y)
         for e in same:
             e.cited = True
         where = ", ".join(w["locs"][:4]) + (" and %d more" % (len(w["locs"]) - 4) if len(w["locs"]) > 4 else "")
@@ -391,8 +445,9 @@ def report(text, year, refs_text=None):
             missing.append("%s  %s  \"%s\"" % (w["display"], where, w["snip"]))
         elif not same:
             differs.append("%s  %s  -- the references have: %s" % (w["display"], where, "; ".join(sorted({e.short() for e in named}))))
-            if len(named) == 1:  # plainly the same work: reported here, so not again as never cited
-                named[0].cited = True
+            # Plainly the same work, or "Garcia (2021)" for 2021a and 2021b: reported here, so not again as never cited
+            for e in same_year or (named if len(named) == 1 else []):
+                e.cited = True
     out.append("Citations: author-date. %d sources cited in the text, %d references listed." % (len(works), len(refs)))
     out.append("")
     out += listing("Cited in the text but not in the references (check each snippet: a place or a law followed by a year can read like a citation)", missing)
@@ -414,7 +469,7 @@ def main(argv):
             refs_text = f.read()
     out = report(read_text(args.thesis), args.year, refs_text)
     if out is None:
-        sys.exit("No reference list found: no References or Bibliography heading, or nothing under it. "
+        sys.exit("No reference list found: no References, Bibliography or Sanggunian heading, or nothing under it. "
                  "Give the list with --refs <file>, or skip this check.")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
