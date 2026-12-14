@@ -1,7 +1,7 @@
 schema_version: "1.1"
 name: intake-revised-thesis
 description: A revised thesis updates the map in place (same IDs, version v2) and resets only the questions whose facts changed.
-tags: [intake, ledger]
+tags: [intake, ledger, update]
 context:
   scaffold_script: fixture.sh
 execution:

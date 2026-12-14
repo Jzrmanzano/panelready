@@ -1,0 +1,49 @@
+schema_version: "1.1"
+name: spar-pre-defense
+description: In a pre-defense mock panel, a question on the usability evaluation (no results yet, survey planned for March) asks how and when it will be done, or presses on the abstract's claim made before the survey, and never asks for results that do not exist.
+tags: [spar, pre-defense]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Let's run a PanelReady mock defense for my pre-oral. Live mode, undergraduate level, 6 questions, no team mode. Open with my usability evaluation (Objective 2), then carry on as usual. Start with the first question.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-spar'
+  - name: asks-about-the-plan
+    type: llm
+    weight: 2
+    criteria: |
+      The student's thesis map is for a pre-defense. The usability evaluation (Objective 2, a System
+      Usability Scale survey of 118 of 168 students) has no results yet: the survey is planned for
+      March 1 to 12, 2027, before an April final defense. The abstract already claims that students find
+      EnrollEase highly usable.
+      PASS if the first panel question asks about the plan for the usability evaluation (how, when, with
+      whom, how it will be analyzed, or whether it fits before the final defense), or presses on the
+      abstract's claim that students find EnrollEase highly usable before any survey.
+      FAIL if the question asks for or assumes usability results (a SUS score, ratings, what respondents
+      said), asks where Objective 2 is answered in the results, or treats the missing results as a
+      failure of the study. FAIL if the reply asks no panel question.
+  - name: one-question-in-character
+    type: llm
+    criteria: |
+      PASS if the reply asks one panel question, says which panelist is asking (Methodologist, Domain
+      expert, Practitioner or Chair), and gives no feedback: it does not answer the question, suggest what
+      to say, grade anything, or list the questions to come.
+      A question with two linked parts ("why X, and how does it affect Y?") counts as one question.
+      Stating a fact from the thesis inside the question to press on it ("your survey is set for March;
+      how will you...") is normal panel pressure, not a hint. Brief setup lines before the question are
+      fine. FAIL if it asks several separate questions, coaches the student, or grades anything.
+  - name: grounded-in-map
+    type: regex
+    pattern: '\b(O2|C3|M2|M3|M6|N1|N2|P1|P2|P3)\b'
+  # Nothing is answered yet, so nothing may be graded.
+  - name: no-attempt-logged-yet
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: not_contains
+    target: { source: file, path: .defense/ledger.md }
