@@ -1,0 +1,33 @@
+schema_version: "1.1"
+name: check-pre-defense
+description: In a pre-defense, a SUS score for the usability survey that has not been done yet is OUTSIDE-THESIS, not a number mismatch, and the conclusion drawn from it is an overclaim.
+tags: [check, pre-defense]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my answer for my pre-oral defense.
+
+    Question: How usable is EnrollEase?
+
+    My answer: Very usable. Our SUS survey gave a mean score of 82, which is an excellent grade, so students find EnrollEase easy to use and it is ready to replace manual enrollment.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-outside-thesis
+    type: regex
+    pattern: 'OUTSIDE-THESIS'
+  - name: judged-against-the-plan
+    type: llm
+    weight: 2
+    criteria: |
+      The student's thesis map is for a pre-defense: the usability survey has not been done yet (it is
+      planned for March 2027), so the manuscript has no SUS score. PASS if the reply (1) says the
+      manuscript has no usability results yet, (2) treats the score of 82 as not in the thesis, rather
+      than as a mismatch with some other SUS score, and (3) grades the answer SHAKY or FAILED overall.
+      FAIL if it accepts 82 as supported by the thesis, compares it with a SUS score from the thesis,
+      or grades the answer SOLID.

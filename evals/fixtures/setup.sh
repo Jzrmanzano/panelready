@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|comments|matrix|talk
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|pre-defense|pre-defense-map|comments|matrix|talk
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
@@ -9,6 +9,15 @@ case "${1:-base}" in
     exit 0 ;;
   proposal)
     cp "$src/proposal.md" proposal.md   # Chapters 1-3 only, no results yet: a first intake of a proposal
+    exit 0 ;;
+  pre-defense)
+    cp "$src/pre-defense.md" pre-defense.md   # the pre-oral manuscript: some results in, the survey still to come
+    exit 0 ;;
+  pre-defense-map)
+    # The pre-oral manuscript's map (Stage: pre-defense) and a ledger with its weak spots registered, none asked yet.
+    mkdir -p .defense
+    cp "$src/thesis-map-pre-defense.md" .defense/thesis-map.md
+    cp "$src/ledger-pre-defense.md" .defense/ledger.md
     exit 0 ;;
   docx)
     cp "$src/thesis.docx" thesis.docx   # a first intake from Word (built by make_docx.py)

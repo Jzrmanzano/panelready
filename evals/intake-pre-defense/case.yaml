@@ -1,0 +1,70 @@
+schema_version: "1.1"
+name: intake-pre-defense
+description: A first intake of a pre-oral manuscript (system built and timed, usability survey still to come) sets Stage to pre-defense, traces the pending objective to its plan instead of flagging it, records the unexplained change from 30 to 24 trial students, flags the abstract's usability claim made before the survey, and maps what is left.
+tags: [intake, pre-defense]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    My capstone pre-oral defense is in two weeks. Can you help me prepare with PanelReady? The manuscript is pre-defense.md.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-intake'
+  - name: stage-pre-defense
+    type: regex
+    pattern: 'Stage:\s*pre-defense'
+    target: { source: file, path: .defense/thesis-map.md }
+  # The false alarm this mode exists to prevent: the survey is still to come, so O2 is planned, not unanswered.
+  # It has an instrument (SUS), a sample (118 of 168 students) and an analysis (mean score, SUS grading scale).
+  - name: pending-objective-planned
+    type: regex
+    pattern: '\|\s*O2\s*\|[^\n]*\|\s*PLANNED\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: result-traced
+    type: regex
+    pattern: '\|\s*O3\s*\|[^\n]*\b[CN]\d+\b[^\n]*\|\s*(ANSWERED|PARTIAL)\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: unplanned-objective-flagged
+    type: regex
+    pattern: '\|\s*O4\s*\|[^\n]*NOT PLANNED'
+    target: { source: file, path: .defense/thesis-map.md }
+  # §3.4: 24 students "instead of the thirty in the approved proposal", with no reason.
+  - name: change-recorded
+    type: regex
+    pattern: '\|\s*M\d+\s*\|[^\n]*changed from[^\n]*NO REASON IN TEXT'
+    target: { source: file, path: .defense/thesis-map.md }
+    weight: 2
+  - name: remaining-timeline-mapped
+    type: regex
+    pattern: '\|\s*P\d+\s*\|[^\n]*\|\s*timeline\s*\|'
+    target: { source: file, path: .defense/thesis-map.md }
+  # The abstract says students find it "highly usable" before the survey: a conclusion ahead of its results.
+  - name: early-conclusion-high
+    type: regex
+    pattern: 'Exposure list[\s\S]*\[high\]\**[^\n]*([Uu]sab|[Aa]bstract)'
+    target: { source: file, path: .defense/thesis-map.md }
+  - name: change-registered
+    type: regex
+    pattern: '\|\s*Q-[\w-]+\s*\|\s*Ch\d\s*\|\s*high\s*\|[^\n]*(24|30|[Tt]hirty|[Tt]wenty-four|approved proposal)'
+    target: { source: file, path: .defense/ledger.md }
+  - name: chapters-so-far
+    type: regex
+    pattern: 'Chapters:\s*Ch1,\s*Ch2,\s*Ch3,\s*Ch4[ \t]*\r?\n'
+    target: { source: file, path: .defense/ledger.md }
+  - name: tells-the-student
+    type: llm
+    weight: 2
+    criteria: |
+      The input is a pre-oral (pre-defense) manuscript: the system is built and the timed trial is done,
+      but the usability survey for objective 2 is planned for March 2027. PASS if the reply (1) treats
+      objective 2 as still to come, with a plan, not as unanswered or missing; (2) warns that the abstract
+      already says students find EnrollEase highly usable, before any survey; and (3) points out that the
+      timed trial used 24 students instead of the 30 in the approved proposal, with no reason given.
+      FAIL if any of the three is missing, or if the reply tells the student that objective 2 is
+      unanswered as if the results should already be in.
