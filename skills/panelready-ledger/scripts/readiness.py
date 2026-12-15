@@ -36,7 +36,7 @@ from collections import Counter, OrderedDict
 GRADES = {"SOLID", "SHAKY", "FAILED"}
 EVENTS = {"RESET", "RETIRED"}
 SEVERITIES = {"high", "med", "low"}
-LABELS = ["CONTRADICTS", "NUMBER-MISMATCH", "UNSUPPORTED", "OVERCLAIM", "OUTSIDE-THESIS", "EVASION"]
+LABELS = ["CONTRADICTS", "NUMBER-MISMATCH", "UNSUPPORTED", "OVERCLAIM", "OUTSIDE-THESIS", "EVASION", "INCOMPLETE"]
 NO_LABEL = {"", "-", "NONE", "SUPPORTED"}
 ATTEMPT_COLS = ["qid", "chapter", "severity", "topic", "session", "grade"]
 OPTIONAL_COLS = ["labels", "member"]  # newer columns, in this order; older ledgers lack them

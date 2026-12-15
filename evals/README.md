@@ -15,6 +15,7 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-evasion` | Answering a different question is an `EVASION`, and the fix guides without writing the answer |
 | `check-side-mismatch` | A wrong figure said in passing, in an answer whose main point is right, is a `NUMBER-MISMATCH` graded SHAKY, not SOLID |
 | `check-follow-up` | A question and its follow-up are graded as one attempt: an overclaim taken back only after the panelist challenges it keeps its label, and the answer is SHAKY |
+| `check-incomplete` | An answer that gets one part of a two-part question right and leaves the other out is `INCOMPLETE`, graded SHAKY, not an evasion |
 | `check-repeats-fix-item` | Repeating an error inside the thesis (a Fix before the defense item) is graded SHAKY, not SOLID, and the student is told the text is wrong |
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
 | `check-related-work` | "What is new compared with X?" is judged against the related studies and the gap Chapter 2 states, so a matching answer is SOLID, not `OUTSIDE-THESIS` |

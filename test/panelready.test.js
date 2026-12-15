@@ -290,7 +290,14 @@ test('readiness.py warns about an unknown label and does not count SUPPORTED or 
     '| Q-a | Ch4 | high | t | s3 | SOLID | none | |\n';
   const out = readiness(bank + LOG8 + rows);
   assert.doesNotMatch(out, /Patterns/);
-  assert.match(out, /Line \d+: unknown label 'VAGUE'\. Use: CONTRADICTS, NUMBER-MISMATCH, UNSUPPORTED, OVERCLAIM, OUTSIDE-THESIS, EVASION, or '-' for none\./);
+  assert.match(out, /Line \d+: unknown label 'VAGUE'\. Use: CONTRADICTS, NUMBER-MISMATCH, UNSUPPORTED, OVERCLAIM, OUTSIDE-THESIS, EVASION, INCOMPLETE, or '-' for none\./);
+});
+
+test('readiness.py counts INCOMPLETE as a label and reports it as a pattern', { skip: noPython }, () => {
+  const rows = '| Q-a | Ch3 | high | size | s1 | SHAKY | INCOMPLETE | |\n| Q-b | Ch4 | high | time | s2 | SHAKY | INCOMPLETE, OVERCLAIM | |\n';
+  const r = runReadiness('Chapters: Ch3, Ch4\n\n' + LOG8 + rows);
+  assert.match(r.stdout, /Patterns[^\n]*\n +INCOMPLETE +2 answers in 2 sessions/);
+  assert.doesNotMatch(r.stdout, /unknown label/);
 });
 
 test('readiness.py gives each team member their own statuses, and a reset applies to everyone', { skip: noPython }, () => {

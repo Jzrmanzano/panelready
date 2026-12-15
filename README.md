@@ -270,11 +270,12 @@ Each claim in your answer gets one verdict:
 | 📈 `OVERCLAIM` | Stronger than your evidence or wording allows |
 | 🧭 `OUTSIDE-THESIS` | Not in your thesis. Not wrong, but expect "where is that from?" |
 | 🙈 `EVASION` | Does not answer what was asked |
+| 🧩 `INCOMPLETE` | Answers only some parts of a question with several parts |
 
 Then the whole answer gets a grade:
 
-- 🟢 **SOLID**: everything central is supported, nothing contradicts your thesis or misstates its figures, and the question is actually answered.
-- 🟡 **SHAKY**: something central is unsupported, overclaimed or outside the thesis, a wrong number or contradiction slipped in on a side point, or the answer hedges heavily.
+- 🟢 **SOLID**: everything central is supported, nothing contradicts your thesis or misstates its figures, and every part of the question is actually answered.
+- 🟡 **SHAKY**: something central is unsupported, overclaimed or outside the thesis, a part of the question is left out, a wrong number or contradiction slipped in on a side point, or the answer hedges heavily.
 - 🔴 **FAILED**: a contradiction, a wrong number, or an evasion on a central point.
 
 In a mock panel, a question and its follow-ups are graded together, as one answer. If you fix a mistake only after a panelist challenges it, the answer is SHAKY at best: the panel still heard it.
