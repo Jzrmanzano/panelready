@@ -6,7 +6,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 # PanelReady: Mock Panel
 
 ## Preconditions
-- `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
+- `.defense/thesis-map.md` must exist and be finished. If it is missing, or its `Read:` line starts with `in progress`, run `panelready-intake` first.
 - If `.defense/ledger.md` exists, run the readiness script with `--map` (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked, and which map items were never asked about. If it warns that there is no chapter list, register the thesis map's weak spots first, as `panelready-ledger` describes, so this session can ask them. Do this quietly: in live mode the student should not see the list.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 

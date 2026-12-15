@@ -394,6 +394,7 @@ If something goes wrong, note the step: that is useful feedback too.
 | What happens | What to do |
 |---|---|
 | You hit your usage limit | Continue in the same chat once the limit resets. The app says when. |
+| The intake chat grows too long to go on | For a long thesis, intake gives you an unfinished `thesis-map.md` halfway. Start a new chat, attach it with your thesis and the intake files, and type `intake`: it carries on from where it stopped. |
 | It cannot read your thesis | Try the other format: Word instead of PDF, or PDF instead of Word. A scanned PDF reads poorly. |
 | You get no Word copy of the map | Some apps cannot run the script that makes it, and Gemini never can. The map is still in `thesis-map.md`. |
 | Gemini says skills with scripts cannot run | Remove the `.py` files from the skill. It only needs `panelready.md`. |
@@ -476,7 +477,7 @@ PanelReady itself is free, and so are npm and Python. What you need is an AI too
 | **Claude Code** | Needs a paid Claude plan or an API key. |
 | **Cursor, Copilot, Codex** | Some offer small free tiers; check each plan. |
 
-**Usage limits:** free plans cap how much you can do in a few hours. Reading a long thesis takes a good share of that, so intake may need two sittings. In a chat app, continue in the same chat once the limit resets. In a coding agent, intake saves the map after every chapter and marks it as in progress, so run `/intake` again later and it carries on from the next chapter.
+**Usage limits:** free plans cap how much you can do in a few hours. Reading a long thesis takes a good share of that, so intake may need two sittings. In a chat app, continue in the same chat once the limit resets. For a long thesis, intake also gives you an unfinished `thesis-map.md` halfway through: if the chat grows too long to go on, attach it in a new chat with your thesis and the intake files, and type `intake` to carry on. In a coding agent, intake saves the map after every chapter and marks it as in progress, so run `/intake` again later and it carries on from the next chapter.
 
 To make your limit last:
 - **Practice in a new chat** after intake (`/clear` in Claude Code), so the thesis you just read is not carried along with every question.

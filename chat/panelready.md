@@ -60,7 +60,7 @@ PanelReady's `chat/` folder.
 ## PanelReady: Mock Panel
 
 ### Preconditions
-- `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
+- `.defense/thesis-map.md` must exist and be finished. If it is missing, or its `Read:` line starts with `in progress`, run `panelready-intake` first.
 - If `.defense/ledger.md` exists, run the readiness script with `--map` (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked, and which map items were never asked about. If it warns that there is no chapter list, register the thesis map's weak spots first, as `panelready-ledger` describes, so this session can ask them. Do this quietly: in live mode the student should not see the list.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
@@ -139,7 +139,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 ### Inputs
 - The question (panel question or user-supplied).
 - The student's answer, typed or transcribed.
-- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, run `panelready-intake` first.
+- `.defense/thesis-map.md` (in a chat app: the `thesis-map.md` the user uploaded). If it does not exist, or its `Read:` line starts with `in progress`, run `panelready-intake` first.
 
 ### Procedure
 1. Restate the question in one line and list the map items it touches (e.g. `O2, C3, N2`).
