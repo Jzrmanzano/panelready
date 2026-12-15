@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'talk', 'update', 'report']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'real-panel', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -46,7 +46,8 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   }
   // The core chat file only points to the parts: their instructions are not in it.
   const core = buildChatBundle();
-  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings/);
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings|Cast each member as the persona/);
+  assert.match(buildChatPart('real-panel'), /\n## panelready-spar\n[\s\S]*Cast each member as the persona/);
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('feasibility'), /\n## panelready-intake\n[\s\S]*stats\.py[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
@@ -203,7 +204,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
+    'panelready-qualitative.md', 'panelready-real-panel.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
 });

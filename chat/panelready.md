@@ -16,6 +16,7 @@ Files that only some chats or some students need are separate, so other chats do
 - `panelready-feasibility.md`, for feasibility studies (market, technical, management and financial studies of a business or project): add it to the Project files only if the thesis is a feasibility study (in Gemini, attach it in each chat).
 - `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
 - `panelready-pre-defense.md`, for a pre-defense (pre-oral or pre-final: some results in, others still to come): add it to the Project files only while you prepare for a pre-defense (in Gemini, attach it in each chat).
+- `panelready-real-panel.md`, for your real panel, once you know its members: add it to the Project files only once you know your panel (in Gemini, attach it in each chat).
 - `panelready-talk.md`, for the spoken presentation (a script or rehearsal transcript, and the time limit): attach it, with `talk.py`, only in the chat where you check your talk.
 - `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
 - `panelready-report.md`, for the progress report for your adviser and the defense card (Word files): attach it, with `render.py`, only in the chat where you make the report or the card.
@@ -70,7 +71,7 @@ PanelReady's `chat/` folder.
 3. Length: number of questions (default 12) or a chapter focus (e.g. "Chapter 4 only").
 4. Team mode: if `.defense/team.md` exists, offer team mode (see `panelready-team`).
 5. Session label: today's date plus the next free letter (e.g. `2026-12-02-b`). Use it for every attempt in this sitting.
-6. Panel: if the ledger's `Panel:` line names no one, ask whether the student knows who will be on their panel: each member's field, and anything a member is known to ask about. It is optional. Write the answer in the `Panel:` line (see `panelready-ledger`), or `not known yet` if they do not know, so later sessions do not ask again.
+6. Panel (optional): if the ledger's `Panel:` line names no one, ask whether the student knows their panel members' fields, and what any of them is known to ask about. Write the answer in the `Panel:` line, or `not known yet`, so later sessions do not ask again.
 
 ### The panel
 Rotate four personas. Tag every question with its persona.
@@ -79,7 +80,7 @@ Rotate four personas. Tag every question with its persona.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-If the ledger's `Panel:` line names the real members, cast each one as the persona closest to their role and field (the real chair as the Chair, a statistician as the Methodologist, a specialist in the thesis's subject as the Domain expert, someone from industry as the Practitioner), and put their name after the persona in the question heading: `**Methodologist** (Dr. Santos)`. Within the order in **Choosing questions**, prefer questions in their fields, and bring in early what a member is known to ask about, grounded in a map ID like every question. A persona no member matches still asks, but less often.
+If the ledger's `Panel:` line names the real members, read `parts/real-panel.md` in this skill's folder before the first question, and follow it.
 
 In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal` or `pre-defense`, also read `parts/proposal.md` or `parts/pre-defense.md`, to match: those panels ask about the plan, since some or all results are not in yet.
 
@@ -276,7 +277,7 @@ A defense starts with the presentation, and panels question what is on the scree
 `.defense/ledger.md` holds:
 - A **Chapters** line: the thesis's body chapters, in order, e.g. `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Intake fills it in.
 - A **Defense date** line, e.g. `Defense date: 2026-12-18`. Whenever the user gives their defense date, or says it moved, set it (add the line under `Chapters:` if it is missing).
-- A **Panel** line: the real panel members, separated by semicolons, each with their name, role and field, and anything they are known to ask about, e.g. `Panel: Dr. Ana Santos, chair, educational statistics; Engr. Ben Cruz, member, software engineering, always asks about data privacy`. `panelready-spar` casts them as its panelists. Whenever the user names their panel, or it changes, set it (add the line under `Defense date:` if it is missing).
+- A **Panel** line: each real panel member's name, role and field, and what they are known to ask about, separated by semicolons, e.g. `Panel: Dr. Ana Santos, chair, statistics; Engr. Ben Cruz, software engineering, asks about privacy`. Whenever the user names their panel, or it changes, set it (add the line under `Defense date:` if it is missing).
 - **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on. Intake registers the thesis map's weak spots here before any practice, so readiness counts them from the start.
 - **Attempts**: an append-only log of every graded answer.
 

@@ -18,7 +18,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 3. Length: number of questions (default 12) or a chapter focus (e.g. "Chapter 4 only").
 4. Team mode: if `.defense/team.md` exists, offer team mode (see `panelready-team`).
 5. Session label: today's date plus the next free letter (e.g. `2026-12-02-b`). Use it for every attempt in this sitting.
-6. Panel: if the ledger's `Panel:` line names no one, ask whether the student knows who will be on their panel: each member's field, and anything a member is known to ask about. It is optional. Write the answer in the `Panel:` line (see `panelready-ledger`), or `not known yet` if they do not know, so later sessions do not ask again.
+6. Panel (optional): if the ledger's `Panel:` line names no one, ask whether the student knows their panel members' fields, and what any of them is known to ask about. Write the answer in the `Panel:` line, or `not known yet`, so later sessions do not ask again.
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
@@ -27,7 +27,7 @@ Rotate four personas. Tag every question with its persona.
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
 
-If the ledger's `Panel:` line names the real members, cast each one as the persona closest to their role and field (the real chair as the Chair, a statistician as the Methodologist, a specialist in the thesis's subject as the Domain expert, someone from industry as the Practitioner), and put their name after the persona in the question heading: `**Methodologist** (Dr. Santos)`. Within the order in **Choosing questions**, prefer questions in their fields, and bring in early what a member is known to ask about, grounded in a map ID like every question. A persona no member matches still asks, but less often.
+If the ledger's `Panel:` line names the real members, read `parts/real-panel.md` in this skill's folder before the first question, and follow it.
 
 In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal` or `pre-defense`, also read `parts/proposal.md` or `parts/pre-defense.md`, to match: those panels ask about the plan, since some or all results are not in yet.
 

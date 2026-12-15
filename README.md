@@ -111,7 +111,7 @@ flowchart LR
 | 🏭 **Practitioner** | Real-world use, cost, who benefits, deployment and upkeep, "so what?" |
 | 🪑 **Chair** | Where each objective is answered, scope, your contribution in one sentence, limitations |
 
-Know who is on your panel? Tell PanelReady each member's field, and anything they always ask about. It casts them as the panelists above and leans its questions toward their fields.
+Know who is on your panel? Tell PanelReady each member's field, and anything they always ask about. It casts them as the panelists above and leans its questions toward their fields (in a chat app, add `panelready-real-panel.md`).
 
 Choose **live** mode for a realistic run (no feedback until the debrief) or **coach** mode to get feedback after every answer.
 
@@ -184,7 +184,7 @@ No install needed. Everything is in the [`chat/`](chat/) folder. To download a f
 
 1. Create a **Project**.
 2. Paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
-3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files. If your study is qualitative or mixed methods, also add [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md). If you built a system, add [`chat/panelready-developmental.md`](chat/panelready-developmental.md). For a feasibility study, add [`chat/panelready-feasibility.md`](chat/panelready-feasibility.md). For a proposal defense, add [`chat/panelready-proposal.md`](chat/panelready-proposal.md). For a pre-defense (pre-oral or pre-final), add [`chat/panelready-pre-defense.md`](chat/panelready-pre-defense.md).
+3. Add [`chat/panelready.md`](chat/panelready.md) and [`chat/readiness.py`](chat/readiness.py) to the project files. If your study is qualitative or mixed methods, also add [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md). If you built a system, add [`chat/panelready-developmental.md`](chat/panelready-developmental.md). For a feasibility study, add [`chat/panelready-feasibility.md`](chat/panelready-feasibility.md). For a proposal defense, add [`chat/panelready-proposal.md`](chat/panelready-proposal.md). For a pre-defense (pre-oral or pre-final), add [`chat/panelready-pre-defense.md`](chat/panelready-pre-defense.md). Once you know who is on your panel, add [`chat/panelready-real-panel.md`](chat/panelready-real-panel.md).
 4. Start a chat in the project, attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), and type `intake`. These stay out of the project files: only the intake chat needs them.
 5. Download `thesis-map.md` (and the Word files, `thesis-map.docx` and `defense-card.docx`), add `thesis-map.md` to the project files, then start a new chat and type `spar`.
 
@@ -212,7 +212,7 @@ ChatGPT's project box cannot hold the full instructions, and some free accounts 
 3. For intake, start a chat and attach your thesis with [`chat/panelready-intake.md`](chat/panelready-intake.md), [`chat/extract.py`](chat/extract.py), [`chat/render.py`](chat/render.py), [`chat/stats.py`](chat/stats.py) and [`chat/refs.py`](chat/refs.py), then type `intake`. Attach the thesis only in this chat.
 4. Download `thesis-map.md` (and `thesis-map.docx` and `defense-card.docx`). For practice, start a new chat and attach `panelready.md`, `readiness.py` and `thesis-map.md`, then type `spar`.
 5. After each session, download `ledger.md`. In the next chat, attach it with the other files, and replace any older copy you have.
-6. If you need a part (qualitative, developmental, feasibility, proposal, pre-defense), attach it in each chat where you need it, as in the Claude.ai steps.
+6. If you need a part (qualitative, developmental, feasibility, proposal, pre-defense, real panel), attach it in each chat where you need it, as in the Claude.ai steps.
 
 **Gemini**
 
@@ -220,7 +220,7 @@ Gemini replaced Gems with skills in November 2026. It will not use a skill that 
 
 1. Create a **skill** and paste [`chat/INSTRUCTIONS.md`](chat/INSTRUCTIONS.md) into its instructions.
 2. Add [`chat/panelready.md`](chat/panelready.md) to the skill, and no other file.
-3. Start a chat, type `@` and pick the skill, attach your thesis and [`chat/panelready-intake.md`](chat/panelready-intake.md), and type `intake`. If your study is qualitative, you built a system, your thesis is a feasibility study, or your next defense is the proposal defense or a pre-defense, also attach [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md), [`chat/panelready-developmental.md`](chat/panelready-developmental.md), [`chat/panelready-feasibility.md`](chat/panelready-feasibility.md), [`chat/panelready-proposal.md`](chat/panelready-proposal.md) or [`chat/panelready-pre-defense.md`](chat/panelready-pre-defense.md), here and in every later chat.
+3. Start a chat, type `@` and pick the skill, attach your thesis and [`chat/panelready-intake.md`](chat/panelready-intake.md), and type `intake`. If your study is qualitative, you built a system, your thesis is a feasibility study, or your next defense is the proposal defense or a pre-defense, also attach [`chat/panelready-qualitative.md`](chat/panelready-qualitative.md), [`chat/panelready-developmental.md`](chat/panelready-developmental.md), [`chat/panelready-feasibility.md`](chat/panelready-feasibility.md), [`chat/panelready-proposal.md`](chat/panelready-proposal.md) or [`chat/panelready-pre-defense.md`](chat/panelready-pre-defense.md), here and in every later chat. Once you know who is on your panel, also attach [`chat/panelready-real-panel.md`](chat/panelready-real-panel.md) in each practice chat.
 4. Copy the map Gemini gives you into a text file and save it as `thesis-map.md`.
 5. To practice, start a new chat, type `@` and pick the skill, attach `thesis-map.md`, and type `spar`.
 
@@ -544,7 +544,7 @@ npm run build    # regenerate chat/ and copy shared scripts into each skill
 npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental, feasibility), a proposal defense or pre-defense, the talk check, a revised thesis or the progress report, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
+Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental, feasibility), a proposal defense or pre-defense, a known panel, the talk check, a revised thesis or the progress report, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
 
 `npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 
