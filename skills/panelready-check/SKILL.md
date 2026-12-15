@@ -29,8 +29,8 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
 
 4. Grade the answer:
    - `FAILED`: any `CONTRADICTS`, `NUMBER-MISMATCH`, or `EVASION` on a point central to the question.
-   - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question, or heavy hedging.
-   - `SOLID`: everything central is `SUPPORTED`, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
+   - `SHAKY`: any `UNSUPPORTED`, `OVERCLAIM`, or `OUTSIDE-THESIS` central to the question; any `CONTRADICTS` or `NUMBER-MISMATCH` anywhere else in the answer, because a panelist catches a wrong figure said in passing as quickly as one in the main point; or heavy hedging.
+   - `SOLID`: everything central is `SUPPORTED`, nothing in the answer contradicts the thesis or misstates its figures, and the question is answered or correctly deferred to a listed limitation or scope exclusion.
 5. Record the attempt in `.defense/ledger.md` (see `panelready-ledger`) before you write the feedback:
    - Find the question in the Questions table: same chapter, same map IDs, same concern. Reuse its QID even if the wording differs. If there is none, register a new row first, in this format:
      ```
@@ -45,6 +45,13 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
    - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
    - One line saying which QID the attempt was logged under.
+
+## Follow-ups in a mock panel
+A panel question and its follow-ups are one attempt: grade the whole exchange once, after the last follow-up, and log one row.
+- Label every assertion in every answer. An error the student corrects only after a follow-up keeps its label: the panel heard it. A slip the student corrects unprompted, in the same answer, is not flagged.
+- If the student corrected an error only after a follow-up challenged it, the grade is `SHAKY` at best, even though the correction is right (a central `CONTRADICTS` or `NUMBER-MISMATCH` is still `FAILED`). In the feedback, say the correction was right, and that the panel should not have had to ask.
+- A follow-up that only asked for more detail, after an answer with nothing flagged, does not limit the grade.
+- In team mode, a follow-up put to another member is that member's own attempt, logged with their name.
 
 ## Limitations and scope
 "We did not study that, and Section 1.5 says so" is a good defense answer, not a dodge. When the student defers to a limitation or scope exclusion:

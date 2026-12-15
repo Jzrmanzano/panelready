@@ -8,6 +8,7 @@ description: PanelReady thesis defense prep. Use this whenever a PanelReady answ
 `.defense/ledger.md` holds:
 - A **Chapters** line: the thesis's body chapters, in order, e.g. `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Intake fills it in.
 - A **Defense date** line, e.g. `Defense date: 2026-12-18`. Whenever the user gives their defense date, or says it moved, set it (add the line under `Chapters:` if it is missing).
+- A **Panel** line: the real panel members, separated by semicolons, each with their name, role and field, and anything they are known to ask about, e.g. `Panel: Dr. Ana Santos, chair, educational statistics; Engr. Ben Cruz, member, software engineering, always asks about data privacy`. `panelready-spar` casts them as its panelists. Whenever the user names their panel, or it changes, set it (add the line under `Defense date:` if it is missing).
 - **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on. Intake registers the thesis map's weak spots here before any practice, so readiness counts them from the start.
 - **Attempts**: an append-only log of every graded answer.
 

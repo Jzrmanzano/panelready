@@ -111,6 +111,8 @@ flowchart LR
 | 🏭 **Practitioner** | Real-world use, cost, who benefits, deployment and upkeep, "so what?" |
 | 🪑 **Chair** | Where each objective is answered, scope, your contribution in one sentence, limitations |
 
+Know who is on your panel? Tell PanelReady each member's field, and anything they always ask about. It casts them as the panelists above and leans its questions toward their fields.
+
 Choose **live** mode for a realistic run (no feedback until the debrief) or **coach** mode to get feedback after every answer.
 
 ## Quick start
@@ -271,9 +273,11 @@ Each claim in your answer gets one verdict:
 
 Then the whole answer gets a grade:
 
-- 🟢 **SOLID**: everything central is supported, and the question is actually answered.
-- 🟡 **SHAKY**: something central is unsupported, overclaimed or outside the thesis, or the answer hedges heavily.
+- 🟢 **SOLID**: everything central is supported, nothing contradicts your thesis or misstates its figures, and the question is actually answered.
+- 🟡 **SHAKY**: something central is unsupported, overclaimed or outside the thesis, a wrong number or contradiction slipped in on a side point, or the answer hedges heavily.
 - 🔴 **FAILED**: a contradiction, a wrong number, or an evasion on a central point.
+
+In a mock panel, a question and its follow-ups are graded together, as one answer. If you fix a mistake only after a panelist challenges it, the answer is SHAKY at best: the panel still heard it.
 
 ## Team mode
 

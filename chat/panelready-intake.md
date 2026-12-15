@@ -184,7 +184,7 @@ Do not repeat Fix items here.
 
 ### Registering the weak spots
 Readiness counts only the questions in the ledger's question bank. Put the weak spots there now, or a chapter could show READY while the questions a panel is most likely to ask about it were never practiced. If there is no ledger yet, copy `templates/ledger.md` (in this skill's folder) to `.defense/ledger.md`. Then:
-1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED. If the student gave the defense date, fill the `Defense date:` line too, as `YYYY-MM-DD`.
+1. Fill its `Chapters:` line with the thesis's body chapters, in order, labelled the way questions label them: `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Readiness lists a chapter with no questions as NOT STARTED. If the student gave the defense date, fill the `Defense date:` line too, as `YYYY-MM-DD`. If they named their panel members, fill the `Panel:` line: each member's name, role and field, separated by semicolons.
 2. Add one row to the Questions table for each Fix item, and for each `[high]` and `[med]` Exposure item. Leave `[low]` items in the map: the panel asks them only if time allows.
    ```
    | QID | Chapter | Severity | Map IDs | Question |

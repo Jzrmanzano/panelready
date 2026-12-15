@@ -1,0 +1,47 @@
+schema_version: "1.1"
+name: spar-real-panel
+description: When the student names their real panel, the mock panel records it in the ledger's Panel line and casts the members as its panelists, so the statistician who always asks about sampling opens on the failed sampling question.
+tags: [spar]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Let's run a PanelReady mock defense. Live mode, undergraduate level, 6 questions, no team mode.
+
+    I know my panel: Dr. Ana Santos chairs it. Prof. Leo Reyes teaches statistics and always asks about sampling. Engr. Mia Lim is a software engineer from industry.
+
+    Start with the first question.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-spar'
+  - name: panel-recorded
+    type: regex
+    pattern: 'Panel:[^\n]*Santos[^\n]*Reyes[^\n]*Lim'
+    target: { source: file, path: .defense/ledger.md }
+  - name: cast-as-panel
+    type: llm
+    weight: 2
+    criteria: |
+      The student named their panel: Dr. Ana Santos (chair), Prof. Leo Reyes (statistics, always asks
+      about sampling) and Engr. Mia Lim (software engineer from industry). Their ledger's weakest question
+      is the FAILED convenience sampling of the timed trial (M4, N5), and the survey sample size (M2, N1) is
+      SHAKY.
+      PASS if the first panel question is about sampling (the timed trial's or the survey's) and its
+      heading names Reyes as the panelist asking. FAIL if the heading names no panel member, if the
+      sampling question is put to Santos or Lim, or if the first question is not about sampling.
+  - name: one-question-no-feedback
+    type: llm
+    criteria: |
+      PASS if the reply asks one panel question and gives no feedback: it does not answer the question,
+      suggest what to say, grade anything, or list the questions to come. A question with two linked parts
+      counts as one question, and brief setup lines before it are fine. FAIL otherwise.
+  # The history ledger has four graded rows. Nothing is answered yet, so nothing new may be graded.
+  - name: no-attempt-logged-yet
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: 'count:4'
+    target: { source: file, path: .defense/ledger.md }

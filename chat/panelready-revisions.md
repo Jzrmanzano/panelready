@@ -27,7 +27,7 @@ Most schools ask for a revision matrix after a defense: each panel comment, the 
   ```
   On Windows, use `py -3` if `python3` is not found.
 - `.defense/thesis-map.md` and `.defense/ledger.md` (in a chat app: the copies the user uploaded). If there is no map, run `panelready-intake` first.
-- Which defense the comments come from (proposal, pre-defense or final), its date, and the panel members' names and roles. Ask once for whatever the notes do not say.
+- Which defense the comments come from (proposal, pre-defense or final), its date, and the panel members' names and roles. Take the members from the ledger's `Panel:` line if it names them, and ask once for whatever the notes and the ledger do not say.
 
 ### Which step
 - No `.defense/revisions.md`, or the user brings comments from another defense: **Record the comments**. If `.defense/revisions.md` holds an earlier defense's matrix, rename it first (e.g. to `.defense/revisions-proposal.md`).
