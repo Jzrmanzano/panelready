@@ -11,6 +11,7 @@ not use a skill that contains `.py` files.
 Files that only some chats or some students need are separate, so other chats do not carry them:
 - `panelready-intake.md`, the panelready-intake skill: attach it only in the chat where you run intake (a first intake, a resumed one or a revised thesis), with the thesis, `extract.py`, `render.py`, `stats.py` and `refs.py`.
 - `panelready-slides.md`, the panelready-slides skill: attach it only in the chat where you check your slides or your talk, with the deck and `extract.py` (for the talk, also the script or transcript, `panelready-talk.md` and `talk.py`).
+- `panelready-team.md`, the panelready-team skill: add it to the Project files only for a group capstone, next to `team.md` once you have it (in Gemini, attach both in each chat).
 - `panelready-revisions.md`, the panelready-revisions skill: attach it only in the chats where you record the panel's comments after a defense or check a revised thesis against them, with `render.py` (and `extract.py` if the comments are in a Word or PDF file).
 - `panelready-qualitative.md`, for qualitative and mixed-methods studies: add it to the Project files only if the study is qualitative or mixed methods (in Gemini, attach it in each chat).
 - `panelready-developmental.md`, for developmental studies, which build and evaluate a system: add it to the Project files only if the thesis builds a system (in Gemini, attach it in each chat).
@@ -32,7 +33,7 @@ Files that only some chats or some students need are separate, so other chats do
 | `check <question> \| <answer>` | panelready-check |
 | `slides` (and attaches the deck and `panelready-slides.md`, and for the talk, `panelready-talk.md` and `talk.py`) | panelready-slides |
 | `ledger` (or `ledger report`, with `panelready-report.md` and `render.py`) | panelready-ledger |
-| `team <names>` | panelready-team |
+| `team <names>` (with `panelready-team.md`) | panelready-team |
 | `revisions` (with the panel's comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |
 
 A leading slash is optional. Plain requests like "practice my defense" map to the same skills.
@@ -48,7 +49,7 @@ the readiness rules by hand and say so. `scripts/extract.py` means the uploaded 
 `parts/<name>.md` means this skill's section of `panelready-<name>.md`: read it only when the skill says to.
 If the user has not added that file, ask them to add it from PanelReady's `chat/` folder before you go on; if
 they cannot, go on without it and say what that leaves out.
-Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`), `panelready-slides` (in `panelready-slides.md`), `panelready-revisions` (in `panelready-revisions.md`). When the user asks for one, or a skill here says to run
+Some skills are not in this file: `panelready-intake` (in `panelready-intake.md`), `panelready-slides` (in `panelready-slides.md`), `panelready-team` (in `panelready-team.md`), `panelready-revisions` (in `panelready-revisions.md`). When the user asks for one, or a skill here says to run
 it or to follow one of its sections, and its file is not attached, ask the user to attach it from
 PanelReady's `chat/` folder.
 
@@ -310,42 +311,6 @@ For a Word progress report for the adviser, or the one-page defense card, read `
 
 ---
 
-<!-- skill: panelready-team -->
-> **When to use:** PanelReady thesis defense prep for group capstones. Use this whenever a team or group is preparing a capstone or thesis defense together, or the user runs /team. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, checks the members' own ratings against their practice, and points panel questions at the right member.
-
-## PanelReady: Team Defense
-
-Group defenses often fail on one question: the panel asks a member about a part they did not build. This skill finds those gaps before the panel does.
-
-### Inputs
-- `.defense/thesis-map.md`
-- Team member names and which parts each one built or wrote.
-
-### Procedure
-1. Ask for the members and their parts.
-2. Group the map into **topic areas**, about 5 to 10: each a few map IDs a panel would ask about together (a method decision with its numbers, a result with its claims), in chapter order. Every Fix item and every `[high]` Exposure item falls in an area. Give each area an **owner**: the member who built or wrote it.
-3. Show the numbered areas and ask each member to rate them all in one line (`Ana: 2 1 0 2 2`): `2` = could defend it alone, `1` = partly, `0` = could not.
-4. Write `.defense/team.md` from `templates/team.md` in this skill's folder (in a chat app with no project folder, give it to the user as a downloadable `team.md` to keep). Name each member column as the ledger's `Member` column will:
-   - **Ownership matrix**: one row per area, with its map IDs, owner and each member's rating.
-   - **Single points of failure**: areas where only one member rates `2`. If that member is absent or blanks, nobody can cover.
-   - **Blind spots**: areas where nobody rates `2`.
-5. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other areas to learn), who teaches them (the member who rates `2`; a blind spot has none, so they learn it from the thesis text and check it with the adviser), and which questions (by map ID) they should drill.
-
-### Ratings against practice
-Self-ratings are estimates. Once members have answered in team mode, run the readiness script with `--team .defense/team.md` (see `panelready-ledger`). It counts a member who rated an area `2` but failed a question on it as `1`, and one who rated it lower but is solid on every question they answered there as `2`, then shows who can defend each area alone. Redo the single points of failure, blind spots and study plan in `team.md` from its counts, keeping the members' ratings as they gave them, and say what changed in terms of the practice ("Ben rated the sample size 2 but failed it, so nobody can defend it alone yet"). Without Python, apply the same rule by hand.
-
-### In a mock panel
-In team mode, `panelready-spar` should:
-- Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
-- Ask each member the questions from areas they rated `0` or `1`.
-- Log each answer with the member's name in the ledger's `Member` column, so the readiness script shows each member's own results (**By member**) next to the team's readiness per chapter.
-
-### Rules
-- Ratings are self-reported. Say so when presenting the matrix.
-- Do not rank or judge members. The goal is coverage.
-
----
-
 ## Appendix: templates
 
 ### templates/ledger.md
@@ -378,25 +343,4 @@ Append-only. One row per graded attempt. Do not edit old rows. Labels: the answe
 
 | QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |
 |-----|---------|----------|-------|---------|-------|--------|--------|
-````
-
-### templates/team.md
-
-````markdown
-# Team Defense
-
-Self-ratings: 2 = could defend it alone, 1 = partly, 0 = could not. They are the members' own estimates; the readiness script checks them against each member's practice.
-
-## Ownership matrix
-
-One row per topic area: a few thesis map IDs a panel would ask about together. One column per member, named as in the ledger's Member column.
-
-| Area | Map IDs | Owner | Member 1 | Member 2 |
-|------|---------|-------|----------|----------|
-
-## Single points of failure
-
-## Blind spots
-
-## Study plan
 ````

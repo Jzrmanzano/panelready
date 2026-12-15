@@ -303,6 +303,10 @@ const SEPARATE_SKILLS = {
       'otherwise skip the comparison with the practice and say so.',
     ],
   },
+  'panelready-team': {
+    use: 'add it to the Project files only for a group capstone, next to `team.md` once you have it (in Gemini, attach both in each chat)',
+    notes: [],
+  },
   'panelready-slides': {
     use: 'attach it only in the chat where you check your slides or your talk, with the deck and `extract.py` (for the talk, also the script or transcript, `panelready-talk.md` and `talk.py`)',
     notes: [
@@ -379,7 +383,7 @@ function buildChatBundle() {
   out.push('| `check <question> \\| <answer>` | panelready-check |');
   out.push('| `slides` (and attaches the deck and `panelready-slides.md`, and for the talk, `panelready-talk.md` and `talk.py`) | panelready-slides |');
   out.push('| `ledger` (or `ledger report`, with `panelready-report.md` and `render.py`) | panelready-ledger |');
-  out.push('| `team <names>` | panelready-team |');
+  out.push('| `team <names>` (with `panelready-team.md`) | panelready-team |');
   out.push('| `revisions` (with the panel\'s comments, or after a revised thesis went through intake, and `panelready-revisions.md`) | panelready-revisions |');
   out.push('');
   out.push('A leading slash is optional. Plain requests like "practice my defense" map to the same skills.');
