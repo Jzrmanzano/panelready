@@ -279,14 +279,14 @@ Run the script bundled in this skill's folder, with the thesis map:
 ```
 python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .defense/thesis-map.md
 ```
-On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
+For a group capstone with `.defense/team.md`, add `--team .defense/team.md`. On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
 
 Present, in this order and leaving out any part the script did not print:
 1. The defense date and the pace: the days left, and how many solid answers a day make every chapter READY in time.
 2. The readiness table.
 3. The "Drill next" list (failed first, then stale, then unasked, then shaky, then review; higher severity first).
 4. **Patterns**: labels flagged in two or more answers, across sessions. Put each into words (e.g. "NUMBER-MISMATCH in 5 answers, 4 of them in Ch4: your Chapter 4 figures drift. Memorize Table 4.2.").
-5. **By member** (team mode): each member's own results and what they should drill.
+5. **By member** and **Team coverage** (team mode): each member's own results and what they should drill, and the areas only one member, or nobody, can defend alone (see `panelready-team`).
 6. **Map coverage**: the map items no question has touched yet. Mention the objectives and method decisions not yet asked about; the panel can ask about any of them.
 
 If the script prints **Warnings**, act on them, then run it again:
@@ -311,7 +311,7 @@ For a Word progress report for the adviser, or the one-page defense card, read `
 ---
 
 <!-- skill: panelready-team -->
-> **When to use:** PanelReady thesis defense prep for group capstones. Use this whenever a team or group is preparing a capstone or thesis defense together, or the user runs /team. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, and points panel questions at the right member.
+> **When to use:** PanelReady thesis defense prep for group capstones. Use this whenever a team or group is preparing a capstone or thesis defense together, or the user runs /team. Maps who built and can explain each part of the thesis, finds topics that only one member can defend, checks the members' own ratings against their practice, and points panel questions at the right member.
 
 ## PanelReady: Team Defense
 
@@ -322,19 +322,22 @@ Group defenses often fail on one question: the panel asks a member about a part 
 - Team member names and which parts each one built or wrote.
 
 ### Procedure
-1. Ask for the members and their parts. Map each chapter, claim (`C`), method decision (`M`) and number (`N`) to an **owner**.
-2. For each member and each section, ask for a self-rating of how well they can explain it:
-   `2` = could defend it alone, `1` = partly, `0` = could not.
-3. Write `.defense/team.md` (in a chat app with no project folder, give it to the user as a downloadable `team.md` to keep):
-   - **Ownership matrix**: section x member, with owner and ratings.
-   - **Single points of failure**: sections where only one member rates `2`. If that member is absent or blanks, nobody can cover.
-   - **Blind spots**: sections where nobody rates `2`.
-4. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other sections to learn), who teaches them (the member who rates `2`; a blind spot has none, so they learn it from the thesis text and check it with the adviser), and which questions (by map ID) they should drill.
+1. Ask for the members and their parts.
+2. Group the map into **topic areas**, about 5 to 10: each a few map IDs a panel would ask about together (a method decision with its numbers, a result with its claims), in chapter order. Every Fix item and every `[high]` Exposure item falls in an area. Give each area an **owner**: the member who built or wrote it.
+3. Show the numbered areas and ask each member to rate them all in one line (`Ana: 2 1 0 2 2`): `2` = could defend it alone, `1` = partly, `0` = could not.
+4. Write `.defense/team.md` from `templates/team.md` in this skill's folder (in a chat app with no project folder, give it to the user as a downloadable `team.md` to keep). Name each member column as the ledger's `Member` column will:
+   - **Ownership matrix**: one row per area, with its map IDs, owner and each member's rating.
+   - **Single points of failure**: areas where only one member rates `2`. If that member is absent or blanks, nobody can cover.
+   - **Blind spots**: areas where nobody rates `2`.
+5. Propose a **study plan**: for each single point of failure and blind spot, name **one** member who should learn it (not "Ana or Ben": pick the one with the higher rating, and on a tie the one with fewer other areas to learn), who teaches them (the member who rates `2`; a blind spot has none, so they learn it from the thesis text and check it with the adviser), and which questions (by map ID) they should drill.
+
+### Ratings against practice
+Self-ratings are estimates. Once members have answered in team mode, run the readiness script with `--team .defense/team.md` (see `panelready-ledger`). It counts a member who rated an area `2` but failed a question on it as `1`, and one who rated it lower but is solid on every question they answered there as `2`, then shows who can defend each area alone. Redo the single points of failure, blind spots and study plan in `team.md` from its counts, keeping the members' ratings as they gave them, and say what changed in terms of the practice ("Ben rated the sample size 2 but failed it, so nobody can defend it alone yet"). Without Python, apply the same rule by hand.
 
 ### In a mock panel
 In team mode, `panelready-spar` should:
 - Ask "who built this part?" style questions, then redirect the follow-up to a **different** member than the owner.
-- Ask each member the questions from sections they rated `0` or `1`.
+- Ask each member the questions from areas they rated `0` or `1`.
 - Log each answer with the member's name in the ledger's `Member` column, so the readiness script shows each member's own results (**By member**) next to the team's readiness per chapter.
 
 ### Rules
@@ -375,4 +378,25 @@ Append-only. One row per graded attempt. Do not edit old rows. Labels: the answe
 
 | QID | Chapter | Severity | Topic | Session | Grade | Labels | Member |
 |-----|---------|----------|-------|---------|-------|--------|--------|
+````
+
+### templates/team.md
+
+````markdown
+# Team Defense
+
+Self-ratings: 2 = could defend it alone, 1 = partly, 0 = could not. They are the members' own estimates; the readiness script checks them against each member's practice.
+
+## Ownership matrix
+
+One row per topic area: a few thesis map IDs a panel would ask about together. One column per member, named as in the ledger's Member column.
+
+| Area | Map IDs | Owner | Member 1 | Member 2 |
+|------|---------|-------|----------|----------|
+
+## Single points of failure
+
+## Blind spots
+
+## Study plan
 ````

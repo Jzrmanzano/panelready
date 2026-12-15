@@ -281,15 +281,15 @@ In a mock panel, a question and its follow-ups are graded together, as one answe
 
 ## Team mode
 
-Group defenses often fail on one question: the panel asks a member about a part they did not build. `/team` asks each member to rate how well they can defend each section (2 = alone, 1 = partly, 0 = could not), then flags the gaps:
+Group defenses often fail on one question: the panel asks a member about a part they did not build. `/team` groups your thesis into a handful of topic areas and asks each member to rate how well they can defend each one (2 = alone, 1 = partly, 0 = could not), then flags the gaps:
 
-| Section | Ana | Ben | Carla | |
+| Topic area | Ana | Ben | Carla | |
 |---|:-:|:-:|:-:|---|
 | Ch3 sampling (`M1`) | **2** | 0 | 1 | ⚠️ Single point of failure |
 | Ch4 accuracy (`N3`) | **2** | **2** | 1 | ✅ Covered |
 | Ch4 baseline (`M4`) | 1 | 1 | 0 | 🚨 Blind spot |
 
-You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part, and `/ledger` shows each member's own results next to the team's readiness.
+You get a study plan that pairs each gap with a second member and the exact questions to drill. In the mock panel, follow-ups go to someone *other* than the person who built that part, and `/ledger` shows each member's own results next to the team's readiness. Ratings are only estimates, so `/ledger` also checks them against practice: if Ben rated the sampling 2 but failed it, it no longer counts as covered by Ben.
 
 ## Slide check
 

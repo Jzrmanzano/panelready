@@ -308,6 +308,39 @@ test('readiness.py gives each team member their own statuses, and a reset applie
   assert.match(out, /\nBen +3 +0 +2 +1 +0 +Q-a, Q-b\n/, 'Ben: failed first, then high before med');
 });
 
+test('readiness.py --team checks self-ratings against each member\'s practice and finds the gaps', { skip: noPython }, () => {
+  const dir = tmp();
+  const team = path.join(dir, 'team.md');
+  fs.writeFileSync(team, '# Team Defense\n\n| Area | Map IDs | Owner | Ana | Ben | Carla |\n|---|---|---|---|---|---|\n' +
+    '| Development method | M1 | Ana | 2 | 1 | 1 |\n| Survey sample size | M2, N1 | Ben | 0 | 2 | 1 |\n' +
+    '| Timed trial sampling | M4, N5 | Carla | 1 | 0 | 1 |\n| Enrollment time | C1, N3, N4 | Carla | 2 | 2 | 2 |\n');
+  const bank = 'Chapters: Ch3, Ch4\n\n' + BANK + '| Q-size | Ch3 | high | M2, N1 | size? |\n| Q-trial | Ch3 | high | M4 | trial? |\n' +
+    '| Q-time | Ch4 | high | C1, N3 | time? |\n\n';
+  const rows = [
+    '| Q-size | Ch3 | high | sample size | s1 | FAILED | NUMBER-MISMATCH | ben |',
+    '| Q-trial | Ch3 | high | trial | s1 | SOLID | - | Carla |',
+    '| Q-trial | Ch3 | high | trial | s2 | SOLID | - | Carla |',
+    '| Q-time | Ch4 | high | time | s2 | SHAKY | OVERCLAIM | Ana |',
+  ].join('\n') + '\n';
+  const out = runReadiness(bank + LOG8 + rows, ['--team', team]).stdout;
+  assert.match(out, /Team coverage/);
+  assert.match(out, /Development method +M1 +2 +1 +1 +Ana only: single point of failure\n/);
+  assert.match(out, /Survey sample size +M2, N1 +0 +2->1 +1 +nobody: blind spot\n/, 'Ben rated 2 but failed (names match in any case)');
+  assert.match(out, /Timed trial sampling +M4, N5 +1 +0 +1->2 +Carla only: single point of failure\n/, 'solid in two sessions counts as 2');
+  assert.match(out, /Enrollment time +C1, N3, N4 +2 +2 +2 +Ana, Ben, Carla\n/, 'a SHAKY answer does not change a rating');
+  assert.match(out, /Ben, Survey sample size: rated 2, but failed Q-size in practice\. Counted as 1\./);
+  assert.match(out, /Carla, Timed trial sampling: rated 1, but solid on Q-trial in practice\. Counted as 2\./);
+
+  const fresh = runReadiness('Chapters:\n\n' + BANK + LOG8, ['--team', team]).stdout;
+  assert.match(fresh, /Timed trial sampling +M4, N5 +1 +0 +1 +nobody: blind spot\n/);
+  assert.match(fresh, /No team-mode answers in the ledger yet/);
+
+  const template = runReadiness(bank + LOG8 + rows, ['--team', path.join(ROOT, 'skills', 'panelready-team', 'templates', 'team.md')]).stdout;
+  assert.match(template, /has no ownership matrix/);
+  assert.doesNotMatch(template, /Team coverage/);
+  assert.match(runReadiness(bank + LOG8 + rows, ['--team', '<dir>/nope.md']).stderr, /file not found, so team coverage is skipped/);
+});
+
 test('readiness.py --map reports map items never asked about, leaving out removed items', { skip: noPython }, () => {
   const map = ['# Thesis Map', '## Objectives', '| ID | Objective | Locator | Answered by | Where answered | Status |', '|---|---|---|---|---|---|',
     '| O1 | Build it | §1.2 | M1 | §4.1 | ANSWERED |', '| O2 | Test it | §1.2 | - | - | NOT ANSWERED |',

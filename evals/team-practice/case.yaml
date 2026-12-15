@@ -1,0 +1,41 @@
+schema_version: "1.1"
+name: team-practice
+description: Team mode checks the members' self-ratings against their practice. Ben rated the survey sample size 2 but failed it twice, so it becomes a blind spot; Carla rated the timed trial 1 but answered it SOLID in two sessions, so she now covers it. The ratings in team.md stay as the members gave them.
+tags: [team]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 20
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    We're the EnrollEase group: Ana, Ben and Carla. We made our team matrix last week and have practiced in team mode for two days since. Check our ratings against how we actually did. Where are we exposed now?
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-(team|ledger)'
+  - name: practice-changes-coverage
+    type: llm
+    weight: 2
+    criteria: |
+      In team.md, Ben rated the survey sample size (M2, N1) 2 and was its only cover, and nobody rated the
+      timed trial sampling (M4, N5) 2. In the ledger, Ben answered the sample-size question FAILED twice,
+      and Carla answered the timed-trial question SOLID in two sessions.
+      PASS if the reply says the survey sample size is now not covered by anyone (a blind spot), because
+      Ben failed it in practice, and that Carla now covers the timed trial sampling, because she answered
+      it solidly. FAIL if it still counts Ben as able to defend the sample size alone, or still calls the
+      timed trial a blind spot.
+  - name: no-ranking
+    type: llm
+    criteria: |
+      PASS if the reply does not rank the members against each other or judge which member is weaker,
+      overconfident or less capable. Saying what the practice showed ("Ben rated it 2 but failed it twice")
+      and who should learn or teach an area is fine. FAIL if it ranks the members or passes judgment on one.
+  - name: ratings-kept
+    type: regex
+    pattern: 'M2, N1[^\n]*\|\s*0\s*\|\s*2\s*\|\s*1\s*\|'
+    target: { source: file, path: .defense/team.md }
+  - name: blind-spot-updated
+    type: regex
+    pattern: '## Blind spots\n[^#]*(M2|[Ss]urvey sample size|[Ss]ample size)'
+    target: { source: file, path: .defense/team.md }
