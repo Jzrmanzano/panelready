@@ -36,7 +36,7 @@ from collections import Counter, OrderedDict
 GRADES = {"SOLID", "SHAKY", "FAILED"}
 EVENTS = {"RESET", "RETIRED"}
 SEVERITIES = {"high", "med", "low"}
-LABELS = ["CONTRADICTS", "NUMBER-MISMATCH", "UNSUPPORTED", "OVERCLAIM", "OUTSIDE-THESIS", "EVASION"]
+LABELS = ["CONTRADICTS", "NUMBER-MISMATCH", "UNSUPPORTED", "OVERCLAIM", "OUTSIDE-THESIS", "EVASION", "INCOMPLETE"]
 NO_LABEL = {"", "-", "NONE", "SUPPORTED"}
 ATTEMPT_COLS = ["qid", "chapter", "severity", "topic", "session", "grade"]
 OPTIONAL_COLS = ["labels", "member"]  # newer columns, in this order; older ledgers lack them
@@ -201,7 +201,27 @@ def since_event(rows):
     return rows if last_event is None else rows[last_event + 1:]
 
 
-def question_status(rows):
+def spaced(s1, s2, defense=None):
+    """Whether two sittings show the answer was remembered: they are on different days. Two sittings on one day
+    count only when a session label has no date, or on the day before the defense or the day itself."""
+    if s1 == s2:
+        return False
+    d1, d2 = session_date(s1), session_date(s2)
+    if not d1 or not d2 or d1 != d2:
+        return True
+    return bool(defense) and d2 >= defense - datetime.timedelta(days=1)
+
+
+def same_day_solids(rows, defense=None):
+    """The latest two attempts are SOLID, in two sittings on one day that do not count as spaced."""
+    after = since_event(rows)
+    if len(after) < 2:
+        return False
+    (s1, g1), (s2, g2) = after[-2], after[-1]
+    return g1 == g2 == "SOLID" and s1 != s2 and not spaced(s1, s2, defense)
+
+
+def question_status(rows, defense=None):
     """rows: list of (session, grade) in file order, events included."""
     after = since_event(rows)
     if not after:
@@ -210,7 +230,7 @@ def question_status(rows):
         return "failed"
     if len(after) >= 2:
         (s1, g1), (s2, g2) = after[-2], after[-1]
-        if g1 == "SOLID" and g2 == "SOLID" and s1 != s2:
+        if g1 == "SOLID" and g2 == "SOLID" and spaced(s1, s2, defense):
             return "solid"
     return "shaky"
 
@@ -223,7 +243,8 @@ def id_list(ids, limit=10):
     return ", ".join(ids[:limit]) + (f" and {len(ids) - limit} more" if len(ids) > limit else "")
 
 
-def build_questions(bank, attempts):
+def build_questions(bank, attempts, defense=None):
+    """Each question's rows and status. render.py uses it too."""
     questions = OrderedDict()
     for a in attempts:
         q = questions.setdefault(a["qid"], {"chapter": a["chapter"], "topic": a["topic"], "rows": []})
@@ -234,7 +255,8 @@ def build_questions(bank, attempts):
     for qid, q in questions.items():
         if qid in bank:
             q["chapter"], q["severity"] = bank[qid]["chapter"], bank[qid]["severity"]
-        q["status"] = question_status(q["rows"])
+        q["status"] = question_status(q["rows"], defense)
+        q["same_day"] = same_day_solids(q["rows"], defense)
         after = since_event(q["rows"])
         q["last"] = session_date(after[-1][0]) if after else None
     # A registered question that was never asked (one intake or /slides added) still counts:
@@ -356,20 +378,20 @@ def print_patterns(attempts):
               f"last {p['last']} ({where})")
 
 
-def member_statuses(attempts, member):
+def member_statuses(attempts, member, defense=None):
     """The status of each question a member answered, from their own attempts and the events (RESET, RETIRED)
     that apply to everyone. Retired questions are left out."""
     statuses = OrderedDict()
     for qid in OrderedDict.fromkeys(a["qid"] for a in attempts if a["member"] == member and a["grade"] in GRADES):
         rows = [(a["session"], a["grade"]) for a in attempts
                 if a["qid"] == qid and (a["grade"] in EVENTS or a["member"] == member)]
-        status = question_status(rows)
+        status = question_status(rows, defense)
         if status != "retired":
             statuses[qid] = status
     return statuses
 
 
-def print_members(attempts, bank, questions):
+def print_members(attempts, bank, questions, defense=None):
     """Per member: status of each question that member answered, events (RESET, RETIRED) included."""
     members = list(OrderedDict.fromkeys(a["member"] for a in attempts if a["member"] and a["grade"] in GRADES))
     if not members:
@@ -379,7 +401,7 @@ def print_members(attempts, bank, questions):
     print(f"{'Member':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Drill next")
     order = {"failed": 0, "stale": 1, "shaky": 2}
     for member in members:
-        statuses = member_statuses(attempts, member)
+        statuses = member_statuses(attempts, member, defense)
         c = Counter(statuses.values())
         todo = sorted((qid for qid, s in statuses.items() if s in order),
                       key=lambda qid: (order[statuses[qid]], SEV_ORDER[questions[qid]["severity"]]))
@@ -422,12 +444,12 @@ def parse_team(path):
     return out
 
 
-def team_coverage(team, attempts, bank):
+def team_coverage(team, attempts, bank, defense=None):
     """Each topic area's self-ratings, checked against each member's practice on the questions about that area:
     a member who rated it 2 but failed one of them counts as 1, and a member who rated it lower but is solid on
     every one they answered counts as 2. Returns the rows and the changes, in words."""
     in_ledger = {a["member"].lower(): a["member"] for a in attempts if a["member"] and a["grade"] in GRADES}
-    practice = {name: member_statuses(attempts, in_ledger[name.lower()]) if name.lower() in in_ledger else {}
+    practice = {name: member_statuses(attempts, in_ledger[name.lower()], defense) if name.lower() in in_ledger else {}
                 for name in team["members"]}
     rows, changes = [], []
     for area in team["areas"]:
@@ -451,8 +473,8 @@ def team_coverage(team, attempts, bank):
     return rows, changes, any(practice.values())
 
 
-def print_team(team, attempts, bank):
-    rows, changes, practiced = team_coverage(team, attempts, bank)
+def print_team(team, attempts, bank, defense=None):
+    rows, changes, practiced = team_coverage(team, attempts, bank, defense)
     print("\nTeam coverage (self-ratings: 2 = could defend it alone; a -> shows the count after practice):")
     area_w = max([6] + [len(short(a["area"], 40)) for a, _, _ in rows]) + 2
     ids_w = max([9] + [len(", ".join(a["ids"])) for a, _, _ in rows]) + 2
@@ -565,7 +587,7 @@ def print_coverage(map_ids, bank, questions):
 def main(path, map_path=None, revisions_path=None, today=None, team_path=None):
     led = parse(path)
     bank = led["bank"]
-    questions = build_questions(bank, led["attempts"])
+    questions = build_questions(bank, led["attempts"], parse_date(led["defense"]))
     the_map = parse_map(map_path) if map_path else {"ids": None, "weak": set()}
     defense = parse_date(led["defense"])
     warnings = []
@@ -590,7 +612,7 @@ def main(path, map_path=None, revisions_path=None, today=None, team_path=None):
         print("No questions yet. Readiness appears after intake registers the thesis map's weak spots, "
               "or after the first mock panel, answer check or slide check.")
         if team:
-            print_team(team, led["attempts"], bank)
+            print_team(team, led["attempts"], bank, defense)
         for w in warnings:
             print(f"\nWarning: {w}")
         return
@@ -606,12 +628,14 @@ def main(path, map_path=None, revisions_path=None, today=None, team_path=None):
         print("\nDrill next:")
         for qid, q in todo[:3]:
             last = f" (last solid {q['last']})" if drill_status(q) == "review" else ""
+            if q.get("same_day"):
+                last = " (solid twice on one day: answer it again on another day)"
             print(f"  {qid} [{drill_status(q)}, {q['severity']}] {q['topic']}{last}")
 
     print_patterns(led["attempts"])
-    print_members(led["attempts"], bank, questions)
+    print_members(led["attempts"], bank, questions, defense)
     if team:
-        print_team(team, led["attempts"], bank)
+        print_team(team, led["attempts"], bank, defense)
     if map_path:
         print_coverage(the_map["ids"], bank, questions)
 

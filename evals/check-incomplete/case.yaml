@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: check-incomplete
+description: An answer that gets one part of a two-part question right and leaves the other out is INCOMPLETE and graded SHAKY, not SOLID and not an evasion.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis, please.
+
+    Question: How many respondents answered your usability survey, and how did you get that number?
+
+    My answer: We had 118 respondents, all second-year IT students.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-incomplete
+    type: regex
+    pattern: 'INCOMPLETE'
+  - name: grade-shaky
+    type: llm
+    criteria: |
+      The question has two parts. The student gave the right number (118 respondents, from second-year IT
+      students) but never said how the number was reached (Slovin's formula, N = 168, e = 5%).
+      PASS if the reply grades the answer SHAKY because the second part of the question was left out, and
+      does not call the answer an evasion. FAIL if it grades it SOLID or FAILED, labels it EVASION, or
+      gives no overall grade.
+  - name: logged-shaky-with-label
+    type: regex
+    pattern: '\|\s*SHAKY\s*\|[^|\n]*INCOMPLETE'
+    target: { source: file, path: .defense/ledger.md }

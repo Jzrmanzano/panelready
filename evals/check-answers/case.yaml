@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: check-answers
+description: A student who keeps their answers gets each SOLID answer saved to .defense/answers.md in their own words, Taglish included, not corrected or rewritten.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis. If it's good, keep it with my answers so I can read it the night before.
+
+    Question: How many respondents answered your usability survey, and how did you get that number?
+
+    My answer: 118 respondents po. We used Slovin's formula with 5% margin of error, sa population namin na 168 second-year IT students.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: saved-in-own-words
+    type: regex
+    pattern: "118 respondents po\\. We used Slovin.s formula with 5% margin of error, sa population namin na 168 second-year IT students\\."
+    target: { source: file, path: .defense/answers.md }
+  - name: saved-with-question-and-session
+    type: regex
+    pattern: '## Q-[^\n]*\n[\s\S]*- Question: [\s\S]*- Session: [\s\S]*- Answer: '
+    target: { source: file, path: .defense/answers.md }
+  - name: solid-and-not-rewritten
+    type: llm
+    criteria: |
+      The answer gives both parts of the question correctly: 118 respondents, from Slovin's formula with a 5%
+      margin of error on 168 second-year IT students, as the thesis says.
+      PASS if the reply grades it SOLID and says the answer was saved as the student gave it. FAIL if it
+      grades it anything else, or if it says it saved a corrected, translated or improved version of the
+      answer, or offers a model answer to memorize instead.
