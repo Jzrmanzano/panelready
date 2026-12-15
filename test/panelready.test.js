@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'real-panel', 'talk', 'update', 'report']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'answers', 'real-panel', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -209,7 +209,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const out = path.join(tmp(), 'bundle');
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
+  assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-answers.md', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
     'panelready-qualitative.md', 'panelready-real-panel.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-slides.md', 'panelready-talk.md', 'panelready-team.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
@@ -984,6 +984,46 @@ test('the progress report says what is missing without a map, and needs readines
   const intake = renderIn(dir, RENDER, 'ledger.md');
   assert.strictEqual(intake.status, 1);
   assert.match(intake.stderr, /needs readiness\.py in the same folder as render\.py/);
+});
+
+test('render.py turns the saved answers into a Word copy: the latest per question, by chapter, flagged if the thesis changed', { skip: noPython }, () => {
+  const dir = tmp();
+  const section = (qid, ch, sev, q, session, answer) =>
+    `## ${qid}\n- Chapter: ${ch}\n- Severity: ${sev}\n- Question: ${q}\n- Session: ${session}\n- Answer: ${answer}\n\n`;
+  fs.writeFileSync(path.join(dir, 'answers.md'), '# Your Answers\n\nYour own words.\n\n' +
+    section('Q-time', 'Ch4', 'high', 'How much faster is it?', '2026-11-20-a', 'An older answer that is replaced.') +
+    section('Q-size', 'Ch3', 'high', 'How many respondents, and why that many?', '2026-12-01-a',
+      "Slovin's formula, po, at 5% on 168 students <so> 118.\n\nKasi yun ang required ng college namin.") +
+    section('Q-time', 'Ch4', 'high', 'How much faster is it?', '2026-11-29-a', 'From 47 minutes down to 18.'));
+  fs.writeFileSync(path.join(dir, 'ledger.md'), 'Chapters: Ch3, Ch4\n\n' + BANK +
+    '| Q-size | Ch3 | high | M1 | size? |\n| Q-time | Ch4 | high | N4 | time? |\n\n' + LOG8 + [
+    '| Q-size | Ch3 | high | size | 2026-12-01-a | SOLID | - | |',
+    '| Q-time | Ch4 | high | time | 2026-11-29-a | SOLID | - | |',
+    '| Q-time | Ch4 | high | N4 changed 18 -> 21 min | map-v2 | RESET | | |',
+  ].join('\n') + '\n');
+  const r = renderIn(dir, RENDER_LEDGER, 'answers.md');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /answers\.docx/);
+  const [cmd, args] = PY;
+  const dump = spawnSync(cmd, [...args, '-c', DUMP_DOCX, path.join(dir, 'answers.docx')], { encoding: 'utf8' });
+  assert.strictEqual(dump.status, 0, dump.stderr);
+  const text = dump.stdout.replace(/<[^>]+>/g, '');
+  assert.ok(text.indexOf('Chapter 3') < text.indexOf('Chapter 4'), 'sorted by chapter');
+  assert.match(text, /Slovin's formula, po, at 5% on 168 students &lt;so&gt; 118\./, 'their own words, escaped');
+  assert.match(text, /Kasi yun ang required ng college namin\./);
+  assert.match(text, /From 47 minutes down to 18\./);
+  assert.doesNotMatch(text, /An older answer/, 'only the latest answer to a question');
+  assert.match(text, /Check again.*The thesis changed under this question after you gave this answer/);
+  assert.strictEqual((text.match(/Check again/g) || []).length, 1, 'only the answer given before the reset');
+});
+
+test('the mock panel never reads the saved answers, and the answers part ships to chat apps', () => {
+  assert.match(read('skills', 'panelready-spar', 'SKILL.md'), /Never read `\.defense\/answers\.md`/);
+  assert.match(read('skills', 'panelready-check', 'SKILL.md'), /read `parts\/answers\.md`/);
+  const part = read('skills', 'panelready-check', 'parts', 'answers.md');
+  assert.match(part, /Do not correct, shorten or improve it/);
+  assert.match(part, /Save nothing for a `SHAKY` or `FAILED` answer/);
+  assert.match(read('chat', 'panelready-answers.md'), /## panelready-check/);
 });
 
 // ---- stats.py ----

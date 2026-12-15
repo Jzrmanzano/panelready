@@ -11,7 +11,7 @@ For the user: attach it, with `render.py`, only in the chat where you make the r
 
 ## panelready-ledger
 
-Read this when the user wants a progress report or an update for their adviser (or coach, instructor or groupmates), a Word copy of their readiness, or their defense card.
+Read this when the user wants a progress report or an update for their adviser (or coach, instructor or groupmates), a Word copy of their readiness, their defense card, or their saved answers in Word.
 
 ### Progress report
 1. Run readiness first, as SKILL.md says under **Running**, and act on its warnings, so the report counts every weak spot.
@@ -30,5 +30,12 @@ Every Word copy of the thesis map comes with `.defense/defense-card.docx`: one p
 python3 <this skill's folder>/scripts/render.py .defense/thesis-map.md
 ```
 
+### Their own answers
+If the student keeps their answers (`.defense/answers.md`, see `panelready-check`), the same script turns them into `.defense/answers.docx`, the latest SOLID answer to each question in their own words, by chapter, to read the night before:
+```
+python3 <this skill's folder>/scripts/render.py .defense/answers.md
+```
+It reads the ledger next to the file and marks any answer the thesis changed under after it was given. Do not read `answers.md` yourself or retell the answers: the Word copy is for the student.
+
 ### In a chat app
-Run the attached `render.py` on the uploaded `ledger.md` (with `--map thesis-map.md`), or on `thesis-map.md` for the card, and give the user the file it writes to download. If it says `readiness.py` is missing, ask the user to attach `readiness.py` in this chat as well. Without a Python tool, say that the Word files need one.
+Run the attached `render.py` on the uploaded `ledger.md` (with `--map thesis-map.md`), on `thesis-map.md` for the card, or on `answers.md` (with `ledger.md` beside it), and give the user the file it writes to download. If it says `readiness.py` is missing, ask the user to attach `readiness.py` in this chat as well. Without a Python tool, say that the Word files need one.

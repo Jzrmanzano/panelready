@@ -4,6 +4,7 @@
 Usage: python3 render.py .defense/thesis-map.md [-o .defense/thesis-map.docx]   (Windows: py -3 render.py ...)
        python3 render.py .defense/revisions.md
        python3 render.py .defense/ledger.md [--map .defense/thesis-map.md]
+       python3 render.py .defense/answers.md
 
 Standard library only. A thesis map gives two files:
 - thesis-map.docx: objectives, fixes and weak spots first, every item with its page, in Word
@@ -14,7 +15,8 @@ A revision matrix (a file whose title is "Revision Matrix") becomes the table sc
 after a defense: each panel comment, the action taken and the page, grouped by panelist, with a
 signature line for each panel member. The ledger becomes progress-report.docx, for the adviser:
 readiness per chapter, the fix items still open and the drill list. It needs readiness.py in
-this script's folder. All open in Word, Google Docs, WPS and LibreOffice, on a computer or a
+this script's folder. The student's saved answers (answers.md) become answers.docx, to read the
+night before: the latest SOLID answer per question, in their own words, by chapter. All open in Word, Google Docs, WPS and LibreOffice, on a computer or a
 phone. A script writes them, so they cost the AI no tokens beyond this command.
 """
 import argparse
@@ -848,6 +850,90 @@ PRACTICE = {"solid": ("Solid", "ok"), "shaky": ("Shaky", "partial"), "failed": (
 DRILL_LIMIT = 10
 
 
+# ---------------------------------------------------------------- the student's own answers
+
+ANSWER_LINE = re.compile(r"^[-*]\s*(chapter|severity|question|session|answer)\s*:\s*(.*)$", re.I)
+
+
+def is_answers(md):
+    return parse(md)[0].strip().lower().startswith("your answers")
+
+
+def answer_records(sections):
+    """The latest saved answer per question. Each section is headed by its QID, with Chapter, Severity, Question,
+    Session and Answer lines; the answer runs to the end of the section. A question saved again later in the file
+    replaces the earlier one, so the file can grow by appending."""
+    latest = OrderedDict()
+    for qid, lines in sections:
+        rec, key = {"qid": qid.strip()}, None
+        for line in lines:
+            m = ANSWER_LINE.match(line.strip())
+            if m and key != "answer":
+                key = m.group(1).lower()
+                rec[key] = m.group(2).strip()
+            elif key == "answer":
+                rec["answer"] += "\n" + line.rstrip()
+        if rec.get("answer", "").strip():
+            latest.pop(rec["qid"], None)
+            latest[rec["qid"]] = rec
+    return list(latest.values())
+
+
+def changed_since(ledger_path, recs):
+    """{QID: "RESET" or "RETIRED"} for each saved answer the thesis changed under after it was given, from the
+    ledger next to the answers. Empty without a ledger or readiness.py."""
+    if not os.path.isfile(ledger_path):
+        return {}
+    try:
+        import readiness
+    except ImportError:
+        return {}
+    attempts = readiness.parse(ledger_path)["attempts"]
+    out = {}
+    for rec in recs:
+        rows = [a for a in attempts if a["qid"] == rec["qid"]]
+        saved = [i for i, a in enumerate(rows) if a["session"] == rec.get("session") and a["grade"] == "SOLID"]
+        later = [a["grade"] for a in rows[saved[-1] + 1:] if a["grade"] in readiness.EVENTS] if saved else []
+        if later:
+            out[rec["qid"]] = later[-1]
+    return out
+
+
+def answers_document(md, changed):
+    _, sections = parse(md)
+    recs = answer_records(sections)
+
+    def order(rec):
+        m = re.search(r"\d+", rec.get("chapter", ""))
+        return (int(m.group()) if m else 99, {"high": 0, "med": 1, "low": 2}.get(rec.get("severity", "").lower(), 3))
+
+    out = [para(run("Your answers"), style="Title"),
+           para(run("Your own words from answers graded SOLID in practice, the latest for each question. Read them the "
+                    "night before to remember what you said, not to recite it.", color=MUTED), after=120)]
+    if not recs:
+        out.append(para(run("No answers saved yet.", italic=True, color=MUTED)))
+    chapter = None
+    for rec in sorted(recs, key=order):
+        ch = rec.get("chapter", "").strip() or "Other questions"
+        if ch != chapter:
+            out.append(para(run(re.sub(r"^Ch\s*(\d+)$", r"Chapter \1", ch)), style="Heading1"))
+            chapter = ch
+        sev = rec.get("severity", "").strip().lower()
+        head = (severity_run(sev) if sev in SEVERITY else "") + runs(rec.get("question") or rec["qid"], bold=True)
+        out.append(para(head, keep_next=True, before=160, after=60))
+        if rec["qid"] in changed:
+            note = ("The thesis changed under this question after you gave this answer. Check it against the thesis "
+                    "before you rely on it." if changed[rec["qid"]] == "RESET" else
+                    "This question was retired after you gave this answer: the thesis no longer has what it asked about.")
+            out.append(para(badge("Check again", "partial") + run(" " + note, size=SMALL), keep_next=True, after=60))
+        for text in re.split(r"\n\s*\n", rec["answer"].strip()):
+            out.append(para(run(" ".join(text.split())), keep_next=True, after=60))
+        out.append(para(run("%s · SOLID in session %s" % (rec["qid"], rec.get("session") or "?"), color=MUTED,
+                            size=SMALL), after=120))
+    return "Your answers", ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="%s" xmlns:r="%s">'
+                            "<w:body>%s%s</w:body></w:document>" % (W_NS, R_NS, "".join(out), SECTION_XML))
+
+
 def is_ledger(md):
     return (parse(md)[0].strip().lower().startswith("defense ledger")
             or re.search(r"^\|\s*QID\s*\|\s*Chapter\s*\|\s*Severity\s*\|", md, re.M | re.I) is not None)
@@ -1064,9 +1150,9 @@ def read_md(path):
 
 
 def main(argv):
-    ap = argparse.ArgumentParser(prog="render.py", description="Turn a PanelReady thesis map, revision matrix or ledger into Word documents.")
+    ap = argparse.ArgumentParser(prog="render.py", description="Turn a PanelReady thesis map, revision matrix, ledger or saved answers into Word documents.")
     ap.add_argument("source", metavar="file", help="the thesis map (.defense/thesis-map.md), the revision matrix "
-                    "(.defense/revisions.md) or the ledger (.defense/ledger.md)")
+                    "(.defense/revisions.md), the ledger (.defense/ledger.md) or the saved answers (.defense/answers.md)")
     ap.add_argument("-o", "--out", help="where to write it (default: next to the file, .docx)")
     ap.add_argument("--map", help="with the ledger: the thesis map that lists the fix items (default: thesis-map.md next to the ledger)")
     ap.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today(),
@@ -1081,6 +1167,12 @@ def main(argv):
     if is_matrix(md):
         title, document_xml = matrix_document(md)
         save(args.out or os.path.splitext(args.source)[0] + ".docx", title, document_xml, "revision matrix", "Revision matrix")
+        return
+    if is_answers(md):
+        changed = changed_since(os.path.join(folder, "ledger.md"), answer_records(parse(md)[1]))
+        title, document_xml = answers_document(md, changed)
+        save(args.out or os.path.splitext(args.source)[0] + ".docx", title, document_xml, "your answers",
+             "PanelReady: your answers")
         return
     if is_ledger(md):
         map_path = args.map or os.path.join(folder, "thesis-map.md")

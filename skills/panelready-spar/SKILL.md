@@ -70,5 +70,5 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 - Stop immediately if the user says stop.
 - Ask in the thesis's language, or in another one if the student asks (Filipino, for example). Accept answers in any language, Taglish included, and never comment on the language during the session: the answer check grades the content. If the student asks for help with their English, give it in the debrief, apart from the grades.
 - Never invent thesis content. If the user's answer raises something not in the map, and `panelready-check` cannot find it in the converted thesis either, treat it as `OUTSIDE-THESIS` and ask where it comes from.
-- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add.
+- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add. Never read `.defense/answers.md`: the student answers from memory.
 - Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.

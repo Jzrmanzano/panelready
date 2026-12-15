@@ -233,6 +233,10 @@ const PARTS = {
     title: 'a pre-defense (pre-oral or pre-final: some results in, others still to come)',
     use: 'add it to the Project files only while you prepare for a pre-defense (in Gemini, attach it in each chat)',
   },
+  answers: {
+    title: 'keeping your own SOLID answers for the night before',
+    use: 'add it to the Project files only if you want to keep your answers (in Gemini, attach it in each practice chat)',
+  },
   'real-panel': {
     title: 'your real panel, once you know its members',
     use: 'add it to the Project files only once you know your panel (in Gemini, attach it in each chat)',

@@ -46,6 +46,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
    - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
    - One line saying which QID the attempt was logged under.
+7. If the student keeps their answers for the night before (`.defense/answers.md` exists, `panelready-answers.md` is in a chat app's Project, or they ask to keep them), read `parts/answers.md` in this skill's folder and follow it.
 
 ## Follow-ups in a mock panel
 A panel question and its follow-ups are one attempt: grade the whole exchange once, after the last follow-up, and log one row.

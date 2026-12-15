@@ -18,6 +18,7 @@ Files that only some chats or some students need are separate, so other chats do
 - `panelready-feasibility.md`, for feasibility studies (market, technical, management and financial studies of a business or project): add it to the Project files only if the thesis is a feasibility study (in Gemini, attach it in each chat).
 - `panelready-proposal.md`, for a proposal defense (a thesis with no results yet): add it to the Project files only while you prepare for a proposal defense (in Gemini, attach it in each chat).
 - `panelready-pre-defense.md`, for a pre-defense (pre-oral or pre-final: some results in, others still to come): add it to the Project files only while you prepare for a pre-defense (in Gemini, attach it in each chat).
+- `panelready-answers.md`, for keeping your own SOLID answers for the night before: add it to the Project files only if you want to keep your answers (in Gemini, attach it in each practice chat).
 - `panelready-real-panel.md`, for your real panel, once you know its members: add it to the Project files only once you know your panel (in Gemini, attach it in each chat).
 - `panelready-talk.md`, for the spoken presentation (a script or rehearsal transcript, and the time limit): attach it, with `talk.py`, only in the chat where you check your talk.
 - `panelready-update.md`, for a revised thesis (intake update mode): attach it, with `panelready-intake.md`, only in the chat where intake updates the map for a revised thesis.
@@ -125,7 +126,7 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 - Stop immediately if the user says stop.
 - Ask in the thesis's language, or in another one if the student asks (Filipino, for example). Accept answers in any language, Taglish included, and never comment on the language during the session: the answer check grades the content. If the student asks for help with their English, give it in the debrief, apart from the grades.
 - Never invent thesis content. If the user's answer raises something not in the map, and `panelready-check` cannot find it in the converted thesis either, treat it as `OUTSIDE-THESIS` and ask where it comes from.
-- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add.
+- Read the map and ledger once, at the start of the session, not before every question: they do not change except for the rows you add. Never read `.defense/answers.md`: the student answers from memory.
 - Remind the user once, in the debrief, that this is practice and their adviser's guidance comes first.
 
 ---
@@ -176,6 +177,7 @@ Panels often catch a student contradicting their own thesis, quoting the wrong n
    - **Fix**: what the student should say instead, in plain guidance. Do not write a full model answer unless the student asks. If they ask, build it only from map items and cite them.
    - If the answer touched a listed limitation or scope exclusion, point to it (`L2`, `S1`). Naming a limitation first is usually a strong move.
    - One line saying which QID the attempt was logged under.
+7. If the student keeps their answers for the night before (`.defense/answers.md` exists, `panelready-answers.md` is in a chat app's Project, or they ask to keep them), read `parts/answers.md` in this skill's folder and follow it.
 
 ### Follow-ups in a mock panel
 A panel question and its follow-ups are one attempt: grade the whole exchange once, after the last follow-up, and log one row.
