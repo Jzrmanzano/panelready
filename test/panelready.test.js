@@ -293,6 +293,24 @@ test('readiness.py warns about an unknown label and does not count SUPPORTED or 
   assert.match(out, /Line \d+: unknown label 'VAGUE'\. Use: CONTRADICTS, NUMBER-MISMATCH, UNSUPPORTED, OVERCLAIM, OUTSIDE-THESIS, EVASION, INCOMPLETE, or '-' for none\./);
 });
 
+test('readiness.py: two SOLIDs count only on different days, except the day before the defense or on it', { skip: noPython }, () => {
+  const bank = 'Chapters: Ch3\n\nDefense date: 2026-12-20\n\n' + BANK +
+    '| Q-a | Ch3 | high | M1 | a? |\n| Q-b | Ch3 | high | M2 | b? |\n| Q-c | Ch3 | high | M3 | c? |\n\n';
+  const rows = [
+    '| Q-a | Ch3 | high | same day | 2026-12-10-a | SOLID | - | |',
+    '| Q-a | Ch3 | high | same day | 2026-12-10-b | SOLID | - | |',
+    '| Q-b | Ch3 | high | two days | 2026-12-10-a | SOLID | - | |',
+    '| Q-b | Ch3 | high | two days | 2026-12-11-a | SOLID | - | |',
+    '| Q-c | Ch3 | high | day before | 2026-12-19-a | SOLID | - | |',
+    '| Q-c | Ch3 | high | day before | 2026-12-19-b | SOLID | - | |',
+  ].join('\n') + '\n';
+  const out = runReadiness(bank + LOG8 + rows, ['--today', '2026-12-19']).stdout;
+  assert.match(out, /Ch3 +3 +2 +1 +0 +0 +0 +NOT READY/, 'Q-a is not solid yet; Q-b and Q-c are');
+  assert.match(out, /Q-a \[shaky, high\] same day \(solid twice on one day: answer it again on another day\)/);
+  const noDate = runReadiness(bank.replace('Defense date: 2026-12-20', 'Defense date:') + LOG8 + rows).stdout;
+  assert.match(noDate, /Ch3 +3 +1 +2 /, 'without a defense date, only Q-b is solid');
+});
+
 test('readiness.py counts INCOMPLETE as a label and reports it as a pattern', { skip: noPython }, () => {
   const rows = '| Q-a | Ch3 | high | size | s1 | SHAKY | INCOMPLETE | |\n| Q-b | Ch4 | high | time | s2 | SHAKY | INCOMPLETE, OVERCLAIM | |\n';
   const r = runReadiness('Chapters: Ch3, Ch4\n\n' + LOG8 + rows);
@@ -336,7 +354,7 @@ test('readiness.py --team checks self-ratings against each member\'s practice an
   assert.match(out, /Team coverage/);
   assert.match(out, /Development method +M1 +2 +1 +1 +Ana only: single point of failure\n/);
   assert.match(out, /Survey sample size +M2, N1 +0 +2->1 +1 +nobody: blind spot\n/, 'Ben rated 2 but failed (names match in any case)');
-  assert.match(out, /Timed trial sampling +M4, N5 +1 +0 +1->2 +Carla only: single point of failure\n/, 'solid in two sessions counts as 2');
+  assert.match(out, /Timed trial sampling +M4, N5 +1 +0 +1->2 +Carla only: single point of failure\n/, 'solid on two different days counts as 2');
   assert.match(out, /Enrollment time +C1, N3, N4 +2 +2 +2 +Ana, Ben, Carla\n/, 'a SHAKY answer does not change a rating');
   assert.match(out, /Ben, Survey sample size: rated 2, but failed Q-size in practice\. Counted as 1\./);
   assert.match(out, /Carla, Timed trial sampling: rated 1, but solid on Q-trial in practice\. Counted as 2\./);

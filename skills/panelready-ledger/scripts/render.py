@@ -881,7 +881,7 @@ def countdown_text(rd, questions, defense, today):
 def report_document(ledger_path, map_md, map_name, today):
     rd = load_readiness()
     led = rd.parse(ledger_path)
-    questions = rd.build_questions(led["bank"], led["attempts"])
+    questions = rd.build_questions(led["bank"], led["attempts"], rd.parse_date(led["defense"]))
     _, sections = parse(map_md or "")
     meta = meta_dict(section_lines(sections, "meta"))
     title = meta.get("title", "")
@@ -926,8 +926,8 @@ def report_document(ledger_path, map_md, map_name, today):
                         rows, {i: "center" for i in range(1, 6)}))
     else:
         out.append(para(run("No questions in the ledger yet.", italic=True, color=MUTED)))
-    out.append(para(run("A chapter is ready when each of its high-severity questions was answered solidly in two "
-                        "different sessions and no question in it failed. To practice: questions not practiced yet, and "
+    out.append(para(run("A chapter is ready when each of its high-severity questions was answered solidly on two "
+                        "different days and no question in it failed. To practice: questions not practiced yet, and "
                         "questions to practice again because the thesis changed under them.", color=MUTED, size=SMALL)))
 
     fixes = records(section_lines(sections, "fix before"))
@@ -975,7 +975,7 @@ def report_document(ledger_path, map_md, map_name, today):
                             "weeks; higher severity first." if review else "Failed questions first, then questions with "
                             "no valid answer yet, then shaky ones; higher severity first.", color=MUTED, size=SMALL)))
     else:
-        out.append(para(run("Nothing left to drill: every question was answered solidly in two different sessions.",
+        out.append(para(run("Nothing left to drill: every question was answered solidly on two different days.",
                             color=MUTED)))
 
     out.append(para(run("Made by PanelReady from %s%s on %s. Readiness means the student's practice answers are "

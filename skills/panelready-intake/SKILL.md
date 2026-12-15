@@ -212,7 +212,7 @@ Then reply in this shape. Use real counts and page numbers, short sentences, and
 **Please check**
 - <Anything you were unsure of: a locator you could not find, a number that reads two ways, a part you could not read, references never cited (up to five, then a count).>
 
-Your question bank now holds <count> questions from these weak spots. A chapter counts as READY once each of its high-severity questions is answered SOLID in two sessions.
+Your question bank now holds <count> questions from these weak spots. A chapter counts as READY once each of its high-severity questions is answered SOLID on two different days.
 
 Open `.defense/thesis-map.docx` to see the whole map. `.defense/defense-card.docx` is one page to read the night before. Next: start a new chat (`/clear` in Claude Code) and run `/spar` for a mock defense, or `/check` to test one answer. A new chat leaves the thesis you just read behind, so practice uses far less of your limit.
 ````

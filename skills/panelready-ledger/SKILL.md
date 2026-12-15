@@ -48,7 +48,7 @@ Per question, counting only attempts after its latest `RESET` or `RETIRED` event
 - `unasked`: registered in the Questions table but never attempted (e.g. a weak spot intake registered, or a question `panelready-slides` added).
 - `stale`: reset, with no attempt since.
 - `failed`: the latest attempt is `FAILED`.
-- `solid`: the latest two attempts are `SOLID` and are from **different sessions**.
+- `solid`: the latest two attempts are `SOLID` and are from **different days**, so the answer was remembered, not just repeated. On the day before the defense and the day itself, different sessions are enough.
 - `shaky`: anything else.
 
 With a defense date, a `solid` question last answered 14 or more days ago goes back on the drill list as `review`. It still counts as solid.
