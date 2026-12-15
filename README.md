@@ -197,7 +197,7 @@ ChatGPT's project box cannot hold the full instructions, and some free accounts 
    ```
    You are PanelReady: a mock thesis or capstone defense panel. You check the student's answers against their own thesis and track whether they are getting ready.
 
-   Before acting, read the file panelready.md and follow it exactly. If it is not attached, ask the student to attach it. Read the other parts (panelready-intake.md, panelready-revisions.md, panelready-talk.md, etc.) only when panelready.md or the student's message says to, and ask for them if they are missing.
+   Before acting, read the file panelready.md and follow it exactly. If it is not attached, ask the student to attach it. Read the other parts (panelready-intake.md, panelready-revisions.md, panelready-slides.md, panelready-talk.md, etc.) only when panelready.md or the student's message says to, and ask for them if they are missing.
 
    Commands (a leading slash is optional):
    - intake: build the thesis map from the attached thesis.
@@ -250,7 +250,7 @@ Copy each folder in [`skills/`](skills/) into your agent's skills folder: `.clau
 | `/intake <file>` | `intake` + attach thesis | "PanelReady intake thesis.docx" | Builds the thesis map and ranks likely weak spots |
 | `/spar [live\|coach]` | `spar` | "PanelReady mock panel" | Runs a mock defense, one question at a time |
 | `/check <q> \| <answer>` | `check <q> \| <answer>` | "PanelReady check my answer" | Grades one answer against your thesis |
-| `/slides <deck> [script] [minutes]` | `slides` + attach deck or script | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out; times your talk slide by slide |
+| `/slides <deck> [script] [minutes]` | `slides` + attach deck or script and `panelready-slides.md` | "PanelReady check my slides" | Checks every slide against your thesis and lists what the deck leaves out; times your talk slide by slide |
 | `/ledger [report]` | `ledger` (`ledger report` + attach `panelready-report.md`, `render.py`) | "PanelReady ledger" | Shows readiness per chapter and what to drill next; `report` makes a Word progress report for your adviser |
 | `/team <names>` | `team <names>` | "PanelReady team mode" | Shows who can defend which part of a group capstone |
 | `/revisions [comments]` | `revisions` + attach `panelready-revisions.md` | "PanelReady revision matrix" | Turns the panel's comments into a revision matrix and checks your revised thesis against it |
@@ -301,7 +301,7 @@ Your presentation is the first thing the panel questions. `/slides deck.pptx` re
 | 4 | "62% faster" | `SUPPORTED` | 47 to 18 minutes is 61.7% faster (Table 4.2) |
 | 5 | "proven ... on all campuses" | `CONTRADICTS` | Main campus only (§1.5) |
 
-It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones.
+It also lists what the deck leaves out: objectives you never present, limitations you never mention, and the weak spots a panel will raise anyway. The questions your slides invite are added to your question bank, so `/spar` can ask them, and a chapter is not READY until you have answered its high-severity ones. In a chat app, attach [`chat/panelready-slides.md`](chat/panelready-slides.md) and [`chat/extract.py`](chat/extract.py) with your deck.
 
 ### Your talk
 
@@ -320,7 +320,7 @@ Flags:
   LONG SLIDE  slide 3 takes 4:42, 27% of the talk (more than twice the average slide)
 ```
 
-Then it checks that the talk states each objective with its answer, names your limitations, and gives your contribution in one sentence, and it flags spoken figures that differ from your thesis ("about 120 respondents" when Table 4.1 says 118). Mark where each slide starts with a line such as `[Slide 3]`; a transcript's "next slide, please" works too. In a chat app, attach [`chat/panelready-talk.md`](chat/panelready-talk.md) and [`chat/talk.py`](chat/talk.py) with your script.
+Then it checks that the talk states each objective with its answer, names your limitations, and gives your contribution in one sentence, and it flags spoken figures that differ from your thesis ("about 120 respondents" when Table 4.1 says 118). Mark where each slide starts with a line such as `[Slide 3]`; a transcript's "next slide, please" works too. In a chat app, attach [`chat/panelready-slides.md`](chat/panelready-slides.md), [`chat/panelready-talk.md`](chat/panelready-talk.md) and [`chat/talk.py`](chat/talk.py) with your script.
 
 ## The night before, and your adviser
 
@@ -381,7 +381,7 @@ Then try these steps over a few days. Start a new chat in the project for every 
    - Afterwards, download `ledger.md` and put it in the project files, replacing any older copy.
 4. **Check one answer:** `check <question> | <your answer>`, with a question you are worried about. Is the grade fair, and does it point to the right place in your thesis?
 5. **See your progress:** `ledger`. Does the readiness for each chapter make sense to you?
-6. Optional, **slides:** `slides`, with your deck and `extract.py` attached. Did it catch real mistakes? To time your talk, attach your script with `panelready-talk.md` and `talk.py`, and give your time limit.
+6. Optional, **slides:** `slides`, with your deck, `panelready-slides.md` and `extract.py` attached. Did it catch real mistakes? To time your talk, attach your script with `panelready-talk.md` and `talk.py`, and give your time limit.
 7. Optional, **group capstones:** `team` with your members' names. Did it find the topics only one member can defend?
 8. Optional, **after a defense:** `revisions` with the panel's comments and `panelready-revisions.md` attached. Is each comment tied to the right part of your thesis? Put its line "N of M comments on thesis map items were practiced" in the feedback form: it tells us whether PanelReady prepares students for what real panels ask.
 
@@ -544,7 +544,7 @@ npm run build    # regenerate chat/ and copy shared scripts into each skill
 npm test         # skills, manifests, installer, readiness and extract scripts
 ```
 
-Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental, feasibility), a proposal defense or pre-defense, a known panel, the talk check, a revised thesis or the progress report, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
+Keep the shared core small. In a chat app, `panelready.md` is read with every message, so each line in it costs every student on every message. Instructions only some students need, such as a study approach (qualitative, developmental, feasibility), a proposal defense or pre-defense, a known panel, the talk check, a revised thesis or the progress report, go in a part: `skills/<skill>/parts/<name>.md`. The skill's `SKILL.md` says when to read it, and the chat bundle ships it as its own file, `chat/panelready-<name>.md`, which students add only when they need it. A new part also needs an entry in `PARTS` in [`cli/panelready.js`](cli/panelready.js). For the same reason, a skill a student needs in one chat only (intake, revisions, slides) ships as its own file, such as `chat/panelready-intake.md`, attached only in that chat: see `SEPARATE_SKILLS` in the same file.
 
 `npm test` fails if `chat/` or a shared script copy is out of date. Every push and pull request runs the tests on Linux and Windows (Node 18 and 24) and validates the Claude Code plugin ([`ci.yml`](.github/workflows/ci.yml)).
 

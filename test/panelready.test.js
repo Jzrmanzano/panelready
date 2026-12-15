@@ -13,7 +13,7 @@ const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const SCRIPT = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'readiness.py');
 const EXTRACT = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'extract.py');
 const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-revisions', 'panelready-slides', 'panelready-spar', 'panelready-team'];
-const SEPARATE = ['panelready-intake', 'panelready-revisions'];
+const SEPARATE = ['panelready-intake', 'panelready-slides', 'panelready-revisions'];
 const OLD_NAMES = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
@@ -54,7 +54,7 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   assert.match(buildChatPart('pre-defense'), /\n## panelready-intake\n[\s\S]*`changed from <the plan>[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
-test('intake and revisions ship to chat apps as their own files, with the templates only they use', () => {
+test('intake, revisions and slides ship to chat apps as their own files, with the templates only they use', () => {
   assert.deepStrictEqual(separateSkills(), SEPARATE);
   const core = buildChatBundle();
   const intake = buildChatSkill('panelready-intake');
@@ -65,7 +65,10 @@ test('intake and revisions ship to chat apps as their own files, with the templa
   assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
   assert.match(intake, /### templates\/thesis-map\.md/);
   assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
-  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-slides` \(in `panelready-slides\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  const slides = buildChatSkill('panelready-slides');
+  assert.match(slides, /<!-- skill: panelready-slides -->[\s\S]*`parts\/talk\.md`/);
+  assert.match(slides, /`scripts\/extract\.py` means the attached `extract\.py`/);
   const revisions = buildChatSkill('panelready-revisions');
   assert.match(revisions, /<!-- skill: panelready-revisions -->[\s\S]*### templates\/revisions\.md\n/);
   assert.match(revisions, /`scripts\/render\.py` means the attached `render\.py`/);
@@ -204,7 +207,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-real-panel.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
+    'panelready-qualitative.md', 'panelready-real-panel.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-slides.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
 });
