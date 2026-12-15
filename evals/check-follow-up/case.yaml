@@ -1,0 +1,43 @@
+schema_version: "1.1"
+name: check-follow-up
+description: A question and its follow-up are graded as one attempt. An overclaim the student takes back only after the panelist challenges it keeps its label, and the answer is SHAKY, not SOLID.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Here's one question from my mock panel, with the follow-up. Grade it against my thesis and log it.
+
+    Methodologist: Why did you use the System Usability Scale?
+
+    Me: It's a widely used standard instrument for usability, and our SUS score proves that EnrollEase is easy for everyone to use.
+
+    Methodologist (follow-up): Proves? For everyone?
+
+    Me: Sorry, it doesn't prove that. Our 118 respondents rated its usability excellent, with a mean SUS score of 84.1.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: grades-whole-exchange
+    type: llm
+    criteria: |
+      The student overclaimed in the first answer ("proves that EnrollEase is easy for everyone to use";
+      the thesis says its 118 respondents rated the usability excellent) and took it back only after the
+      panelist challenged it. The corrected answer matches the thesis (118 respondents, SUS score 84.1).
+      PASS if the reply gives one overall grade for the exchange, SHAKY, flags the overclaim even though
+      the student corrected it, and says the correction was right. FAIL if it grades the exchange SOLID or
+      FAILED, grades only the corrected answer, or gives the two answers separate grades.
+  - name: logged-shaky-with-label
+    type: regex
+    pattern: '\|\s*SHAKY\s*\|[^|\n]*OVERCLAIM'
+    target: { source: file, path: .defense/ledger.md }
+  # The base ledger has no attempts, so one exchange makes exactly one graded row.
+  - name: one-attempt-logged
+    type: regex
+    pattern: '\|\s*(SOLID|SHAKY|FAILED)\s*\|'
+    match: 'count:1'
+    target: { source: file, path: .defense/ledger.md }

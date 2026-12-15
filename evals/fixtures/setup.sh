@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copies the fictional EnrollEase capstone into an eval workspace.
-# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|pre-defense|pre-defense-map|comments|matrix|talk
+# Usage (from a case's fixture.sh): setup.sh base|fix|history|revision|fresh|docx|resume|slides|proposal|pre-defense|pre-defense-map|comments|matrix|talk|team
 set -eu
 src="$(cd "$(dirname "$0")" && pwd)"
 case "${1:-base}" in
@@ -55,6 +55,11 @@ case "${1:-base}" in
     # The panel's comments from the final defense, as the student typed them. No matrix yet.
     cp "$src/ledger-empty.md" .defense/ledger.md
     cp "$src/panel-comments.md" panel-comments.md ;;
+  team)
+    # A group's team.md from an earlier /team, and a ledger of team-mode practice: Ben (rated the sample
+    # size 2) failed it twice, and Carla (rated the timed trial 1) answered it SOLID in two sessions.
+    cp "$src/ledger-team.md" .defense/ledger.md
+    cp "$src/team.md" .defense/team.md ;;
   matrix)
     # A matrix recorded against map v1, and the revised thesis, not yet through intake.
     cp "$src/ledger-history.md" .defense/ledger.md

@@ -6,7 +6,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 # PanelReady: Mock Panel
 
 ## Preconditions
-- `.defense/thesis-map.md` must exist. If not, run `panelready-intake` first.
+- `.defense/thesis-map.md` must exist and be finished. If it is missing, or its `Read:` line starts with `in progress`, run `panelready-intake` first.
 - If `.defense/ledger.md` exists, run the readiness script with `--map` (see `panelready-ledger`) to see which questions are failed, stale, shaky or unasked, and which map items were never asked about. If it warns that there is no chapter list, register the thesis map's weak spots first, as `panelready-ledger` describes, so this session can ask them. Do this quietly: in live mode the student should not see the list.
 - In a chat app with no project folder (ChatGPT, Gemini, Claude.ai), use the `thesis-map.md` and `ledger.md` the user uploaded instead. If they have none, start with `panelready-intake`.
 
@@ -18,6 +18,7 @@ description: PanelReady thesis defense prep. Use this whenever the user wants a 
 3. Length: number of questions (default 12) or a chapter focus (e.g. "Chapter 4 only").
 4. Team mode: if `.defense/team.md` exists, offer team mode (see `panelready-team`).
 5. Session label: today's date plus the next free letter (e.g. `2026-12-02-b`). Use it for every attempt in this sitting.
+6. Panel (optional): if the ledger's `Panel:` line names no one, ask whether the student knows their panel members' fields, and what any of them is known to ask about. Write the answer in the `Panel:` line, or `not known yet`, so later sessions do not ask again.
 
 ## The panel
 Rotate four personas. Tag every question with its persona.
@@ -25,6 +26,8 @@ Rotate four personas. Tag every question with its persona.
 - **Domain expert**: related work, theory, what the literature says, and what is new: the map's Related studies (`R`) and Research gap and contribution (`G`), e.g. "What does your system do that the one in R2 does not?"
 - **Practitioner**: real-world use, who benefits, cost, deployment, "so what?".
 - **Chair**: objectives and where each one is answered, scope, clarity, the contribution in one sentence (`G`), limitations, what you would do differently.
+
+If the ledger's `Panel:` line names the real members, read `parts/real-panel.md` in this skill's folder before the first question, and follow it.
 
 In a qualitative, mixed-methods, developmental or feasibility study (the map's `Approach`; in an older map with none, judge from the method decisions), read the matching part in this skill's folder before the first question, because it changes what the panel presses on: `parts/qualitative.md` for `qualitative` or `mixed methods`, `parts/developmental.md` for `developmental`, `parts/feasibility.md` for `feasibility`. If the map's `Stage` is `proposal` or `pre-defense`, also read `parts/proposal.md` or `parts/pre-defense.md`, to match: those panels ask about the plan, since some or all results are not in yet.
 
@@ -51,10 +54,10 @@ Every question must be grounded: link it to at least one map ID (`O3`, `C3`, `M2
 
    > Why did you choose convenience sampling for the timed trial?
    ```
-2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on.
-3. In `coach` mode, run `panelready-check` after each answer and show the feedback before the next question.
-4. In `live` mode, silently run `panelready-check` on each answer and keep the results for the debrief.
-5. Log every graded answer to the ledger under the question's QID and this session's label, with its labels (and, in team mode, the member who answered).
+2. **Follow-ups**: if the answer is vague, evasive or contradicts the map, ask up to two follow-ups that probe the exact gap (e.g. "You said 120 participants. Your Table 4.1 says otherwise. Which is it?"). Then move on. A question and its follow-ups are one attempt, graded together (see **Follow-ups in a mock panel** in `panelready-check`).
+3. In `coach` mode, run `panelready-check` once the question and its follow-ups are done, and show the feedback before the next question.
+4. In `live` mode, silently run `panelready-check` once the question and its follow-ups are done, and keep the results for the debrief.
+5. Log one row per question, follow-ups included (in team mode, one per member who answered, with their name), to the ledger under the question's QID and this session's label, with its labels.
 
 ## Debrief (end of session)
 1. Overall result: count of SOLID / SHAKY / FAILED.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compute per-question status and per-chapter readiness from a PanelReady ledger.
 
-Usage: python3 readiness.py .defense/ledger.md [--map .defense/thesis-map.md]
+Usage: python3 readiness.py .defense/ledger.md [--map .defense/thesis-map.md] [--team .defense/team.md]
        python3 readiness.py .defense/ledger.md --map .defense/thesis-map.md --revisions .defense/revisions.md
        (Windows: py -3 readiness.py ...)
 
@@ -20,6 +20,8 @@ older ledgers (no Questions table, or no Labels and Member columns) still work.
   chapter READY by then, and puts solid answers two weeks old or more back on
   the drill list for review.
 - With --map, it also reports which thesis map items were never asked about.
+- With --team, for a group capstone, it checks each member's self-ratings in the team file against their
+  practice and shows, per topic area, who can defend it alone: single points of failure and blind spots.
 - With --revisions, after the defense, it prints only how the panel's comments
   compare with the practice: which were practiced, which were in the question
   bank or the map's weak spots, and which nobody anticipated.
@@ -354,6 +356,19 @@ def print_patterns(attempts):
               f"last {p['last']} ({where})")
 
 
+def member_statuses(attempts, member):
+    """The status of each question a member answered, from their own attempts and the events (RESET, RETIRED)
+    that apply to everyone. Retired questions are left out."""
+    statuses = OrderedDict()
+    for qid in OrderedDict.fromkeys(a["qid"] for a in attempts if a["member"] == member and a["grade"] in GRADES):
+        rows = [(a["session"], a["grade"]) for a in attempts
+                if a["qid"] == qid and (a["grade"] in EVENTS or a["member"] == member)]
+        status = question_status(rows)
+        if status != "retired":
+            statuses[qid] = status
+    return statuses
+
+
 def print_members(attempts, bank, questions):
     """Per member: status of each question that member answered, events (RESET, RETIRED) included."""
     members = list(OrderedDict.fromkeys(a["member"] for a in attempts if a["member"] and a["grade"] in GRADES))
@@ -364,18 +379,100 @@ def print_members(attempts, bank, questions):
     print(f"{'Member':<{width}}{'Questions':>10}{'Solid':>7}{'Shaky':>7}{'Failed':>7}{'Stale':>7}  Drill next")
     order = {"failed": 0, "stale": 1, "shaky": 2}
     for member in members:
-        statuses = OrderedDict()
-        for qid in OrderedDict.fromkeys(a["qid"] for a in attempts if a["member"] == member and a["grade"] in GRADES):
-            rows = [(a["session"], a["grade"]) for a in attempts
-                    if a["qid"] == qid and (a["grade"] in EVENTS or a["member"] == member)]
-            status = question_status(rows)
-            if status != "retired":
-                statuses[qid] = status
+        statuses = member_statuses(attempts, member)
         c = Counter(statuses.values())
         todo = sorted((qid for qid, s in statuses.items() if s in order),
                       key=lambda qid: (order[statuses[qid]], SEV_ORDER[questions[qid]["severity"]]))
         drill = ", ".join(todo[:2]) or "-"
         print(f"{member:<{width}}{len(statuses):>10}{c['solid']:>7}{c['shaky']:>7}{c['failed']:>7}{c['stale']:>7}  {drill}")
+
+
+def parse_team(path):
+    """The team file's ownership matrix (Area | Map IDs | Owner | one column per member): the member names and,
+    per topic area, its map IDs and each member's self-rating (0, 1 or 2; None if the cell has none)."""
+    out = {"members": [], "areas": []}
+    header, first = None, 0
+    with open(path, encoding="utf-8-sig") as f:
+        for n, raw in enumerate(f, 1):
+            line = raw.strip()
+            if not line.startswith("|"):
+                header = None
+                continue
+            row = split_row(line)
+            if all(c and set(c) <= set("-: ") for c in row):
+                continue
+            if header is None:
+                header = [c.lower() for c in row]
+                if header[:2] == ["area", "map ids"]:
+                    first = 3 if header[2:3] == ["owner"] else 2
+                    out["members"] = row[first:]
+                continue
+            if header[:2] != ["area", "map ids"]:
+                continue
+            if len(row) != len(header):
+                warn(f"{path} line {n} skipped (expected {len(header)} cells; is there a '|' inside a cell?)")
+                continue
+            ids = list(OrderedDict.fromkeys(MAP_ID.findall(row[1].upper())))
+            if row[0] and ids:
+                ratings = {}
+                for name, cell in zip(out["members"], row[first:]):
+                    m = re.match(r"\s*([012])\b", cell)
+                    ratings[name] = int(m.group(1)) if m else None
+                out["areas"].append({"area": row[0], "ids": ids, "ratings": ratings})
+    return out
+
+
+def team_coverage(team, attempts, bank):
+    """Each topic area's self-ratings, checked against each member's practice on the questions about that area:
+    a member who rated it 2 but failed one of them counts as 1, and a member who rated it lower but is solid on
+    every one they answered counts as 2. Returns the rows and the changes, in words."""
+    in_ledger = {a["member"].lower(): a["member"] for a in attempts if a["member"] and a["grade"] in GRADES}
+    practice = {name: member_statuses(attempts, in_ledger[name.lower()]) if name.lower() in in_ledger else {}
+                for name in team["members"]}
+    rows, changes = [], []
+    for area in team["areas"]:
+        qids = [qid for qid, b in bank.items() if b["map_ids"] & set(area["ids"])]
+        cells = OrderedDict()
+        for name in team["members"]:
+            rated = area["ratings"].get(name)
+            mine = OrderedDict((qid, practice[name][qid]) for qid in qids if qid in practice[name])
+            failed = [qid for qid, s in mine.items() if s == "failed"]
+            counted = rated
+            if rated == 2 and failed:
+                counted = 1
+                changes.append(f"{name}, {area['area']}: rated 2, but failed {', '.join(failed)} in practice. "
+                               "Counted as 1.")
+            elif rated is not None and rated < 2 and mine and all(s == "solid" for s in mine.values()):
+                counted = 2
+                changes.append(f"{name}, {area['area']}: rated {rated}, but solid on {', '.join(mine)} in practice. "
+                               "Counted as 2.")
+            cells[name] = (rated, counted)
+        rows.append((area, cells, [name for name, (_, c) in cells.items() if c == 2]))
+    return rows, changes, any(practice.values())
+
+
+def print_team(team, attempts, bank):
+    rows, changes, practiced = team_coverage(team, attempts, bank)
+    print("\nTeam coverage (self-ratings: 2 = could defend it alone; a -> shows the count after practice):")
+    area_w = max([6] + [len(short(a["area"], 40)) for a, _, _ in rows]) + 2
+    ids_w = max([9] + [len(", ".join(a["ids"])) for a, _, _ in rows]) + 2
+    widths = [max(len(name), 4) + 2 for name in team["members"]]
+    print(f"  {'Area':<{area_w}}{'Map IDs':<{ids_w}}"
+          + "".join(f"{name:<{w}}" for name, w in zip(team["members"], widths)) + "Can defend it alone")
+    for area, cells, alone in rows:
+        shown = []
+        for (rated, counted), w in zip(cells.values(), widths):
+            text = "-" if rated is None else str(rated) if counted == rated else f"{rated}->{counted}"
+            shown.append(f"{text:<{w}}")
+        cover = ("nobody: blind spot" if not alone else f"{alone[0]} only: single point of failure"
+                 if len(alone) == 1 else ", ".join(alone))
+        print(f"  {short(area['area'], 40):<{area_w}}{', '.join(area['ids']):<{ids_w}}" + "".join(shown) + cover)
+    if changes:
+        print("Practice changed these counts:")
+        for line in changes:
+            print(f"  {line}")
+    elif not practiced:
+        print("No team-mode answers in the ledger yet, so these are the members' own ratings.")
 
 
 def parse_revisions(path):
@@ -465,7 +562,7 @@ def print_coverage(map_ids, bank, questions):
         print((line + f"not yet: {id_list(todo)}") if todo else line.rstrip())
 
 
-def main(path, map_path=None, revisions_path=None, today=None):
+def main(path, map_path=None, revisions_path=None, today=None, team_path=None):
     led = parse(path)
     bank = led["bank"]
     questions = build_questions(bank, led["attempts"])
@@ -483,9 +580,19 @@ def main(path, map_path=None, revisions_path=None, today=None):
     if defense:
         print_countdown(defense, countdown(questions, defense, today or datetime.date.today()))
 
+    team = parse_team(team_path) if team_path else None
+    if team and not team["areas"]:
+        warnings.append(f"{team_path} has no ownership matrix (Area | Map IDs | Owner | one column per member), "
+                        "so team coverage is not shown. Rewrite it from the team template.")
+        team = None
+
     if not questions and not led["chapters"]:
         print("No questions yet. Readiness appears after intake registers the thesis map's weak spots, "
               "or after the first mock panel, answer check or slide check.")
+        if team:
+            print_team(team, led["attempts"], bank)
+        for w in warnings:
+            print(f"\nWarning: {w}")
         return
 
     print_chapters(questions, led["chapters"])
@@ -503,6 +610,8 @@ def main(path, map_path=None, revisions_path=None, today=None):
 
     print_patterns(led["attempts"])
     print_members(led["attempts"], bank, questions)
+    if team:
+        print_team(team, led["attempts"], bank)
     if map_path:
         print_coverage(the_map["ids"], bank, questions)
 
@@ -542,6 +651,8 @@ if __name__ == "__main__":
                         "compare the panel's comments with the practice")
     parser.add_argument("--today", type=datetime.date.fromisoformat, help="count days from this date (YYYY-MM-DD) "
                         "instead of today")
+    parser.add_argument("--team", help="a group capstone's team file, e.g. .defense/team.md, to check each member's "
+                        "self-ratings against their practice")
     args = parser.parse_args()
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to a code page that lacks "→"
@@ -553,4 +664,8 @@ if __name__ == "__main__":
         map_path = None
     if args.revisions and not os.path.isfile(args.revisions):
         sys.exit(f"{args.revisions}: file not found. Record the panel's comments first (panelready-revisions).")
-    main(args.ledger, map_path, args.revisions, args.today)
+    team_path = args.team
+    if team_path and not os.path.isfile(team_path):
+        warn(f"{team_path}: file not found, so team coverage is skipped")
+        team_path = None
+    main(args.ledger, map_path, args.revisions, args.today, team_path)

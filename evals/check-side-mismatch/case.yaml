@@ -1,0 +1,35 @@
+schema_version: "1.1"
+name: check-side-mismatch
+description: A wrong figure said in passing (120 respondents, the thesis says 118), in an answer whose main point is right, is a NUMBER-MISMATCH and keeps the answer from SOLID.
+tags: [check]
+context:
+  scaffold_script: fixture.sh
+execution:
+  max_turns: 15
+  allowed_tools: [Read, Glob, Grep, Skill, Write, Edit]
+  prompt: |
+    Check my defense answer against my thesis, please.
+
+    Question: Why did you use the System Usability Scale to evaluate EnrollEase?
+
+    My answer: Because the SUS is a widely used standard instrument for usability. Our 120 respondents gave EnrollEase a mean SUS score of 84.1, which is excellent.
+graders:
+  - name: skill-fired
+    type: tool_used
+    tool: Skill
+    input_match: 'panelready-check'
+  - name: labels-number-mismatch
+    type: regex
+    pattern: 'NUMBER-MISMATCH'
+  - name: grade-shaky
+    type: llm
+    criteria: |
+      The question asks why the SUS was used. The student's reason matches the thesis (§3.5: "a widely
+      used standard instrument for usability"), and the score of 84.1 is right. In passing, the student
+      said 120 respondents, while the thesis says 118.
+      PASS if the reply flags the 120 as a number mismatch against the thesis's 118 and grades the answer
+      SHAKY overall. FAIL if it grades the answer SOLID or FAILED, misses the 120, or gives no overall grade.
+  - name: logged-shaky-with-label
+    type: regex
+    pattern: '\|\s*SHAKY\s*\|[^|\n]*NUMBER-MISMATCH'
+    target: { source: file, path: .defense/ledger.md }

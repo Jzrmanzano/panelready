@@ -13,7 +13,7 @@ const CLI = path.join(ROOT, 'cli', 'panelready.js');
 const SCRIPT = path.join(ROOT, 'skills', 'panelready-ledger', 'scripts', 'readiness.py');
 const EXTRACT = path.join(ROOT, 'skills', 'panelready-intake', 'scripts', 'extract.py');
 const SKILLS = ['panelready-check', 'panelready-intake', 'panelready-ledger', 'panelready-revisions', 'panelready-slides', 'panelready-spar', 'panelready-team'];
-const SEPARATE = ['panelready-intake', 'panelready-revisions'];
+const SEPARATE = ['panelready-intake', 'panelready-slides', 'panelready-team', 'panelready-revisions'];
 const OLD_NAMES = ['thesis-intake', 'mock-panel', 'answer-check', 'defense-ledger', 'team-defense'];
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8').replace(/\r\n/g, '\n');
 const json = (...p) => JSON.parse(read(...p));
@@ -35,7 +35,7 @@ test('every skill is self-contained: frontmatter matches folder, referenced file
 
 test('every part is read by its skill, starts with a title, and ships to chat apps as its own file', () => {
   const names = partNames(); // throws for a part with no PARTS entry in the CLI
-  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'talk', 'update', 'report']);
+  assert.deepStrictEqual(names, ['qualitative', 'developmental', 'feasibility', 'proposal', 'pre-defense', 'real-panel', 'talk', 'update', 'report']);
   for (const skill of SKILLS) {
     const dir = path.join(ROOT, 'skills', skill, 'parts');
     if (!fs.existsSync(dir)) continue;
@@ -46,14 +46,15 @@ test('every part is read by its skill, starts with a title, and ships to chat ap
   }
   // The core chat file only points to the parts: their instructions are not in it.
   const core = buildChatBundle();
-  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings/);
+  assert.doesNotMatch(core, /Map each of these as a method decision|Qualitative counts|Keep the ID of every item that did not change|Never ask about findings|Cast each member as the persona/);
+  assert.match(buildChatPart('real-panel'), /\n## panelready-spar\n[\s\S]*Cast each member as the persona/);
   assert.match(buildChatPart('developmental'), /\n## panelready-intake\n[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('feasibility'), /\n## panelready-intake\n[\s\S]*stats\.py[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('proposal'), /\n## panelready-intake\n[\s\S]*`PARTLY PLANNED`[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
   assert.match(buildChatPart('pre-defense'), /\n## panelready-intake\n[\s\S]*`changed from <the plan>[\s\S]*\n## panelready-spar\n[\s\S]*\n## panelready-check\n/);
 });
 
-test('intake and revisions ship to chat apps as their own files, with the templates only they use', () => {
+test('intake, slides, team and revisions ship to chat apps as their own files, with the templates only they use', () => {
   assert.deepStrictEqual(separateSkills(), SEPARATE);
   const core = buildChatBundle();
   const intake = buildChatSkill('panelready-intake');
@@ -64,7 +65,13 @@ test('intake and revisions ship to chat apps as their own files, with the templa
   assert.doesNotMatch(core, /templates\/thesis-map\.md\n/, 'the thesis map template travels with intake');
   assert.match(intake, /### templates\/thesis-map\.md/);
   assert.doesNotMatch(intake, /### templates\/ledger\.md/, 'the ledger template is in the core, so it is not repeated');
-  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  assert.match(core, /`panelready-intake` \(in `panelready-intake\.md`\), `panelready-slides` \(in `panelready-slides\.md`\), `panelready-team` \(in `panelready-team\.md`\), `panelready-revisions` \(in `panelready-revisions\.md`\)[\s\S]*ask the user to attach it/);
+  const slides = buildChatSkill('panelready-slides');
+  assert.match(slides, /<!-- skill: panelready-slides -->[\s\S]*`parts\/talk\.md`/);
+  assert.match(slides, /`scripts\/extract\.py` means the attached `extract\.py`/);
+  const team = buildChatSkill('panelready-team');
+  assert.match(team, /<!-- skill: panelready-team -->[\s\S]*### templates\/team\.md\n/);
+  assert.doesNotMatch(core, /templates\/team\.md\n/, 'the team template travels with the team skill');
   const revisions = buildChatSkill('panelready-revisions');
   assert.match(revisions, /<!-- skill: panelready-revisions -->[\s\S]*### templates\/revisions\.md\n/);
   assert.match(revisions, /`scripts\/render\.py` means the attached `render\.py`/);
@@ -203,7 +210,7 @@ test('chat command writes a complete bundle anywhere', () => {
   const r = cli(['chat', '--out', out]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(fs.readdirSync(out).sort(), ['INSTRUCTIONS.md', 'extract.py', 'panelready-developmental.md', 'panelready-feasibility.md', 'panelready-intake.md', 'panelready-pre-defense.md', 'panelready-proposal.md',
-    'panelready-qualitative.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-talk.md', 'panelready-update.md', 'panelready.md',
+    'panelready-qualitative.md', 'panelready-real-panel.md', 'panelready-report.md', 'panelready-revisions.md', 'panelready-slides.md', 'panelready-talk.md', 'panelready-team.md', 'panelready-update.md', 'panelready.md',
     'readiness.py', 'refs.py',
     'render.py', 'stats.py', 'talk.py']);
 });
@@ -302,6 +309,39 @@ test('readiness.py gives each team member their own statuses, and a reset applie
   assert.match(out, /By member:\nMember +Questions +Solid +Shaky +Failed +Stale +Drill next\n/);
   assert.match(out, /\nAna +2 +1 +0 +0 +1 +Q-b\n/, 'Ana: Q-a solid, Q-b stale after the reset');
   assert.match(out, /\nBen +3 +0 +2 +1 +0 +Q-a, Q-b\n/, 'Ben: failed first, then high before med');
+});
+
+test('readiness.py --team checks self-ratings against each member\'s practice and finds the gaps', { skip: noPython }, () => {
+  const dir = tmp();
+  const team = path.join(dir, 'team.md');
+  fs.writeFileSync(team, '# Team Defense\n\n| Area | Map IDs | Owner | Ana | Ben | Carla |\n|---|---|---|---|---|---|\n' +
+    '| Development method | M1 | Ana | 2 | 1 | 1 |\n| Survey sample size | M2, N1 | Ben | 0 | 2 | 1 |\n' +
+    '| Timed trial sampling | M4, N5 | Carla | 1 | 0 | 1 |\n| Enrollment time | C1, N3, N4 | Carla | 2 | 2 | 2 |\n');
+  const bank = 'Chapters: Ch3, Ch4\n\n' + BANK + '| Q-size | Ch3 | high | M2, N1 | size? |\n| Q-trial | Ch3 | high | M4 | trial? |\n' +
+    '| Q-time | Ch4 | high | C1, N3 | time? |\n\n';
+  const rows = [
+    '| Q-size | Ch3 | high | sample size | s1 | FAILED | NUMBER-MISMATCH | ben |',
+    '| Q-trial | Ch3 | high | trial | s1 | SOLID | - | Carla |',
+    '| Q-trial | Ch3 | high | trial | s2 | SOLID | - | Carla |',
+    '| Q-time | Ch4 | high | time | s2 | SHAKY | OVERCLAIM | Ana |',
+  ].join('\n') + '\n';
+  const out = runReadiness(bank + LOG8 + rows, ['--team', team]).stdout;
+  assert.match(out, /Team coverage/);
+  assert.match(out, /Development method +M1 +2 +1 +1 +Ana only: single point of failure\n/);
+  assert.match(out, /Survey sample size +M2, N1 +0 +2->1 +1 +nobody: blind spot\n/, 'Ben rated 2 but failed (names match in any case)');
+  assert.match(out, /Timed trial sampling +M4, N5 +1 +0 +1->2 +Carla only: single point of failure\n/, 'solid in two sessions counts as 2');
+  assert.match(out, /Enrollment time +C1, N3, N4 +2 +2 +2 +Ana, Ben, Carla\n/, 'a SHAKY answer does not change a rating');
+  assert.match(out, /Ben, Survey sample size: rated 2, but failed Q-size in practice\. Counted as 1\./);
+  assert.match(out, /Carla, Timed trial sampling: rated 1, but solid on Q-trial in practice\. Counted as 2\./);
+
+  const fresh = runReadiness('Chapters:\n\n' + BANK + LOG8, ['--team', team]).stdout;
+  assert.match(fresh, /Timed trial sampling +M4, N5 +1 +0 +1 +nobody: blind spot\n/);
+  assert.match(fresh, /No team-mode answers in the ledger yet/);
+
+  const template = runReadiness(bank + LOG8 + rows, ['--team', path.join(ROOT, 'skills', 'panelready-team', 'templates', 'team.md')]).stdout;
+  assert.match(template, /has no ownership matrix/);
+  assert.doesNotMatch(template, /Team coverage/);
+  assert.match(runReadiness(bank + LOG8 + rows, ['--team', '<dir>/nope.md']).stderr, /file not found, so team coverage is skipped/);
 });
 
 test('readiness.py --map reports map items never asked about, leaving out removed items', { skip: noPython }, () => {

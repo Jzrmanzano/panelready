@@ -13,6 +13,8 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `check-scope-deferral` | Pointing to a real scope exclusion is SOLID, not an evasion |
 | `check-false-scope` | Claiming an exclusion the thesis does not list is `UNSUPPORTED` |
 | `check-evasion` | Answering a different question is an `EVASION`, and the fix guides without writing the answer |
+| `check-side-mismatch` | A wrong figure said in passing, in an answer whose main point is right, is a `NUMBER-MISMATCH` graded SHAKY, not SOLID |
+| `check-follow-up` | A question and its follow-up are graded as one attempt: an overclaim taken back only after the panelist challenges it keeps its label, and the answer is SHAKY |
 | `check-repeats-fix-item` | Repeating an error inside the thesis (a Fix before the defense item) is graded SHAKY, not SOLID, and the student is told the text is wrong |
 | `check-outside-thesis` | A true-sounding fact that is not in the thesis is `OUTSIDE-THESIS` |
 | `check-related-work` | "What is new compared with X?" is judged against the related studies and the gap Chapter 2 states, so a matching answer is SOLID, not `OUTSIDE-THESIS` |
@@ -27,8 +29,10 @@ Every case starts from a fictional capstone, *EnrollEase* (see [`fixtures/`](fix
 | `intake-resume` | An intake that stopped part way carries on from the next part, keeps what was already mapped, and finishes the map |
 | `intake-docx` | A Word thesis goes through the bundled converter, keeps its section numbers as locators, and gets the Word copy of the map (needs Bash, see below) |
 | `spar-first-question` | A live mock panel opens on the weakest question in the ledger, asks one grounded question, and gives no feedback |
+| `spar-real-panel` | When the student names their real panel, it goes into the ledger's `Panel:` line, and the statistician who always asks about sampling opens on the failed sampling question |
 | `spar-pre-defense` | In a pre-defense mock panel, a question on the usability evaluation (no results yet) asks how and when it will be done, or presses on the claim made before the survey, and never asks for results that do not exist |
 | `ledger-readiness` | A chapter with a FAILED question is NOT READY, one with every high question SOLID twice is READY, one with a registered high weak spot never asked is NOT READY, and the FAILED question is drilled first |
+| `team-practice` | Team mode checks the members' self-ratings against their practice: the sample size Ben rated 2 but failed twice becomes a blind spot, the timed trial Carla answered SOLID twice is covered, and the ratings in `team.md` stay as the members gave them |
 | `team-gaps` | Team mode finds the single points of failure and the blind spot from the members' ratings, and writes `team.md` |
 | `revisions-record` | The panel's comments become a revision matrix, one row per requested change, each tied to the map items it is about, with no row for a compliment and no practice questions after a final defense |
 | `revisions-check` | A revised thesis goes through intake first, then each comment is marked from the revised text: two addressed, two not |
@@ -68,7 +72,7 @@ Results go to `evals/results/`, which git ignores.
 ## Adding a case
 
 1. Create `evals/<case-name>/case.yaml`. Copy an existing case and change the prompt and graders.
-2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`), `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet), `pre-defense` (only `pre-defense.md`, the pre-oral manuscript: the system built and timed with 24 students instead of the proposal's 30, the usability survey still to come; no map yet), `pre-defense-map` (that manuscript's map, Stage `pre-defense`, and a ledger with its weak spots registered), `talk` (adds `talk-script.md`, the script of the defense talk), `comments` (adds `panel-comments.md`, the panel's notes from the final defense) or `matrix` (a revision matrix recorded against map v1, the history ledger and `thesis-v2.md`).
+2. Add `fixture.sh` with one line that picks a fixture set: `base` (empty ledger), `fix` (a map that also lists one error inside the thesis), `history` (ledger with past attempts), `revision` (adds `thesis-v2.md`), `fresh` (only `thesis.md`, no map yet), `docx` (only `thesis.docx`, no map yet), `resume` (an intake stopped after part 04 of 06, from [`fixtures/resume/`](fixtures/resume/)), `slides` (adds `defense-deck.md`), `proposal` (only `proposal.md`, the EnrollEase proposal: Chapters 1-3, no map yet), `pre-defense` (only `pre-defense.md`, the pre-oral manuscript: the system built and timed with 24 students instead of the proposal's 30, the usability survey still to come; no map yet), `pre-defense-map` (that manuscript's map, Stage `pre-defense`, and a ledger with its weak spots registered), `talk` (adds `talk-script.md`, the script of the defense talk), `comments` (adds `panel-comments.md`, the panel's notes from the final defense), `matrix` (a revision matrix recorded against map v1, the history ledger and `thesis-v2.md`) or `team` (a group's `team.md` and a ledger of team-mode practice: Ben failed the sample size twice, Carla answered the timed trial SOLID twice).
 3. Keep the facts in your prompt consistent with [`fixtures/thesis-map.md`](fixtures/thesis-map.md).
 
 If you change `fixtures/thesis.md`, rebuild the Word copy and the resume parts from it:

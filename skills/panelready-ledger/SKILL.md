@@ -8,6 +8,7 @@ description: PanelReady thesis defense prep. Use this whenever a PanelReady answ
 `.defense/ledger.md` holds:
 - A **Chapters** line: the thesis's body chapters, in order, e.g. `Chapters: Ch1, Ch2, Ch3, Ch4, Ch5`. Intake fills it in.
 - A **Defense date** line, e.g. `Defense date: 2026-12-18`. Whenever the user gives their defense date, or says it moved, set it (add the line under `Chapters:` if it is missing).
+- A **Panel** line: each real panel member's name, role and field, and what they are known to ask about, separated by semicolons, e.g. `Panel: Dr. Ana Santos, chair, statistics; Engr. Ben Cruz, software engineering, asks about privacy`. Whenever the user names their panel, or it changes, set it (add the line under `Defense date:` if it is missing).
 - **Questions**: the question bank. It makes sure the same question always keeps the same ID, which readiness depends on. Intake registers the thesis map's weak spots here before any practice, so readiness counts them from the start.
 - **Attempts**: an append-only log of every graded answer.
 
@@ -63,14 +64,14 @@ Run the script bundled in this skill's folder, with the thesis map:
 ```
 python3 <this skill's folder>/scripts/readiness.py .defense/ledger.md --map .defense/thesis-map.md
 ```
-On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
+For a group capstone with `.defense/team.md`, add `--team .defense/team.md`. On Windows, use `py -3` (or `python`) if `python3` is not found. In a chat app with a code tool (e.g. ChatGPT), run the uploaded `readiness.py` on the uploaded ledger and map. If Python is not available at all, apply the rules by hand and say so.
 
 Present, in this order and leaving out any part the script did not print:
 1. The defense date and the pace: the days left, and how many solid answers a day make every chapter READY in time.
 2. The readiness table.
 3. The "Drill next" list (failed first, then stale, then unasked, then shaky, then review; higher severity first).
 4. **Patterns**: labels flagged in two or more answers, across sessions. Put each into words (e.g. "NUMBER-MISMATCH in 5 answers, 4 of them in Ch4: your Chapter 4 figures drift. Memorize Table 4.2.").
-5. **By member** (team mode): each member's own results and what they should drill.
+5. **By member** and **Team coverage** (team mode): each member's own results and what they should drill, and the areas only one member, or nobody, can defend alone (see `panelready-team`).
 6. **Map coverage**: the map items no question has touched yet. Mention the objectives and method decisions not yet asked about; the panel can ask about any of them.
 
 If the script prints **Warnings**, act on them, then run it again:
